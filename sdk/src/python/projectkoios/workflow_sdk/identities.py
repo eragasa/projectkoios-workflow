@@ -142,6 +142,133 @@ class WorkflowDomainPayloadReferenceIdentity:
         )
 
 
+@dataclass(frozen=True, slots=True)
+class WorkflowTaskDefinitionIdentity(_LexicalIdentity):
+    """Identify one stable Task definition candidate."""
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowTaskActionContractIdentity(_LexicalIdentity):
+    """Identify one pure Task action contract candidate."""
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowEffectLifecycleContractIdentity(_LexicalIdentity):
+    """Identify one effect lifecycle contract candidate."""
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowTaskDefinitionRevisionIdentity:
+    """Identify one exact immutable Task definition revision."""
+
+    value: str
+
+    def __post_init__(self) -> None:
+        validate_candidate_content_identity(
+            self.value,
+            prefix="projectkoios.workflow.task-definition-revision:1:",
+            label=type(self).__name__,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowTaskInstanceIdentity:
+    """Identify one definition-scoped Task instance."""
+
+    value: str
+
+    def __post_init__(self) -> None:
+        validate_candidate_content_identity(
+            self.value,
+            prefix="projectkoios.workflow.task-instance:1:",
+            label=type(self).__name__,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowTaskConnectionIdentity:
+    """Identify one exact Task-to-Task connection."""
+
+    value: str
+
+    def __post_init__(self) -> None:
+        validate_candidate_content_identity(
+            self.value,
+            prefix="projectkoios.workflow.task-connection:1:",
+            label=type(self).__name__,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowInputMappingIdentity:
+    """Identify one exact Workflow-input mapping."""
+
+    value: str
+
+    def __post_init__(self) -> None:
+        validate_candidate_content_identity(
+            self.value,
+            prefix="projectkoios.workflow.input-mapping:1:",
+            label=type(self).__name__,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowExportMappingIdentity:
+    """Identify one exact Workflow-output mapping."""
+
+    value: str
+
+    def __post_init__(self) -> None:
+        validate_candidate_content_identity(
+            self.value,
+            prefix="projectkoios.workflow.export-mapping:1:",
+            label=type(self).__name__,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowTaskPortDeclarationIdentity:
+    """Identify one exact Task port declaration."""
+
+    value: str
+
+    def __post_init__(self) -> None:
+        validate_candidate_content_identity(
+            self.value,
+            prefix="projectkoios.workflow.task-port-declaration:1:",
+            label=type(self).__name__,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowTaskRouteIdentity:
+    """Identify one exact atomic Task route."""
+
+    value: str
+
+    def __post_init__(self) -> None:
+        validate_candidate_content_identity(
+            self.value,
+            prefix="projectkoios.workflow.task-route:1:",
+            label=type(self).__name__,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowDefinitionClosureIdentity:
+    """Identify one exact immutable definition closure."""
+
+    value: str
+
+    def __post_init__(self) -> None:
+        validate_candidate_content_identity(
+            self.value,
+            prefix="projectkoios.workflow.definition-closure:1:",
+            label=type(self).__name__,
+        )
+
+
 __all__ = [
     "WorkflowAttemptIdentity",
     "WorkflowDefinitionIdentity",

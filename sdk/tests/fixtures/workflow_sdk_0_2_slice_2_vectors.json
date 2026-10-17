@@ -1,0 +1,65 @@
+{
+  "contract_version": "0.2.0a1",
+  "vectors": [
+    {
+      "identity": "projectkoios.workflow.task-port-declaration:1:be34569469bf6e6e08aa3d01da7a9b9e00718568ac2cf7d21170bf375f3c944e",
+      "name": "parameters_port",
+      "preimage": "{\"allow_repeated_payload_reference\":false,\"contract_version\":\"0.2.0a1\",\"kind\":\"OWNER_VALUE\",\"maximum_count\":1,\"minimum_count\":1,\"payload_contract_identity\":\"projectkoios.workflow.task-payload-contract:1:7aa9a1ea11f64cdd29c4264e114cd6f2da42eb4f6c0dea5e4efe21d43dc4459e\",\"role\":\"parameters\"}",
+      "profile": "port_declaration"
+    },
+    {
+      "identity": "projectkoios.workflow.task-route:1:5db4ac8764c37c38292d9bb8753e7ac8fc51af74948aa243397591e389277a6e",
+      "name": "pure_route",
+      "preimage": "{\"action_contract_identity\":\"simulation.execute.v1\",\"contract_version\":\"0.2.0a1\",\"evidence_roles\":[],\"input_roles\":[\"parameters\"],\"output_roles\":[\"result\"],\"route_kind\":\"PURE_ATOMIC\"}",
+      "profile": "pure_route"
+    },
+    {
+      "identity": "projectkoios.workflow.task-route:1:7c3e381d1b1b09b20c5a53ac2b2d727f6cd71e4fee31e6a22793314643572998",
+      "name": "effectful_route",
+      "preimage": "{\"contract_version\":\"0.2.0a1\",\"evidence_roles\":[],\"lifecycle_contract_identity\":\"ingestion.publish.v1\",\"request_roles\":[\"parameters\"],\"result_roles\":[\"result\"],\"route_kind\":\"EFFECTFUL_ATOMIC\"}",
+      "profile": "effectful_route"
+    },
+    {
+      "identity": "projectkoios.workflow.task-definition-revision:1:cda56629d7ee61c3d3fcdc8f30d4f320ef33200434534a0b434610ba4d1cbd15",
+      "name": "atomic_definition",
+      "preimage": "{\"contract_version\":\"0.2.0a1\",\"definition_identity\":\"simulation.execute\",\"definition_kind\":\"ATOMIC_TASK\",\"input_port_identities\":[\"projectkoios.workflow.task-port-declaration:1:be34569469bf6e6e08aa3d01da7a9b9e00718568ac2cf7d21170bf375f3c944e\"],\"output_port_identities\":[\"projectkoios.workflow.task-port-declaration:1:784d8d2c7fc2ec9dc513684e3a4af1505ef1fc0c396862588ec1841bce2fd7ba\"],\"route_identity\":\"projectkoios.workflow.task-route:1:5db4ac8764c37c38292d9bb8753e7ac8fc51af74948aa243397591e389277a6e\",\"route_kind\":\"PURE_ATOMIC\"}",
+      "profile": "atomic_definition"
+    },
+    {
+      "identity": "projectkoios.workflow.task-instance:1:1666bfbbd20a50c9b645c379c3534d9f07db25f6fc3ec5204148c844f384a10a",
+      "name": "first_instance",
+      "preimage": "{\"containing_definition_identity\":\"simulation.two-stage\",\"contract_version\":\"0.2.0a1\",\"instance_ordinal\":0,\"task_definition_revision_identity\":\"projectkoios.workflow.task-definition-revision:1:cda56629d7ee61c3d3fcdc8f30d4f320ef33200434534a0b434610ba4d1cbd15\"}",
+      "profile": "task_instance"
+    },
+    {
+      "identity": "projectkoios.workflow.task-connection:1:a8bb949e340433cc588a3db9c78545bc6dff6c964436a0a8cc91cb0f33d225f3",
+      "name": "connection",
+      "preimage": "{\"consumer_input_ordinal\":0,\"consumer_input_role\":\"parameters\",\"consumer_task_instance_identity\":\"projectkoios.workflow.task-instance:1:5178e5c882974fe34924199938255f3f6bc2cbe1f54e836a8a7dd6c833e42dff\",\"containing_definition_identity\":\"simulation.two-stage\",\"contract_version\":\"0.2.0a1\",\"producer_output_ordinal\":0,\"producer_output_role\":\"result\",\"producer_task_instance_identity\":\"projectkoios.workflow.task-instance:1:1666bfbbd20a50c9b645c379c3534d9f07db25f6fc3ec5204148c844f384a10a\"}",
+      "profile": "task_connection"
+    },
+    {
+      "identity": "projectkoios.workflow.input-mapping:1:5a7858b9f89a463ef499878fe38f985a558d24c667a5192eafe1fd921aef40d7",
+      "name": "input_mapping",
+      "preimage": "{\"consumer_input_ordinal\":0,\"consumer_input_role\":\"parameters\",\"consumer_task_instance_identity\":\"projectkoios.workflow.task-instance:1:1666bfbbd20a50c9b645c379c3534d9f07db25f6fc3ec5204148c844f384a10a\",\"containing_definition_identity\":\"simulation.two-stage\",\"contract_version\":\"0.2.0a1\",\"workflow_input_ordinal\":0,\"workflow_input_role\":\"parameters\"}",
+      "profile": "input_mapping"
+    },
+    {
+      "identity": "projectkoios.workflow.export-mapping:1:c0e01b1dbbda27795e23c85ec8cce0102b0d4723ff637f8ec320e56690404489",
+      "name": "export_mapping",
+      "preimage": "{\"containing_definition_identity\":\"simulation.two-stage\",\"contract_version\":\"0.2.0a1\",\"producer_output_ordinal\":0,\"producer_output_role\":\"result\",\"producer_task_instance_identity\":\"projectkoios.workflow.task-instance:1:5178e5c882974fe34924199938255f3f6bc2cbe1f54e836a8a7dd6c833e42dff\",\"workflow_output_ordinal\":0,\"workflow_output_role\":\"result\"}",
+      "profile": "export_mapping"
+    },
+    {
+      "identity": "projectkoios.workflow.task-definition-revision:1:5233b23a5343b02ee086ec4f4a041b6ef026c636d1436f1bde7630cde8cb05fe",
+      "name": "workflow_definition",
+      "preimage": "{\"connection_identities\":[\"projectkoios.workflow.task-connection:1:a8bb949e340433cc588a3db9c78545bc6dff6c964436a0a8cc91cb0f33d225f3\"],\"contract_version\":\"0.2.0a1\",\"definition_identity\":\"simulation.two-stage\",\"definition_kind\":\"WORKFLOW\",\"export_mapping_identities\":[\"projectkoios.workflow.export-mapping:1:c0e01b1dbbda27795e23c85ec8cce0102b0d4723ff637f8ec320e56690404489\"],\"input_mapping_identities\":[\"projectkoios.workflow.input-mapping:1:5a7858b9f89a463ef499878fe38f985a558d24c667a5192eafe1fd921aef40d7\"],\"input_port_identities\":[\"projectkoios.workflow.task-port-declaration:1:be34569469bf6e6e08aa3d01da7a9b9e00718568ac2cf7d21170bf375f3c944e\"],\"output_port_identities\":[\"projectkoios.workflow.task-port-declaration:1:784d8d2c7fc2ec9dc513684e3a4af1505ef1fc0c396862588ec1841bce2fd7ba\"],\"task_instance_identities\":[\"projectkoios.workflow.task-instance:1:1666bfbbd20a50c9b645c379c3534d9f07db25f6fc3ec5204148c844f384a10a\",\"projectkoios.workflow.task-instance:1:5178e5c882974fe34924199938255f3f6bc2cbe1f54e836a8a7dd6c833e42dff\"]}",
+      "profile": "workflow_definition"
+    },
+    {
+      "identity": "projectkoios.workflow.definition-closure:1:ba5b2609d2545f023e1d2da4768a680710896b3eb64cf9e66d87740bf1964aaf",
+      "name": "definition_closure",
+      "preimage": "{\"contract_version\":\"0.2.0a1\",\"definition_revision_identities\":[\"projectkoios.workflow.task-definition-revision:1:5233b23a5343b02ee086ec4f4a041b6ef026c636d1436f1bde7630cde8cb05fe\",\"projectkoios.workflow.task-definition-revision:1:cda56629d7ee61c3d3fcdc8f30d4f320ef33200434534a0b434610ba4d1cbd15\"],\"root_definition_revision_identity\":\"projectkoios.workflow.task-definition-revision:1:5233b23a5343b02ee086ec4f4a041b6ef026c636d1436f1bde7630cde8cb05fe\"}",
+      "profile": "definition_closure"
+    }
+  ]
+}
