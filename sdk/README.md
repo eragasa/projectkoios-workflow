@@ -7,10 +7,14 @@ This unreleased `0.2.0a1` source candidate carries the exact frozen
 contract. The first bounded candidate slice adds only role-free Task payload
 metadata and the exact six-field domain payload reference. The second bounded
 candidate slice adds closed immutable Task/Workflow definition snapshots,
-content-derived definition identities, and sealed owner source bases. It does
-not add compilation, execution, effects, persistence, child runtime behavior,
-or owner adapters. These candidate types are not root-exported, promoted,
-released, or adopted by an owner.
+content-derived definition identities, and sealed owner source bases. The third
+bounded candidate slice adds only direct-module plan/link identity types used by
+a Workflow-owned deterministic, non-executing compiler. Model-originated intent
+remains untrusted declarative definition data: no model-supplied code,
+callbacks, imports, expressions, paths, registries, resources, or deployment
+authority are accepted or executed. It does not add execution, effects,
+persistence, child runtime behavior, or owner adapters. These candidate types
+are not root-exported, promoted, released, or adopted by an owner.
 
 The frozen `0.1.0a1` surface retains its exact root constants, immutable
 standard-library records, nominal runtime-enforced abstract base classes,

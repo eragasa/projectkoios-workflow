@@ -269,6 +269,264 @@ class WorkflowDefinitionClosureIdentity:
         )
 
 
+@dataclass(frozen=True, slots=True)
+class WorkflowCompilerIdentity(_LexicalIdentity):
+    """Identify one plan compiler candidate."""
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowCpnProfileComponentIdentity(_LexicalIdentity):
+    """Identify one exact CPN profile component candidate."""
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowDeploymentIdentity(_LexicalIdentity):
+    """Identify one opaque deployment candidate."""
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowWorkerEnvironmentIdentity(_LexicalIdentity):
+    """Identify one opaque worker environment candidate."""
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowCompilerDescriptorIdentity:
+    """Identify one exact compiler descriptor."""
+
+    value: str
+
+    def __post_init__(self) -> None:
+        validate_candidate_content_identity(
+            self.value,
+            prefix="projectkoios.workflow.compiler-descriptor:1:",
+            label=type(self).__name__,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowCpnExecutionProfileIdentity:
+    """Identify one exact CPN execution profile."""
+
+    value: str
+
+    def __post_init__(self) -> None:
+        validate_candidate_content_identity(
+            self.value,
+            prefix="projectkoios.workflow.cpn-execution-profile:1:",
+            label=type(self).__name__,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowCpnPlaceIdentity:
+    """Identify one exact definition-scoped CPN place."""
+
+    value: str
+
+    def __post_init__(self) -> None:
+        validate_candidate_content_identity(
+            self.value,
+            prefix="projectkoios.workflow.cpn-place:1:",
+            label=type(self).__name__,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowCpnTransitionIdentity:
+    """Identify one exact definition-scoped CPN transition."""
+
+    value: str
+
+    def __post_init__(self) -> None:
+        validate_candidate_content_identity(
+            self.value,
+            prefix="projectkoios.workflow.cpn-transition:1:",
+            label=type(self).__name__,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowCanonicalCpnDefinitionIdentity:
+    """Identify one exact canonical flat CPN definition."""
+
+    value: str
+
+    def __post_init__(self) -> None:
+        validate_candidate_content_identity(
+            self.value,
+            prefix="projectkoios.workflow.canonical-cpn-definition:1:",
+            label=type(self).__name__,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowInitialMarkingContractIdentity:
+    """Identify one exact initial-marking admission contract."""
+
+    value: str
+
+    def __post_init__(self) -> None:
+        validate_candidate_content_identity(
+            self.value,
+            prefix="projectkoios.workflow.initial-marking-contract:1:",
+            label=type(self).__name__,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowPayloadColorBindingIdentity:
+    """Identify one exact Task-payload CPN color binding."""
+
+    value: str
+
+    def __post_init__(self) -> None:
+        validate_candidate_content_identity(
+            self.value,
+            prefix="projectkoios.workflow.payload-color-binding:1:",
+            label=type(self).__name__,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowTaskSourceMappingIdentity:
+    """Identify one exact compiled Task input source mapping."""
+
+    value: str
+
+    def __post_init__(self) -> None:
+        validate_candidate_content_identity(
+            self.value,
+            prefix="projectkoios.workflow.task-source-mapping:1:",
+            label=type(self).__name__,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowTaskResultMappingIdentity:
+    """Identify one exact compiled Task result mapping."""
+
+    value: str
+
+    def __post_init__(self) -> None:
+        validate_candidate_content_identity(
+            self.value,
+            prefix="projectkoios.workflow.task-result-mapping:1:",
+            label=type(self).__name__,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowTaskImplementationBindingIdentity:
+    """Identify one exact pure Task semantic implementation binding."""
+
+    value: str
+
+    def __post_init__(self) -> None:
+        validate_candidate_content_identity(
+            self.value,
+            prefix="projectkoios.workflow.task-implementation-binding:1:",
+            label=type(self).__name__,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowChildPlanBindingIdentity:
+    """Identify one exact Workflow-backed Task child-plan binding."""
+
+    value: str
+
+    def __post_init__(self) -> None:
+        validate_candidate_content_identity(
+            self.value,
+            prefix="projectkoios.workflow.child-plan-binding:1:",
+            label=type(self).__name__,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowExecutionPlanIdentity:
+    """Identify one exact compiled Workflow execution plan."""
+
+    value: str
+
+    def __post_init__(self) -> None:
+        validate_candidate_content_identity(
+            self.value,
+            prefix="projectkoios.workflow.execution-plan:1:",
+            label=type(self).__name__,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowExecutionPlanClosureIdentity:
+    """Identify one exact transitive execution-plan closure."""
+
+    value: str
+
+    def __post_init__(self) -> None:
+        validate_candidate_content_identity(
+            self.value,
+            prefix="projectkoios.workflow.execution-plan-closure:1:",
+            label=type(self).__name__,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowPureTaskDeploymentBindingIdentity:
+    """Identify one exact pure Task deployment binding."""
+
+    value: str
+
+    def __post_init__(self) -> None:
+        validate_candidate_content_identity(
+            self.value,
+            prefix="projectkoios.workflow.pure-task-deployment-binding:1:",
+            label=type(self).__name__,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowChildPlanDeploymentBindingIdentity:
+    """Identify one exact child-plan deployment binding."""
+
+    value: str
+
+    def __post_init__(self) -> None:
+        validate_candidate_content_identity(
+            self.value,
+            prefix="projectkoios.workflow.child-plan-deployment-binding:1:",
+            label=type(self).__name__,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowExecutionBindingsIdentity:
+    """Identify one exact execution deployment-link artifact."""
+
+    value: str
+
+    def __post_init__(self) -> None:
+        validate_candidate_content_identity(
+            self.value,
+            prefix="projectkoios.workflow.execution-bindings:1:",
+            label=type(self).__name__,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowExecutionBindingsClosureIdentity:
+    """Identify one exact transitive execution-bindings closure."""
+
+    value: str
+
+    def __post_init__(self) -> None:
+        validate_candidate_content_identity(
+            self.value,
+            prefix="projectkoios.workflow.execution-bindings-closure:1:",
+            label=type(self).__name__,
+        )
+
+
 __all__ = [
     "WorkflowAttemptIdentity",
     "WorkflowDefinitionIdentity",

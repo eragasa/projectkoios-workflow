@@ -1,0 +1,7 @@
+{
+  "canonical_cpn_sha256": "abd0f64b6c4ecf675e921d6c8bf95bdb6bffa8b7ee2427aa550a18ce74ffb0aa",
+  "compiler_descriptor_identity": "projectkoios.workflow.compiler-descriptor:1:cc6e9be3102e0e8559179f6d46c890a5e1486f1d00986ce51540666be6a1d596",
+  "cpn_execution_profile_identity": "projectkoios.workflow.cpn-execution-profile:1:1a9211b8c099f972ff2cffa8f20a9677f3e2ea67732a4830bb73c4c1c7f060c1",
+  "execution_plan_closure_identity": "projectkoios.workflow.execution-plan-closure:1:26df7b616ffbc333212b6b28cba2d2e265ac8ac89740043e12ab82278c3acea5",
+  "execution_plan_identity": "projectkoios.workflow.execution-plan:1:df1035e7ba366b4c18a9e05e3fb6855c6241a1fb9ff1b6e96508ee0720b78eb0"
+}
