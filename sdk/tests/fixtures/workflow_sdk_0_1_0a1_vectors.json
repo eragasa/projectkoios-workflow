@@ -1,0 +1,94 @@
+{
+  "sdk_contract_version": "0.1.0a1",
+  "frozen_test_source_sha256": "73a1263eea09b8a79c73d373477b23ed9f2fb0d2e6dd5a320fb53fd2ae1d1579",
+  "frozen_source": {
+    "revision": "a103687d472ff37d367c150ef565b01d4df23e4a",
+    "sha256": {
+      "sdk/pyproject.toml": "b4cce5f5629d8c4e5c39cfbd88bc4f0f5248040de63fb220cd9d1dbf05ecd62f",
+      "sdk/README.md": "abfadf462f17a8a69bcd91165573ba3614533e0d283595fed4c353429ff8adac",
+      "sdk/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "sdk/tests/test_sdk_alpha.py": "73a1263eea09b8a79c73d373477b23ed9f2fb0d2e6dd5a320fb53fd2ae1d1579",
+      "sdk/src/python/projectkoios/workflow_sdk/__init__.py": "46132bae347e178a4dc4e4d0efe9717551da2d7f1679be43eddd646bc9582d0a",
+      "sdk/src/python/projectkoios/workflow_sdk/_validation.py": "38e394e7169bb9ec0ac77989b10100c1f3c86ed05655bced30e88bebf0af2e3b",
+      "sdk/src/python/projectkoios/workflow_sdk/firing.py": "791102e7f8b122826281ae5990ba016bb1fceee956f26ddedc0ed226f1f75e2a",
+      "sdk/src/python/projectkoios/workflow_sdk/identities.py": "32500383d7b255d5051921d6fda3a01bf7e5329e7693e6d2ef63adf9200f6eb1",
+      "sdk/src/python/projectkoios/workflow_sdk/integration.py": "40b7ec2aa81873656b2590df399204987a60f590d1741e824170c91d5c17e257",
+      "sdk/src/python/projectkoios/workflow_sdk/payloads.py": "54858c4c05a207808855a170812c134f958d535641ffbdcd5a07782ead411abd",
+      "sdk/src/python/projectkoios/workflow_sdk/py.typed": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sdk/src/python/projectkoios/workflow_sdk/serialization.py": "ac2f2b1c156c040f0aff49778363bac825e8f959e67e00bd716eb39a1189dac1"
+    }
+  },
+  "descriptor": {
+    "identity": "simulations.qe-artifact-set.project",
+    "implementation_identity": "simulations.qe-artifact-set.project:1",
+    "contract_owner_identity": "simulations",
+    "contract_representation_identity": "representation:canonical-json:1",
+    "contract_media_type": "application/json",
+    "contract_maximum_byte_length": 256,
+    "input_role": "request",
+    "output_role": "result",
+    "evidence_role": "evidence",
+    "bounds": {
+      "maximum_input_count": 1,
+      "maximum_output_count": 1,
+      "maximum_evidence_count": 1,
+      "maximum_input_bytes": 256,
+      "maximum_output_bytes": 256,
+      "maximum_total_bytes": 512,
+      "maximum_reason_count": 4
+    }
+  },
+  "context": {
+    "definition_identity": "definition:1",
+    "net_instance_identity": "net:1",
+    "transition_identity": "transition:project",
+    "predecessor_marking_identity": "marking:1",
+    "predecessor_revision": 3,
+    "selected_binding_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "occurrence_identity": "occurrence:1",
+    "attempt_identity": "attempt:1",
+    "attempt_ordinal": 0
+  },
+  "binding_version": "1",
+  "request_payload_utf8": "{\"request\":1}",
+  "result_payload_utf8": "{\"result\":1}",
+  "evidence_payload_utf8": "{\"audit\":1}",
+  "rejected_reason": "invalid_input",
+  "failed_reason": "pure_failure",
+  "manifest": {
+    "integration_identity": "simulations.qe",
+    "package_name": "projectkoios-simulations",
+    "package_version": "0.1.0.dev0",
+    "distribution_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "vectors": {
+    "firer_descriptor": {
+      "byte_length": 1363,
+      "sha256": "9ae2f3f0da76b64e4ab5e219474fe54598039d0425e44272584620faf5ade5f8"
+    },
+    "transition_binding": {
+      "byte_length": 406,
+      "sha256": "c1195b2abaeaf5cbdc771805f942de32ec8d3b6d818819be5e7e6a1360cce088"
+    },
+    "firing_request": {
+      "byte_length": 1142,
+      "sha256": "eb08623bb3cb2aead28a5e2c1414dec4604b495a76b287a17e5be3e61aa2e41c"
+    },
+    "firing_succeeded": {
+      "byte_length": 1260,
+      "sha256": "9e3b724515c315118363794a0185fffe641d93bb1044a10a8b88f0421cceb52d"
+    },
+    "firing_rejected": {
+      "byte_length": 495,
+      "sha256": "dd8f3391d7fc4fc05d50f745f9263269138016ddcd0162c3556c2fca006b2638"
+    },
+    "firing_failed": {
+      "byte_length": 493,
+      "sha256": "86fa987c1fd1512df1d385c5facc52467f712d472aebbf49c9c289fc05c2bdab"
+    },
+    "integration_manifest": {
+      "byte_length": 1702,
+      "sha256": "23427751407a27c392a9a660c99ae4ac26474b1ce56c1399b742b028ac3bdcc7"
+    }
+  }
+}

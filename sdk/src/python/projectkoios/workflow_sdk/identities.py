@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ._task_contract_validation import validate_candidate_content_identity
 from ._validation import validate_identity, validate_sha256
 
 
@@ -111,6 +112,34 @@ class WorkflowPayloadCodecIdentity(_LexicalIdentity):
 @dataclass(frozen=True, slots=True)
 class WorkflowPayloadRepresentationIdentity(_LexicalIdentity):
     """Reference one owner-defined payload representation."""
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowTaskPayloadContractIdentity:
+    """Identify one exact role-free Task payload contract candidate."""
+
+    value: str
+
+    def __post_init__(self) -> None:
+        validate_candidate_content_identity(
+            self.value,
+            prefix="projectkoios.workflow.task-payload-contract:1:",
+            label=type(self).__name__,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowDomainPayloadReferenceIdentity:
+    """Identify one exact six-field domain payload reference candidate."""
+
+    value: str
+
+    def __post_init__(self) -> None:
+        validate_candidate_content_identity(
+            self.value,
+            prefix="projectkoios.workflow.payload-reference:1:",
+            label=type(self).__name__,
+        )
 
 
 __all__ = [

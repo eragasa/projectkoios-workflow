@@ -1,22 +1,33 @@
 # projectkoios-workflow-sdk
 
-Pure-firing consumer integration SDK for the Project Koios CPN workflow
-platform.
+Consumer integration SDK candidate for the Project Koios CPN workflow platform.
 
-This `0.1.0a1` package is an unreleased alpha. It contains only immutable
-standard-library records, nominal runtime-enforced abstract base classes, and
-strict canonical JSON codecs. It provides no effect lifecycle, scheduler,
-worker daemon, registry database, persistence, authority issuance, artifact
-resolution, or production compatibility promise.
+This unreleased `0.2.0a1` source candidate carries the exact frozen
+`0.1.0a1` pure-firing contract and begins a separately gated Task/Workflow
+contract. The first bounded candidate slice adds only role-free Task payload
+metadata and the exact six-field domain payload reference. Those candidate
+types are not root-exported, promoted, released, or adopted by an owner.
 
-## Alpha compatibility and use
+The frozen `0.1.0a1` surface retains its exact root constants, immutable
+standard-library records, nominal runtime-enforced abstract base classes,
+validation, and strict canonical JSON bytes. In particular,
+`WORKFLOW_SDK_VERSION == "0.1.0a1"` remains the embedded version of that carried
+contract; installed candidate distribution metadata is separately
+`0.2.0a1`.
 
-Every public surface may change or be removed before a stable release. Consumers
-must pin the exact alpha version; compatibility with any other SDK version is
-not promised. This package is for integration development and conformance
-fixtures only. It must not be used for production execution, external effects,
-credential or authority transfer, private or large payload transfer, or as a
-substitute for authoritative CPN marking and occurrence history.
+## Candidate compatibility and use
 
-The authoritative architecture is maintained in
-`docs/architecture/projectkoios/workflow/sdk/` in the parent repository.
+Every candidate surface may change or be removed before public API promotion or
+a stable release. The package provides no effect lifecycle, scheduler, worker
+daemon, registry database, persistence, authority issuance, artifact resolution,
+or production compatibility promise.
+
+This package is for local integration development and conformance fixtures only.
+It must not be used for production execution, external effects, credential or
+authority transfer, private payload transfer, or as a substitute for
+authoritative CPN marking and occurrence history. Source visibility does not
+authorize owner adoption.
+
+The authoritative architecture and gate evidence are maintained in
+`docs/architecture/projectkoios/workflow/sdk/` and
+`docs/tasks/integrations/` in the parent repository.

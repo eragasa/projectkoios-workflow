@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "projectkoios-workflow-sdk"
-version = "0.1.0a1"
+version = "0.2.0a1"
 description = "Consumer integration SDK for the Project Koios CPN workflow platform"
 readme = "README.md"
 requires-python = ">=3.14"
