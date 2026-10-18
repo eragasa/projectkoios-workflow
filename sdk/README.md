@@ -9,8 +9,13 @@ metadata and the exact six-field domain payload reference. The second bounded
 candidate slice adds closed immutable Task/Workflow definition snapshots,
 content-derived definition identities, and sealed owner source bases. The third
 bounded candidate slice adds only direct-module plan/link identity types used by
-a Workflow-owned deterministic, non-executing compiler. Model-originated intent
-remains untrusted declarative definition data: no model-supplied code,
+a Workflow-owned deterministic, non-executing compiler. The fourth bounded
+candidate slice adds direct-module-only admitted-input/export records, narrow
+child-run create/observe DTO variants, private deterministic codecs, and nominal
+creator/observer validation ABCs. It does not invoke an owner, create or observe
+a child run, issue authority, resolve payloads, or add orchestration/persistence.
+Model-originated intent remains untrusted declarative definition data: no
+model-supplied code,
 callbacks, imports, expressions, paths, registries, resources, or deployment
 authority are accepted or executed. It does not add execution, effects,
 persistence, child runtime behavior, or owner adapters. These candidate types
