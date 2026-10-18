@@ -5,19 +5,22 @@ from dataclasses import dataclass, fields, replace
 from pathlib import Path
 from typing import Any, TypedDict, cast
 
-import projectkoios.workflow_sdk.child_run as child_run_module
+import projectkoios.workflow_sdk.child_run._codec._decoding as child_run_module
 import pytest
-from projectkoios.workflow_sdk._child_run_serialization import (
+from projectkoios.workflow_sdk.child_run._codec._decoding import (
+    decode_child_run_record,
+)
+from projectkoios.workflow_sdk.child_run._codec._encoding import (
+    encode_child_run_record,
+)
+from projectkoios.workflow_sdk.child_run._codec._records import ChildRunRecord
+from projectkoios.workflow_sdk.child_run._identity_profiles import (
     canonical_semantic_bytes,
     content_identity_value,
-    decode_child_run_record,
-    encode_child_run_record,
     validate_child_run_identity_preimage,
 )
-from projectkoios.workflow_sdk._child_run_validation import JsonObject, JsonValue
-from projectkoios.workflow_sdk.child_run import (
-    ChildRunAdmittedInput,
-    ChildRunConflictObservation,
+from projectkoios.workflow_sdk.child_run._json import JsonObject, JsonValue
+from projectkoios.workflow_sdk.child_run.creation import (
     ChildRunCreateCommand,
     ChildRunCreateConflict,
     ChildRunCreated,
@@ -28,7 +31,8 @@ from projectkoios.workflow_sdk.child_run import (
     ChildRunCreateResult,
     ChildRunCreator,
     ChildRunCreatorDeploymentBinding,
-    ChildRunExportDeclaration,
+)
+from projectkoios.workflow_sdk.child_run.observation import (
     ChildRunObservedAbsent,
     ChildRunObservedConflict,
     ChildRunObservedExactExisting,
@@ -36,8 +40,12 @@ from projectkoios.workflow_sdk.child_run import (
     ChildRunObserveIndeterminate,
     ChildRunObserveQuery,
     ChildRunObserveResult,
-    ChildRunRecord,
     ChildRunRegistryObserver,
+)
+from projectkoios.workflow_sdk.child_run.structure import (
+    ChildRunAdmittedInput,
+    ChildRunConflictObservation,
+    ChildRunExportDeclaration,
     ChildRunRuntimeRelation,
 )
 from projectkoios.workflow_sdk.definitions import (

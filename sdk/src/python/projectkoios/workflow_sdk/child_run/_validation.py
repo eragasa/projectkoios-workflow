@@ -1,23 +1,20 @@
-"""Private validation for bounded child Workflow run SDK records."""
+"""Private semantic validation for child Workflow run SDK records."""
 
 from __future__ import annotations
 
 from collections.abc import Callable, Hashable, Sequence
 
-from ._task_contract_validation import validate_candidate_contract_version
-from ._validation import validate_nonnegative_int, validate_token
+from .._task_contract_validation import (
+    validate_candidate_contract_version as validate_candidate_contract_version,
+)
+from .._validation import validate_nonnegative_int as validate_nonnegative_int
+from .._validation import validate_token as validate_token
 
 MAX_CHILD_INPUT_ADMISSIONS = 4096
 MAX_CHILD_EXPORT_DECLARATIONS = 64
 MAX_CHILD_CONFLICTS = 64
 MAX_CHILD_CODES = 64
-MAX_CHILD_RUN_DOCUMENT_BYTES = 32 * 1024 * 1024
-MAX_CHILD_RUN_DOCUMENT_DEPTH = 16
 
-type JsonValue = (
-    None | bool | int | float | str | list[JsonValue] | dict[str, JsonValue]
-)
-type JsonObject = dict[str, JsonValue]
 type SortKey = bytes | tuple[bytes | int, ...]
 
 
@@ -109,18 +106,6 @@ def validate_codes(value: tuple[str, ...], label: str) -> tuple[str, ...]:
     if list(value) != sorted(value, key=lambda item: item.encode("ascii")):
         raise ValueError(f"{label} must be canonically ordered")
     return value
-
-
-def validate_json_depth(value: JsonValue, depth: int = 1) -> None:
-    """Reject JSON-compatible state beyond the child-run depth bound."""
-    if depth > MAX_CHILD_RUN_DOCUMENT_DEPTH:
-        raise ValueError("document exceeds maximum JSON depth")
-    if type(value) is dict:
-        for nested in value.values():
-            validate_json_depth(nested, depth + 1)
-    elif type(value) is list:
-        for nested in value:
-            validate_json_depth(nested, depth + 1)
 
 
 __all__: tuple[str, ...] = ()
