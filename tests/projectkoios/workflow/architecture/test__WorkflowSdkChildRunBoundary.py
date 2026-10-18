@@ -41,6 +41,7 @@ _CANDIDATE_CLASS_HOMES = {
     "ChildRunCreateIndeterminate": creation,
     "ChildRunCreateRejected": creation,
     "ChildRunCreateResult": creation,
+    "ChildRunCreateResults": creation,
     "ChildRunCreator": creation,
     "ChildRunCreatorDeploymentBinding": creation,
     "ChildRunObservedAbsent": observation,
@@ -50,6 +51,7 @@ _CANDIDATE_CLASS_HOMES = {
     "ChildRunObserveIndeterminate": observation,
     "ChildRunObserveQuery": observation,
     "ChildRunObserveResult": observation,
+    "ChildRunObserveResults": observation,
     "ChildRunRegistryObserver": observation,
 }
 _CARRIED_MODULES = {
@@ -70,13 +72,13 @@ _DERIVED_IDENTITY_TYPES = (
     "WorkflowChildRunObserveResultIdentity",
     "WorkflowChildRunRuntimeRelationIdentity",
 )
-_DX2_NAMES = {
-    "ChildRunCreateOutcome",
-    "ChildRunCreateResults",
-    "ChildRunObserveOutcome",
-    "ChildRunObserveResults",
-    "narrow_child_run_create_result",
-    "narrow_child_run_observe_result",
+_DX2_HOMES = {
+    "ChildRunCreateOutcome": creation,
+    "ChildRunCreateResults": creation,
+    "narrow_child_run_create_result": creation,
+    "ChildRunObserveOutcome": observation,
+    "ChildRunObserveResults": observation,
+    "narrow_child_run_observe_result": observation,
 }
 _EXPECTED_IMPORTS = {
     "child_run.__init__": (set(), set(), set()),
@@ -253,6 +255,46 @@ def _union_attribute_names(node: ast.expr) -> tuple[str, ...]:
     return (node.attr,)
 
 
+def _union_names(node: ast.expr) -> tuple[str, ...]:
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
+        return _union_names(node.left) + _union_names(node.right)
+    assert isinstance(node, ast.Name)
+    return (node.id,)
+
+
+def _annotation_text(node: ast.expr | None) -> str | None:
+    return None if node is None else ast.unparse(node)
+
+
+def _assert_ast_signature(
+    function: ast.FunctionDef,
+    *,
+    positional: tuple[tuple[str, str | None], ...],
+    keyword_only: tuple[tuple[str, str], ...],
+    returns: str,
+) -> None:
+    assert function.args.posonlyargs == []
+    assert function.args.vararg is None
+    assert function.args.kwarg is None
+    assert function.args.defaults == []
+    assert (
+        tuple(
+            (argument.arg, _annotation_text(argument.annotation))
+            for argument in function.args.args
+        )
+        == positional
+    )
+    assert (
+        tuple(
+            (argument.arg, _annotation_text(argument.annotation))
+            for argument in function.args.kwonlyargs
+        )
+        == keyword_only
+    )
+    assert all(default is None for default in function.args.kw_defaults)
+    assert _annotation_text(function.returns) == returns
+
+
 def test_child_run_candidate_remains_direct_module_private() -> None:
     assert child_run_package.__all__ == ()
     assert sdk_root.__all__ == [
@@ -266,15 +308,15 @@ def test_child_run_candidate_remains_direct_module_private() -> None:
         assert not hasattr(sdk_root, name)
     for module in (structure, creation, observation):
         assert module.__all__ == ()
-    for name in _DX2_NAMES:
+    for name, assigned_module in _DX2_HOMES.items():
+        assert hasattr(assigned_module, name)
         assert not any(
             hasattr(module, name)
             for module in (
                 sdk_root,
                 child_run_package,
                 structure,
-                creation,
-                observation,
+                creation if assigned_module is observation else observation,
             )
         )
     assert not hasattr(child_run_package, "DerivedIdentityValidator")
@@ -406,6 +448,349 @@ def test_child_run_codec_keeps_type_erasure_at_the_json_boundary() -> None:
         "value=Attribute(value=Name(id='value', ctx=Load()), "
         "attr='identity', ctx=Load()))])"
     )
+
+    creation_tree = ast.parse(sources["creation.py"])
+    observation_tree = ast.parse(sources["observation.py"])
+    aliases = {
+        node.name.id: node
+        for tree in (creation_tree, observation_tree)
+        for node in tree.body
+        if isinstance(node, ast.TypeAlias) and isinstance(node.name, ast.Name)
+    }
+    assert _union_names(aliases["ChildRunCreateOutcome"].value) == (
+        "ChildRunCreated",
+        "ChildRunCreateExactExisting",
+        "ChildRunCreateConflict",
+        "ChildRunCreateRejected",
+        "ChildRunCreateIndeterminate",
+        "ChildRunCreateError",
+    )
+    assert _union_names(aliases["ChildRunObserveOutcome"].value) == (
+        "ChildRunObservedExactExisting",
+        "ChildRunObservedAbsent",
+        "ChildRunObservedConflict",
+        "ChildRunObserveIndeterminate",
+        "ChildRunObserveError",
+    )
+    for private_name, public_name in (
+        ("_CreateResultValue", "ChildRunCreateOutcome"),
+        ("_ObserveResultValue", "ChildRunObserveOutcome"),
+    ):
+        private_value = aliases[private_name].value
+        assert isinstance(private_value, ast.Name)
+        assert private_value.id == public_name
+
+    functions = {
+        node.name: node
+        for tree in (creation_tree, observation_tree)
+        for node in tree.body
+        if isinstance(node, ast.FunctionDef)
+    }
+    bridge_specs = {
+        "narrow_child_run_create_result": (
+            "ChildRunCreateResult",
+            "ChildRunCreateOutcome",
+            "_CREATE_RESULT_TYPES",
+            "unsupported child-run create result type",
+        ),
+        "narrow_child_run_observe_result": (
+            "ChildRunObserveResult",
+            "ChildRunObserveOutcome",
+            "_OBSERVE_RESULT_TYPES",
+            "unsupported child-run observe result type",
+        ),
+    }
+    for function_name, (
+        input_type,
+        output_type,
+        result_tuple,
+        error_message,
+    ) in bridge_specs.items():
+        function = functions[function_name]
+        _assert_ast_signature(
+            function,
+            positional=(),
+            keyword_only=(("result", input_type),),
+            returns=output_type,
+        )
+        body = function.body[1:]
+        assert len(body) == 2
+        guard, returned = body
+        assert isinstance(guard, ast.If)
+        assert ast.unparse(guard.test) == f"type(result) not in {result_tuple}"
+        assert guard.orelse == []
+        assert len(guard.body) == 1
+        raised = guard.body[0]
+        assert isinstance(raised, ast.Raise)
+        assert isinstance(raised.exc, ast.Call)
+        assert isinstance(raised.exc.func, ast.Name)
+        assert raised.exc.func.id == "TypeError"
+        assert len(raised.exc.args) == 1
+        assert isinstance(raised.exc.args[0], ast.Constant)
+        assert raised.exc.args[0].value == error_message
+        assert raised.exc.keywords == []
+        assert isinstance(returned, ast.Return)
+        assert returned.value is not None
+        assert ast.unparse(returned.value) == f"cast({output_type}, result)"
+
+    helper_signatures = {
+        "ChildRunCreateResults": {
+            "__post_init__": ((), "None"),
+            "created": (
+                (
+                    ("actual_child_run_identity", "WorkflowRunIdentity"),
+                    (
+                        "actual_child_net_instance_identity",
+                        "WorkflowNetInstanceIdentity",
+                    ),
+                    (
+                        "observation_reference_identity",
+                        "WorkflowRetainedObservationReferenceIdentity",
+                    ),
+                ),
+                "ChildRunCreated",
+            ),
+            "exact_existing": (
+                (
+                    ("actual_child_run_identity", "WorkflowRunIdentity"),
+                    (
+                        "actual_child_net_instance_identity",
+                        "WorkflowNetInstanceIdentity",
+                    ),
+                    (
+                        "observation_reference_identity",
+                        "WorkflowRetainedObservationReferenceIdentity",
+                    ),
+                ),
+                "ChildRunCreateExactExisting",
+            ),
+            "conflict": (
+                (
+                    (
+                        "conflicts",
+                        "tuple[ChildRunConflictObservation, ...]",
+                    ),
+                    (
+                        "observation_reference_identity",
+                        "WorkflowRetainedObservationReferenceIdentity",
+                    ),
+                ),
+                "ChildRunCreateConflict",
+            ),
+            "rejected": (
+                (
+                    ("reason_codes", "tuple[str, ...]"),
+                    (
+                        "observation_reference_identity",
+                        "WorkflowRetainedObservationReferenceIdentity",
+                    ),
+                ),
+                "ChildRunCreateRejected",
+            ),
+            "indeterminate": (
+                (
+                    (
+                        "observation_reference_identity",
+                        "WorkflowRetainedObservationReferenceIdentity",
+                    ),
+                ),
+                "ChildRunCreateIndeterminate",
+            ),
+            "error": (
+                (("failure_codes", "tuple[str, ...]"),),
+                "ChildRunCreateError",
+            ),
+            "error_with_observation": (
+                (
+                    ("failure_codes", "tuple[str, ...]"),
+                    (
+                        "observation_reference_identity",
+                        "WorkflowRetainedObservationReferenceIdentity",
+                    ),
+                ),
+                "ChildRunCreateError",
+            ),
+        },
+        "ChildRunObserveResults": {
+            "__post_init__": ((), "None"),
+            "exact_existing": (
+                (
+                    ("relation", "ChildRunRuntimeRelation"),
+                    (
+                        "observed_registry_snapshot_identity",
+                        "WorkflowChildRegistrySnapshotIdentity",
+                    ),
+                    (
+                        "observation_reference_identity",
+                        "WorkflowRetainedObservationReferenceIdentity",
+                    ),
+                ),
+                "ChildRunObservedExactExisting",
+            ),
+            "absent": (
+                (
+                    (
+                        "observed_registry_snapshot_identity",
+                        "WorkflowChildRegistrySnapshotIdentity",
+                    ),
+                    (
+                        "observation_reference_identity",
+                        "WorkflowRetainedObservationReferenceIdentity",
+                    ),
+                ),
+                "ChildRunObservedAbsent",
+            ),
+            "conflict": (
+                (
+                    (
+                        "conflicts",
+                        "tuple[ChildRunConflictObservation, ...]",
+                    ),
+                    (
+                        "observed_registry_snapshot_identity",
+                        "WorkflowChildRegistrySnapshotIdentity",
+                    ),
+                    (
+                        "observation_reference_identity",
+                        "WorkflowRetainedObservationReferenceIdentity",
+                    ),
+                ),
+                "ChildRunObservedConflict",
+            ),
+            "indeterminate": (
+                (
+                    (
+                        "observed_registry_snapshot_identity",
+                        "WorkflowChildRegistrySnapshotIdentity",
+                    ),
+                    (
+                        "observation_reference_identity",
+                        "WorkflowRetainedObservationReferenceIdentity",
+                    ),
+                ),
+                "ChildRunObserveIndeterminate",
+            ),
+            "error": (
+                (("failure_codes", "tuple[str, ...]"),),
+                "ChildRunObserveError",
+            ),
+            "error_with_observation": (
+                (
+                    ("failure_codes", "tuple[str, ...]"),
+                    (
+                        "observed_registry_snapshot_identity",
+                        "WorkflowChildRegistrySnapshotIdentity",
+                    ),
+                    (
+                        "observation_reference_identity",
+                        "WorkflowRetainedObservationReferenceIdentity",
+                    ),
+                ),
+                "ChildRunObserveError",
+            ),
+        },
+    }
+    helper_fields = {
+        "ChildRunCreateResults": ("command", "ChildRunCreateCommand"),
+        "ChildRunObserveResults": ("query", "ChildRunObserveQuery"),
+    }
+    helper_allowed_calls = {
+        "ChildRunCreateResults": {
+            "ChildRunCreateConflict",
+            "ChildRunCreateError",
+            "ChildRunCreateExactExisting",
+            "ChildRunCreateIndeterminate",
+            "ChildRunCreateRejected",
+            "ChildRunCreated",
+            "ValueError",
+            "_conflicts_demonstrable",
+            "_create_runtime_relation",
+            "_validate_conflicts",
+            "require_exact_type",
+            "validate_codes",
+        },
+        "ChildRunObserveResults": {
+            "ChildRunObserveError",
+            "ChildRunObserveIndeterminate",
+            "ChildRunObservedAbsent",
+            "ChildRunObservedConflict",
+            "ChildRunObservedExactExisting",
+            "ValueError",
+            "_conflicts_demonstrable",
+            "_validate_conflicts",
+            "_validate_observed_snapshot",
+            "_validate_relation_against_query",
+            "require_exact_type",
+            "validate_codes",
+        },
+    }
+    seen_helpers: set[str] = set()
+    for tree in (creation_tree, observation_tree):
+        for node in tree.body:
+            if not (
+                isinstance(node, ast.ClassDef)
+                and node.name in helper_signatures
+            ):
+                continue
+            seen_helpers.add(node.name)
+            assert node.bases == []
+            assert len(node.decorator_list) == 1
+            decorator = node.decorator_list[0]
+            assert isinstance(decorator, ast.Call)
+            assert isinstance(decorator.func, ast.Name)
+            assert decorator.func.id == "dataclass"
+            assert {
+                keyword.arg: ast.literal_eval(keyword.value)
+                for keyword in decorator.keywords
+            } == {"frozen": True, "slots": True, "kw_only": True}
+            fields_in_class = [
+                item for item in node.body if isinstance(item, ast.AnnAssign)
+            ]
+            assert len(fields_in_class) == 1
+            helper_field = fields_in_class[0]
+            assert isinstance(helper_field.target, ast.Name)
+            assert (
+                helper_field.target.id,
+                _annotation_text(helper_field.annotation),
+            ) == helper_fields[node.name]
+            assert helper_field.value is None
+            methods = {
+                item.name: item
+                for item in node.body
+                if isinstance(item, ast.FunctionDef)
+            }
+            assert set(methods) == set(helper_signatures[node.name])
+            for method_name, (keyword_only, returns) in helper_signatures[
+                node.name
+            ].items():
+                _assert_ast_signature(
+                    methods[method_name],
+                    positional=(("self", None),),
+                    keyword_only=keyword_only,
+                    returns=returns,
+                )
+            calls = [
+                call
+                for method in methods.values()
+                for call in ast.walk(method)
+                if isinstance(call, ast.Call)
+            ]
+            assert all(isinstance(call.func, ast.Name) for call in calls)
+            assert {
+                call.func.id
+                for call in calls
+                if isinstance(call.func, ast.Name)
+            } <= helper_allowed_calls[node.name]
+    assert seen_helpers == set(helper_signatures)
+
+    private_sources = {
+        relative_path: source
+        for relative_path, source in sources.items()
+        if any(part.startswith("_") for part in Path(relative_path).parts)
+    }
+    for source in private_sources.values():
+        for candidate_name in _DX2_HOMES:
+            assert candidate_name not in source
 
     assert sources["creation.py"].count("_CREATE_RESULT_TYPES =") == 1
     assert sources["observation.py"].count("_OBSERVE_RESULT_TYPES =") == 1

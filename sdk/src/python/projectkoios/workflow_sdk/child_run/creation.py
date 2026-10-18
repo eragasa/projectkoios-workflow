@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import InitVar, dataclass, field
-from typing import ClassVar
+from typing import ClassVar, cast
 
 from ..definitions import WorkflowDefinition
 from ..identities import (
@@ -19,6 +19,7 @@ from ..identities import (
     WorkflowDeploymentIdentity,
     WorkflowExecutionPlanIdentity,
     WorkflowIntegrationManifestIdentity,
+    WorkflowNetInstanceIdentity,
     WorkflowRetainedObservationReferenceIdentity,
     WorkflowRunIdentity,
     WorkflowSubjectIdentity,
@@ -464,7 +465,7 @@ _CREATE_RESULT_TYPES = (
 )
 _CREATE_RESULT_TYPES_READY = True
 
-type _CreateResultValue = (
+type ChildRunCreateOutcome = (
     ChildRunCreated
     | ChildRunCreateExactExisting
     | ChildRunCreateConflict
@@ -472,6 +473,268 @@ type _CreateResultValue = (
     | ChildRunCreateIndeterminate
     | ChildRunCreateError
 )
+type _CreateResultValue = ChildRunCreateOutcome
+
+
+def narrow_child_run_create_result(
+    *, result: ChildRunCreateResult
+) -> ChildRunCreateOutcome:
+    """Narrow one exact creator return to the closed static outcome union."""
+    if type(result) not in _CREATE_RESULT_TYPES:
+        raise TypeError("unsupported child-run create result type")
+    return cast(ChildRunCreateOutcome, result)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ChildRunCreateResults:
+    """Construct exact create outcomes bound to one validated command."""
+
+    command: ChildRunCreateCommand
+
+    def __post_init__(self) -> None:
+        require_exact_type(self.command, ChildRunCreateCommand, "command")
+
+    def created(
+        self,
+        *,
+        actual_child_run_identity: WorkflowRunIdentity,
+        actual_child_net_instance_identity: WorkflowNetInstanceIdentity,
+        observation_reference_identity: WorkflowRetainedObservationReferenceIdentity,
+    ) -> ChildRunCreated:
+        require_exact_type(
+            actual_child_run_identity,
+            WorkflowRunIdentity,
+            "actual_child_run_identity",
+        )
+        require_exact_type(
+            actual_child_net_instance_identity,
+            WorkflowNetInstanceIdentity,
+            "actual_child_net_instance_identity",
+        )
+        require_exact_type(
+            observation_reference_identity,
+            WorkflowRetainedObservationReferenceIdentity,
+            "observation_reference_identity",
+        )
+        relation = _create_runtime_relation(
+            command=self.command,
+            actual_child_run_identity=actual_child_run_identity,
+            actual_child_net_instance_identity=actual_child_net_instance_identity,
+        )
+        return ChildRunCreated(
+            command_identity=self.command.identity,
+            creation_dispatch_identity=self.command.creation_dispatch_identity,
+            creation_request_identity=self.command.creation_request_identity,
+            parent_workflow_run_identity=self.command.parent_workflow_run_identity,
+            parent_task_invocation_identity=(
+                self.command.parent_task_invocation_identity
+            ),
+            parent_task_occurrence_identity=(
+                self.command.parent_task_occurrence_identity
+            ),
+            preallocated_child_target_identity=(
+                self.command.preallocated_child_target_identity
+            ),
+            relation=relation,
+            observation_reference_identity=observation_reference_identity,
+            contract_version=self.command.contract_version,
+        )
+
+    def exact_existing(
+        self,
+        *,
+        actual_child_run_identity: WorkflowRunIdentity,
+        actual_child_net_instance_identity: WorkflowNetInstanceIdentity,
+        observation_reference_identity: WorkflowRetainedObservationReferenceIdentity,
+    ) -> ChildRunCreateExactExisting:
+        require_exact_type(
+            actual_child_run_identity,
+            WorkflowRunIdentity,
+            "actual_child_run_identity",
+        )
+        require_exact_type(
+            actual_child_net_instance_identity,
+            WorkflowNetInstanceIdentity,
+            "actual_child_net_instance_identity",
+        )
+        require_exact_type(
+            observation_reference_identity,
+            WorkflowRetainedObservationReferenceIdentity,
+            "observation_reference_identity",
+        )
+        relation = _create_runtime_relation(
+            command=self.command,
+            actual_child_run_identity=actual_child_run_identity,
+            actual_child_net_instance_identity=actual_child_net_instance_identity,
+        )
+        return ChildRunCreateExactExisting(
+            command_identity=self.command.identity,
+            creation_dispatch_identity=self.command.creation_dispatch_identity,
+            creation_request_identity=self.command.creation_request_identity,
+            parent_workflow_run_identity=self.command.parent_workflow_run_identity,
+            parent_task_invocation_identity=(
+                self.command.parent_task_invocation_identity
+            ),
+            parent_task_occurrence_identity=(
+                self.command.parent_task_occurrence_identity
+            ),
+            preallocated_child_target_identity=(
+                self.command.preallocated_child_target_identity
+            ),
+            relation=relation,
+            observation_reference_identity=observation_reference_identity,
+            contract_version=self.command.contract_version,
+        )
+
+    def conflict(
+        self,
+        *,
+        conflicts: tuple[ChildRunConflictObservation, ...],
+        observation_reference_identity: WorkflowRetainedObservationReferenceIdentity,
+    ) -> ChildRunCreateConflict:
+        _validate_conflicts(conflicts)
+        require_exact_type(
+            observation_reference_identity,
+            WorkflowRetainedObservationReferenceIdentity,
+            "observation_reference_identity",
+        )
+        if not _conflicts_demonstrable(
+            conflicts,
+            expected_definition_identity=(
+                self.command.child_definition_revision_identity
+            ),
+            expected_plan_identity=self.command.child_execution_plan_identity,
+        ):
+            raise ValueError("create conflicts are not demonstrable against command")
+        return ChildRunCreateConflict(
+            command_identity=self.command.identity,
+            creation_dispatch_identity=self.command.creation_dispatch_identity,
+            creation_request_identity=self.command.creation_request_identity,
+            parent_workflow_run_identity=self.command.parent_workflow_run_identity,
+            parent_task_invocation_identity=(
+                self.command.parent_task_invocation_identity
+            ),
+            parent_task_occurrence_identity=(
+                self.command.parent_task_occurrence_identity
+            ),
+            preallocated_child_target_identity=(
+                self.command.preallocated_child_target_identity
+            ),
+            conflicts=conflicts,
+            observation_reference_identity=observation_reference_identity,
+            contract_version=self.command.contract_version,
+        )
+
+    def rejected(
+        self,
+        *,
+        reason_codes: tuple[str, ...],
+        observation_reference_identity: WorkflowRetainedObservationReferenceIdentity,
+    ) -> ChildRunCreateRejected:
+        validate_codes(reason_codes, "reason_codes")
+        require_exact_type(
+            observation_reference_identity,
+            WorkflowRetainedObservationReferenceIdentity,
+            "observation_reference_identity",
+        )
+        return ChildRunCreateRejected(
+            command_identity=self.command.identity,
+            creation_dispatch_identity=self.command.creation_dispatch_identity,
+            creation_request_identity=self.command.creation_request_identity,
+            parent_workflow_run_identity=self.command.parent_workflow_run_identity,
+            parent_task_invocation_identity=(
+                self.command.parent_task_invocation_identity
+            ),
+            parent_task_occurrence_identity=(
+                self.command.parent_task_occurrence_identity
+            ),
+            preallocated_child_target_identity=(
+                self.command.preallocated_child_target_identity
+            ),
+            reason_codes=reason_codes,
+            observation_reference_identity=observation_reference_identity,
+            contract_version=self.command.contract_version,
+        )
+
+    def indeterminate(
+        self,
+        *,
+        observation_reference_identity: WorkflowRetainedObservationReferenceIdentity,
+    ) -> ChildRunCreateIndeterminate:
+        require_exact_type(
+            observation_reference_identity,
+            WorkflowRetainedObservationReferenceIdentity,
+            "observation_reference_identity",
+        )
+        return ChildRunCreateIndeterminate(
+            command_identity=self.command.identity,
+            creation_dispatch_identity=self.command.creation_dispatch_identity,
+            creation_request_identity=self.command.creation_request_identity,
+            parent_workflow_run_identity=self.command.parent_workflow_run_identity,
+            parent_task_invocation_identity=(
+                self.command.parent_task_invocation_identity
+            ),
+            parent_task_occurrence_identity=(
+                self.command.parent_task_occurrence_identity
+            ),
+            preallocated_child_target_identity=(
+                self.command.preallocated_child_target_identity
+            ),
+            observation_reference_identity=observation_reference_identity,
+            contract_version=self.command.contract_version,
+        )
+
+    def error(self, *, failure_codes: tuple[str, ...]) -> ChildRunCreateError:
+        validate_codes(failure_codes, "failure_codes")
+        return ChildRunCreateError(
+            command_identity=self.command.identity,
+            creation_dispatch_identity=self.command.creation_dispatch_identity,
+            creation_request_identity=self.command.creation_request_identity,
+            parent_workflow_run_identity=self.command.parent_workflow_run_identity,
+            parent_task_invocation_identity=(
+                self.command.parent_task_invocation_identity
+            ),
+            parent_task_occurrence_identity=(
+                self.command.parent_task_occurrence_identity
+            ),
+            preallocated_child_target_identity=(
+                self.command.preallocated_child_target_identity
+            ),
+            failure_codes=failure_codes,
+            observation_reference_identity=None,
+            contract_version=self.command.contract_version,
+        )
+
+    def error_with_observation(
+        self,
+        *,
+        failure_codes: tuple[str, ...],
+        observation_reference_identity: WorkflowRetainedObservationReferenceIdentity,
+    ) -> ChildRunCreateError:
+        validate_codes(failure_codes, "failure_codes")
+        require_exact_type(
+            observation_reference_identity,
+            WorkflowRetainedObservationReferenceIdentity,
+            "observation_reference_identity",
+        )
+        return ChildRunCreateError(
+            command_identity=self.command.identity,
+            creation_dispatch_identity=self.command.creation_dispatch_identity,
+            creation_request_identity=self.command.creation_request_identity,
+            parent_workflow_run_identity=self.command.parent_workflow_run_identity,
+            parent_task_invocation_identity=(
+                self.command.parent_task_invocation_identity
+            ),
+            parent_task_occurrence_identity=(
+                self.command.parent_task_occurrence_identity
+            ),
+            preallocated_child_target_identity=(
+                self.command.preallocated_child_target_identity
+            ),
+            failure_codes=failure_codes,
+            observation_reference_identity=observation_reference_identity,
+            contract_version=self.command.contract_version,
+        )
 
 
 class ChildRunCreator(ABC, metaclass=_ChildPortMeta):
@@ -514,6 +777,27 @@ class ChildRunCreator(ABC, metaclass=_ChildPortMeta):
         raise NotImplementedError
 
 
+def _create_runtime_relation(
+    *,
+    command: ChildRunCreateCommand,
+    actual_child_run_identity: WorkflowRunIdentity,
+    actual_child_net_instance_identity: WorkflowNetInstanceIdentity,
+) -> ChildRunRuntimeRelation:
+    return ChildRunRuntimeRelation(
+        creation_request_identity=command.creation_request_identity,
+        parent_workflow_run_identity=command.parent_workflow_run_identity,
+        parent_task_invocation_identity=command.parent_task_invocation_identity,
+        parent_task_occurrence_identity=command.parent_task_occurrence_identity,
+        preallocated_child_target_identity=command.preallocated_child_target_identity,
+        actual_child_run_identity=actual_child_run_identity,
+        actual_child_net_instance_identity=actual_child_net_instance_identity,
+        child_definition_revision_identity=command.child_definition_revision_identity,
+        child_execution_plan_identity=command.child_execution_plan_identity,
+        child_subject_identity=command.child_subject_identity,
+        contract_version=command.contract_version,
+    )
+
+
 def _validate_create_common(value: ChildRunCreateResult) -> None:
     require_exact_type(
         value.command_identity,
@@ -553,7 +837,7 @@ def _validate_create_common(value: ChildRunCreateResult) -> None:
     validate_contract_version(value.contract_version)
 
 
-def _set_create_result_identity(value: _CreateResultValue) -> None:
+def _set_create_result_identity(value: ChildRunCreateOutcome) -> None:
     if isinstance(value, (ChildRunCreated, ChildRunCreateExactExisting)):
         identity_value = created_identity_value(
             record_type=value._variant(),

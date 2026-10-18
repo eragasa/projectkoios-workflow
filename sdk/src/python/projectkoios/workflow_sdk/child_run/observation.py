@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import ClassVar
+from typing import ClassVar, cast
 
 from ..identities import (
     WorkflowChildRegistryObserverAuthorityIdentity,
@@ -279,13 +279,201 @@ _OBSERVE_RESULT_TYPES = (
 )
 _OBSERVE_RESULT_TYPES_READY = True
 
-type _ObserveResultValue = (
+type ChildRunObserveOutcome = (
     ChildRunObservedExactExisting
     | ChildRunObservedAbsent
     | ChildRunObservedConflict
     | ChildRunObserveIndeterminate
     | ChildRunObserveError
 )
+type _ObserveResultValue = ChildRunObserveOutcome
+
+
+def narrow_child_run_observe_result(
+    *, result: ChildRunObserveResult
+) -> ChildRunObserveOutcome:
+    """Narrow one exact observer return to the closed static outcome union."""
+    if type(result) not in _OBSERVE_RESULT_TYPES:
+        raise TypeError("unsupported child-run observe result type")
+    return cast(ChildRunObserveOutcome, result)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ChildRunObserveResults:
+    """Construct exact observation outcomes bound to one validated query."""
+
+    query: ChildRunObserveQuery
+
+    def __post_init__(self) -> None:
+        require_exact_type(self.query, ChildRunObserveQuery, "query")
+
+    def exact_existing(
+        self,
+        *,
+        relation: ChildRunRuntimeRelation,
+        observed_registry_snapshot_identity: WorkflowChildRegistrySnapshotIdentity,
+        observation_reference_identity: WorkflowRetainedObservationReferenceIdentity,
+    ) -> ChildRunObservedExactExisting:
+        require_exact_type(relation, ChildRunRuntimeRelation, "relation")
+        _validate_observed_snapshot(
+            query=self.query,
+            observed_registry_snapshot_identity=(observed_registry_snapshot_identity),
+        )
+        require_exact_type(
+            observation_reference_identity,
+            WorkflowRetainedObservationReferenceIdentity,
+            "observation_reference_identity",
+        )
+        _validate_relation_against_query(relation, self.query)
+        return ChildRunObservedExactExisting(
+            query_identity=self.query.identity,
+            creation_request_identity=self.query.creation_request_identity,
+            preallocated_child_target_identity=(
+                self.query.preallocated_child_target_identity
+            ),
+            relation=relation,
+            registry_source_identity=self.query.registry_source_identity,
+            observed_registry_snapshot_identity=(observed_registry_snapshot_identity),
+            observation_reference_identity=observation_reference_identity,
+            contract_version=self.query.contract_version,
+        )
+
+    def absent(
+        self,
+        *,
+        observed_registry_snapshot_identity: WorkflowChildRegistrySnapshotIdentity,
+        observation_reference_identity: WorkflowRetainedObservationReferenceIdentity,
+    ) -> ChildRunObservedAbsent:
+        _validate_observed_snapshot(
+            query=self.query,
+            observed_registry_snapshot_identity=(observed_registry_snapshot_identity),
+        )
+        require_exact_type(
+            observation_reference_identity,
+            WorkflowRetainedObservationReferenceIdentity,
+            "observation_reference_identity",
+        )
+        return ChildRunObservedAbsent(
+            query_identity=self.query.identity,
+            creation_request_identity=self.query.creation_request_identity,
+            preallocated_child_target_identity=(
+                self.query.preallocated_child_target_identity
+            ),
+            registry_source_identity=self.query.registry_source_identity,
+            observed_registry_snapshot_identity=(observed_registry_snapshot_identity),
+            observation_reference_identity=observation_reference_identity,
+            contract_version=self.query.contract_version,
+        )
+
+    def conflict(
+        self,
+        *,
+        conflicts: tuple[ChildRunConflictObservation, ...],
+        observed_registry_snapshot_identity: WorkflowChildRegistrySnapshotIdentity,
+        observation_reference_identity: WorkflowRetainedObservationReferenceIdentity,
+    ) -> ChildRunObservedConflict:
+        _validate_conflicts(conflicts)
+        _validate_observed_snapshot(
+            query=self.query,
+            observed_registry_snapshot_identity=(observed_registry_snapshot_identity),
+        )
+        require_exact_type(
+            observation_reference_identity,
+            WorkflowRetainedObservationReferenceIdentity,
+            "observation_reference_identity",
+        )
+        if not _conflicts_demonstrable(
+            conflicts,
+            expected_definition_identity=(
+                self.query.expected_child_definition_revision_identity
+            ),
+            expected_plan_identity=self.query.expected_child_execution_plan_identity,
+        ):
+            raise ValueError("observed conflicts are not demonstrable against query")
+        return ChildRunObservedConflict(
+            query_identity=self.query.identity,
+            creation_request_identity=self.query.creation_request_identity,
+            preallocated_child_target_identity=(
+                self.query.preallocated_child_target_identity
+            ),
+            conflicts=conflicts,
+            registry_source_identity=self.query.registry_source_identity,
+            observed_registry_snapshot_identity=(observed_registry_snapshot_identity),
+            observation_reference_identity=observation_reference_identity,
+            contract_version=self.query.contract_version,
+        )
+
+    def indeterminate(
+        self,
+        *,
+        observed_registry_snapshot_identity: WorkflowChildRegistrySnapshotIdentity,
+        observation_reference_identity: WorkflowRetainedObservationReferenceIdentity,
+    ) -> ChildRunObserveIndeterminate:
+        _validate_observed_snapshot(
+            query=self.query,
+            observed_registry_snapshot_identity=(observed_registry_snapshot_identity),
+        )
+        require_exact_type(
+            observation_reference_identity,
+            WorkflowRetainedObservationReferenceIdentity,
+            "observation_reference_identity",
+        )
+        return ChildRunObserveIndeterminate(
+            query_identity=self.query.identity,
+            creation_request_identity=self.query.creation_request_identity,
+            preallocated_child_target_identity=(
+                self.query.preallocated_child_target_identity
+            ),
+            registry_source_identity=self.query.registry_source_identity,
+            observed_registry_snapshot_identity=(observed_registry_snapshot_identity),
+            observation_reference_identity=observation_reference_identity,
+            contract_version=self.query.contract_version,
+        )
+
+    def error(self, *, failure_codes: tuple[str, ...]) -> ChildRunObserveError:
+        validate_codes(failure_codes, "failure_codes")
+        return ChildRunObserveError(
+            query_identity=self.query.identity,
+            creation_request_identity=self.query.creation_request_identity,
+            preallocated_child_target_identity=(
+                self.query.preallocated_child_target_identity
+            ),
+            failure_codes=failure_codes,
+            registry_source_identity=None,
+            observed_registry_snapshot_identity=None,
+            observation_reference_identity=None,
+            contract_version=self.query.contract_version,
+        )
+
+    def error_with_observation(
+        self,
+        *,
+        failure_codes: tuple[str, ...],
+        observed_registry_snapshot_identity: WorkflowChildRegistrySnapshotIdentity,
+        observation_reference_identity: WorkflowRetainedObservationReferenceIdentity,
+    ) -> ChildRunObserveError:
+        validate_codes(failure_codes, "failure_codes")
+        _validate_observed_snapshot(
+            query=self.query,
+            observed_registry_snapshot_identity=(observed_registry_snapshot_identity),
+        )
+        require_exact_type(
+            observation_reference_identity,
+            WorkflowRetainedObservationReferenceIdentity,
+            "observation_reference_identity",
+        )
+        return ChildRunObserveError(
+            query_identity=self.query.identity,
+            creation_request_identity=self.query.creation_request_identity,
+            preallocated_child_target_identity=(
+                self.query.preallocated_child_target_identity
+            ),
+            failure_codes=failure_codes,
+            registry_source_identity=self.query.registry_source_identity,
+            observed_registry_snapshot_identity=(observed_registry_snapshot_identity),
+            observation_reference_identity=observation_reference_identity,
+            contract_version=self.query.contract_version,
+        )
 
 
 class ChildRunRegistryObserver(ABC, metaclass=_ChildPortMeta):
@@ -309,6 +497,24 @@ class ChildRunRegistryObserver(ABC, metaclass=_ChildPortMeta):
     def _observe(self, *, query: ChildRunObserveQuery) -> ChildRunObserveResult:
         """Implement one owner query-only registry observation."""
         raise NotImplementedError
+
+
+def _validate_observed_snapshot(
+    *,
+    query: ChildRunObserveQuery,
+    observed_registry_snapshot_identity: WorkflowChildRegistrySnapshotIdentity,
+) -> None:
+    require_exact_type(
+        observed_registry_snapshot_identity,
+        WorkflowChildRegistrySnapshotIdentity,
+        "observed_registry_snapshot_identity",
+    )
+    if (
+        query.requested_registry_snapshot_identity is not None
+        and observed_registry_snapshot_identity
+        != query.requested_registry_snapshot_identity
+    ):
+        raise ValueError("observed registry snapshot differs from requested snapshot")
 
 
 def _validate_observe_common(value: ChildRunObserveResult) -> None:
@@ -353,7 +559,7 @@ def _validate_observation_fields(
     )
 
 
-def _set_observe_result_identity(value: _ObserveResultValue) -> None:
+def _set_observe_result_identity(value: ChildRunObserveOutcome) -> None:
     relation_identity = (
         value.relation.identity
         if type(value) is ChildRunObservedExactExisting
