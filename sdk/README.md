@@ -30,6 +30,15 @@ contract; installed candidate distribution metadata is separately
 
 ## Candidate compatibility and use
 
+### Child-run candidate guide
+
+The [child-run candidate guide](docs/child_run_candidate.md) contains executable
+conformance evidence for **unreleased candidate direct imports**. It is not a
+supported public API or production integration recommendation and does not
+authorize owner adoption. SDK-root and child-run-package-root discovery remain
+unchanged; candidate names remain available only from their explicit leaf
+modules.
+
 Every candidate surface may change or be removed before public API promotion or
 a stable release. The package provides no effect lifecycle, scheduler, worker
 daemon, registry database, persistence, authority issuance, artifact resolution,
