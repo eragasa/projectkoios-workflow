@@ -14,7 +14,7 @@ from projectkoios.workflow_sdk.child_run._codec._encoding import (
     encode_child_run_record,
 )
 from projectkoios.workflow_sdk.child_run._codec._records import ChildRunRecord
-from projectkoios.workflow_sdk.child_run._identity_profiles import (
+from projectkoios.workflow_sdk.child_run._identity_preimages import (
     canonical_semantic_bytes,
     content_identity_value,
     validate_child_run_identity_preimage,

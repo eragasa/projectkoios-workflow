@@ -5,7 +5,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import cast
 
-from .._identity_profiles import _optional_identity
+from .._identity_values import _optional_identity
 from .._json import JsonObject, dump_json
 from ..creation import (
     _CREATE_RESULT_TYPES,

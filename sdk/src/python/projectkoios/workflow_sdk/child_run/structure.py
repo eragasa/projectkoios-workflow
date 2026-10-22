@@ -26,7 +26,7 @@ from ..identities import (
     WorkflowTaskPortDeclarationIdentity,
 )
 from ..payloads import WorkflowDomainPayloadReference
-from ._identity_profiles import (
+from ._identity_values import (
     admission_identity_value,
     conflict_identity_value,
     export_identity_value,

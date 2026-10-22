@@ -20,7 +20,8 @@ _EXPECTED_SOURCE_PATHS = {
     "_codec/_encoding.py",
     "_codec/_records.py",
     "_codec/_types.py",
-    "_identity_profiles.py",
+    "_identity_preimages.py",
+    "_identity_values.py",
     "_json.py",
     "_port_sealing.py",
     "_validation.py",
@@ -83,13 +84,13 @@ _DX2_HOMES = {
 _EXPECTED_IMPORTS = {
     "child_run.__init__": (set(), set(), set()),
     "child_run.structure": (
-        {"child_run._identity_profiles", "child_run._validation"},
+        {"child_run._identity_values", "child_run._validation"},
         {"definitions", "identities", "payloads"},
         {"dataclasses"},
     ),
     "child_run.creation": (
         {
-            "child_run._identity_profiles",
+            "child_run._identity_values",
             "child_run._port_sealing",
             "child_run._validation",
             "child_run.structure",
@@ -99,7 +100,7 @@ _EXPECTED_IMPORTS = {
     ),
     "child_run.observation": (
         {
-            "child_run._identity_profiles",
+            "child_run._identity_values",
             "child_run._port_sealing",
             "child_run._validation",
             "child_run.structure",
@@ -113,10 +114,15 @@ _EXPECTED_IMPORTS = {
         {"_task_contract_validation", "_validation"},
         {"collections"},
     ),
-    "child_run._identity_profiles": (
+    "child_run._identity_preimages": (
         {"child_run._json", "child_run._validation"},
-        {"definitions", "identities", "payloads"},
+        {"identities"},
         {"hashlib"},
+    ),
+    "child_run._identity_values": (
+        {"child_run._identity_preimages", "child_run._json"},
+        {"definitions", "identities", "payloads"},
+        set(),
     ),
     "child_run._port_sealing": (
         set(),
@@ -138,7 +144,7 @@ _EXPECTED_IMPORTS = {
         {
             "child_run._codec._records",
             "child_run._codec._types",
-            "child_run._identity_profiles",
+            "child_run._identity_values",
             "child_run._json",
             "child_run.creation",
             "child_run.observation",
@@ -151,7 +157,7 @@ _EXPECTED_IMPORTS = {
         {
             "child_run._codec._records",
             "child_run._codec._types",
-            "child_run._identity_profiles",
+            "child_run._identity_preimages",
             "child_run._json",
             "child_run._validation",
             "child_run.creation",
@@ -360,10 +366,10 @@ def test_child_run_codec_keeps_type_erasure_at_the_json_boundary() -> None:
     assert "class _AbstractIdentityDecoder" in sources["_codec/_decoding.py"]
     assert "class _IdentityDecoderFactory" in sources["_codec/_decoding.py"]
 
-    profiles_tree = ast.parse(sources["_identity_profiles.py"])
+    preimages_tree = ast.parse(sources["_identity_preimages.py"])
     derived_aliases = [
         node
-        for node in profiles_tree.body
+        for node in preimages_tree.body
         if isinstance(node, ast.TypeAlias)
         and isinstance(node.name, ast.Name)
         and node.name.id == "_DerivedChildRunIdentity"
@@ -374,7 +380,7 @@ def test_child_run_codec_keeps_type_erasure_at_the_json_boundary() -> None:
     )
     validators = [
         node
-        for node in profiles_tree.body
+        for node in preimages_tree.body
         if isinstance(node, ast.ClassDef)
         and node.name == "DerivedIdentityValidator"
     ]

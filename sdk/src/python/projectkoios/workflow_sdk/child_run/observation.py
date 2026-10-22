@@ -18,7 +18,7 @@ from ..identities import (
     WorkflowRetainedObservationReferenceIdentity,
     WorkflowTaskDefinitionRevisionIdentity,
 )
-from ._identity_profiles import observe_identity_value, query_identity_value
+from ._identity_values import observe_identity_value, query_identity_value
 from ._port_sealing import _ChildPortMeta
 from ._validation import (
     require_exact_type,

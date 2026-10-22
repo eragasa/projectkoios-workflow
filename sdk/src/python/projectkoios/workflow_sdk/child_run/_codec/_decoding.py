@@ -38,7 +38,7 @@ from ...identities import (
     WorkflowWorkerEnvironmentIdentity,
 )
 from ...payloads import WorkflowDomainPayloadReference
-from .._identity_profiles import DerivedIdentityValidator
+from .._identity_preimages import DerivedIdentityValidator
 from .._json import JsonObject, JsonValue, dump_json, load_json
 from .._validation import (
     MAX_CHILD_CONFLICTS,

@@ -28,7 +28,7 @@ from ..identities import (
     WorkflowTaskOccurrenceIdentity,
     WorkflowWorkerEnvironmentIdentity,
 )
-from ._identity_profiles import (
+from ._identity_values import (
     binding_identity_value,
     command_identity_value,
     create_conflict_identity_value,
