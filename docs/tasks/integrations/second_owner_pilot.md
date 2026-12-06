@@ -32,7 +32,7 @@ plan/profile guarantees.
 
 The bounded owner surface establishes:
 
-- pure Page Projection A and pure evidence enrichment B as natural atomic
+- pure Page Evidence A and pure Evidence Enrichment B as natural atomic
   candidates with distinct typed request, result, ordering, and provenance;
 - one recommended future atomic A-to-B adapter shape using bounded opaque owner
   references while retaining every distinct A and B identity;
@@ -46,7 +46,9 @@ The bounded owner surface establishes:
 
 The absence of an Ingestion child route is positive generality evidence. The
 common model must permit an owner to use only the routes it naturally supports
-and must not invent orchestration inside an atomic owner lifecycle.
+and must not invent orchestration inside an atomic owner lifecycle. Existing
+`PageProjection*` Python symbols remain exact current code names and do not name
+the capability or a future adapter.
 
 ## Common-contract gate
 
