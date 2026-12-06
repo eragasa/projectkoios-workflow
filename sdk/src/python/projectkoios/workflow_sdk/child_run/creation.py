@@ -6,6 +6,7 @@ from abc import ABC, abstractmethod
 from dataclasses import InitVar, dataclass, field
 from typing import ClassVar, cast
 
+from .._candidate_no_pickle import CandidateNoPickle
 from ..definitions import WorkflowDefinition
 from ..identities import (
     WorkflowChildCreatorAuthorityIdentity,
@@ -57,7 +58,7 @@ from .structure import (
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ChildRunCreatorDeploymentBinding:
+class ChildRunCreatorDeploymentBinding(CandidateNoPickle):
     """Content-bind one creator implementation to its deployment context."""
 
     identity: WorkflowChildCreatorDeploymentBindingIdentity = field(init=False)
@@ -107,7 +108,7 @@ class ChildRunCreatorDeploymentBinding:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ChildRunCreateCommand:
+class ChildRunCreateCommand(CandidateNoPickle):
     """Carry one exact bounded command to a child-run creator."""
 
     identity: WorkflowChildRunCreateCommandIdentity = field(init=False)
@@ -257,7 +258,7 @@ class ChildRunCreateCommand:
 _CREATE_RESULT_TYPES_READY = False
 
 
-class ChildRunCreateResult(ABC):
+class ChildRunCreateResult(CandidateNoPickle, ABC):
     """Nominal closed base for child-run create outcomes."""
 
     __slots__ = ()
@@ -486,7 +487,7 @@ def narrow_child_run_create_result(
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ChildRunCreateResults:
+class ChildRunCreateResults(CandidateNoPickle):
     """Construct exact create outcomes bound to one validated command."""
 
     command: ChildRunCreateCommand
@@ -737,7 +738,7 @@ class ChildRunCreateResults:
         )
 
 
-class ChildRunCreator(ABC, metaclass=_ChildPortMeta):
+class ChildRunCreator(CandidateNoPickle, ABC, metaclass=_ChildPortMeta):
     """Runtime-enforced entry point for one owner child-run creator."""
 
     __slots__ = ()

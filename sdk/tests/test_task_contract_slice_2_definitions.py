@@ -4,11 +4,14 @@ import ast
 import hashlib
 import json
 import sys
+from collections.abc import Mapping
 from dataclasses import FrozenInstanceError, dataclass, fields
 from pathlib import Path
 from typing import cast
 
 import pytest
+from projectkoios.serialization.mapping_json import TypedJsonMappingSerializer
+from projectkoios.serialization.typed_values import SerializableValue
 from projectkoios.workflow_sdk._task_definition_serialization import (
     validate_identity_preimage,
 )
@@ -54,6 +57,13 @@ from projectkoios.workflow_sdk.payloads import WorkflowTaskPayloadContract
 
 _FIXTURE = Path(__file__).parent / "fixtures" / "workflow_sdk_0_2_slice_2_vectors.json"
 _VERSION = "0.2.0a1"
+_TYPED_JSON_SERIALIZER = TypedJsonMappingSerializer()
+
+
+def _mothership_bytes(value: dict[str, object]) -> bytes:
+    return _TYPED_JSON_SERIALIZER.serialize(
+        cast(Mapping[str, SerializableValue], value)
+    )
 
 
 @dataclass(frozen=True)
@@ -919,13 +929,7 @@ def test_every_identity_preimage_field_is_hash_significant_and_self_excluded() -
                 mutated[field_name] = [*value, "mutation"]
             else:
                 raise AssertionError(f"unsupported fixture field: {field_name}")
-            encoded = json.dumps(
-                mutated,
-                ensure_ascii=True,
-                allow_nan=False,
-                separators=(",", ":"),
-                sort_keys=True,
-            ).encode()
+            encoded = _mothership_bytes(mutated)
             assert hashlib.sha256(encoded).hexdigest() != original_digest
 
 
@@ -1040,6 +1044,7 @@ def test_new_module_imports_stay_inside_standard_library_and_sdk_boundary() -> N
         Path(__file__).parents[1] / "src" / "python" / "projectkoios" / "workflow_sdk"
     )
     module_names = {
+        "_candidate_no_pickle",
         "_task_contract_serialization",
         "_task_contract_validation",
         "_task_definition_serialization",
@@ -1051,6 +1056,7 @@ def test_new_module_imports_stay_inside_standard_library_and_sdk_boundary() -> N
         "source",
     }
     checked = (
+        "_candidate_no_pickle.py",
         "_task_definition_serialization.py",
         "_task_definition_validation.py",
         "definitions.py",
@@ -1068,4 +1074,8 @@ def test_new_module_imports_stay_inside_standard_library_and_sdk_boundary() -> N
                     assert node.level == 1
                     assert node.module in module_names
                 elif node.module is not None:
-                    assert node.module.partition(".")[0] in sys.stdlib_module_names
+                    assert node.module.partition(".")[
+                        0
+                    ] in sys.stdlib_module_names or node.module.startswith(
+                        "projectkoios.serialization."
+                    )

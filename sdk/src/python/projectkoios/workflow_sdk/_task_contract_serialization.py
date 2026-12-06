@@ -3,8 +3,14 @@
 from __future__ import annotations
 
 import hashlib
-import json
-from typing import TYPE_CHECKING
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, cast
+
+from projectkoios.serialization.mapping_json import (
+    TypedJsonMappingDeserializer,
+    TypedJsonMappingSerializer,
+)
+from projectkoios.serialization.typed_values import SerializableValue
 
 from ._task_contract_validation import MAX_TASK_CONTRACT_DOCUMENT_BYTES
 from .identities import (
@@ -38,6 +44,8 @@ _DOMAIN_PAYLOAD_REFERENCE_KEYS = {
     "schema_identity",
     "sha256",
 }
+_TYPED_JSON_SERIALIZER = TypedJsonMappingSerializer()
+_TYPED_JSON_DESERIALIZER = TypedJsonMappingDeserializer()
 
 
 def task_payload_contract_semantic_bytes(
@@ -62,8 +70,7 @@ def task_payload_contract_semantic_bytes(
             "payload_type_identity": payload_type_identity,
             "representation_identity": representation_identity,
             "schema_identity": schema_identity,
-        },
-        ensure_ascii=True,
+        }
     )
 
 
@@ -91,8 +98,7 @@ def domain_payload_reference_bytes(
             "payload_identity": payload_identity,
             "schema_identity": schema_identity,
             "sha256": sha256,
-        },
-        ensure_ascii=False,
+        }
     )
 
 
@@ -182,14 +188,10 @@ def decode_domain_payload_reference(payload: bytes) -> WorkflowDomainPayloadRefe
     return value
 
 
-def _dump(value: dict[str, object], *, ensure_ascii: bool) -> bytes:
-    payload = json.dumps(
-        value,
-        ensure_ascii=ensure_ascii,
-        allow_nan=False,
-        separators=(",", ":"),
-        sort_keys=True,
-    ).encode("utf-8")
+def _dump(value: dict[str, object]) -> bytes:
+    payload = _TYPED_JSON_SERIALIZER.serialize(
+        cast(Mapping[str, SerializableValue], value)
+    )
     if len(payload) > MAX_TASK_CONTRACT_DOCUMENT_BYTES:
         raise ValueError(
             f"canonical document exceeds {MAX_TASK_CONTRACT_DOCUMENT_BYTES} bytes"
@@ -208,38 +210,19 @@ def _load_closed(
         raise ValueError(
             f"payload must contain 1..{MAX_TASK_CONTRACT_DOCUMENT_BYTES} bytes"
         )
-    if payload.startswith(b"\xef\xbb\xbf"):
-        raise ValueError("payload must not contain a UTF-8 BOM")
     try:
-        text = payload.decode("utf-8")
+        value = cast(
+            dict[str, object],
+            dict(_TYPED_JSON_DESERIALIZER.deserialize(payload)),
+        )
     except UnicodeDecodeError as error:
         raise ValueError("payload must be valid UTF-8") from error
-    value = json.loads(
-        text,
-        object_pairs_hook=_object_pairs,
-        parse_constant=_reject_json_constant,
-    )
-    if type(value) is not dict:
-        raise TypeError(f"{label} must be an object")
     actual = set(value)
     if actual != expected_keys:
         missing = sorted(expected_keys - actual)
         extra = sorted(actual - expected_keys)
         raise ValueError(f"{label} keys differ; missing={missing}, extra={extra}")
     return value
-
-
-def _object_pairs(pairs: list[tuple[str, object]]) -> dict[str, object]:
-    value: dict[str, object] = {}
-    for key, item in pairs:
-        if key in value:
-            raise ValueError(f"duplicate JSON key: {key}")
-        value[key] = item
-    return value
-
-
-def _reject_json_constant(value: str) -> object:
-    raise ValueError(f"unsupported JSON constant: {value}")
 
 
 def _string_field(value: dict[str, object], field: str) -> str:

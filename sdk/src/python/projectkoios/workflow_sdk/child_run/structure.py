@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from .._candidate_no_pickle import CandidateNoPickle
 from ..definitions import WorkflowDefinition, WorkflowTaskPortKind
 from ..identities import (
     WorkflowAdmissionEvidenceIdentity,
@@ -48,7 +49,7 @@ from ._validation import (
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ChildRunAdmittedInput:
+class ChildRunAdmittedInput(CandidateNoPickle):
     """Retain one exact admitted six-field child input reference."""
 
     identity: WorkflowChildInputAdmissionIdentity = field(init=False)
@@ -114,7 +115,7 @@ class ChildRunAdmittedInput:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ChildRunExportDeclaration:
+class ChildRunExportDeclaration(CandidateNoPickle):
     """Declare one exact potential structural child output."""
 
     identity: WorkflowChildRunExportDeclarationIdentity = field(init=False)
@@ -162,7 +163,7 @@ class ChildRunExportDeclaration:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ChildRunRuntimeRelation:
+class ChildRunRuntimeRelation(CandidateNoPickle):
     """Retain one exact structural relation to an actual child runtime."""
 
     identity: WorkflowChildRunRuntimeRelationIdentity = field(init=False)
@@ -264,7 +265,7 @@ class ChildRunRuntimeRelation:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ChildRunConflictObservation:
+class ChildRunConflictObservation(CandidateNoPickle):
     """Retain one bounded partial observation relevant to a target conflict."""
 
     identity: WorkflowChildRunConflictObservationIdentity = field(init=False)

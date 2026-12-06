@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import InitVar, dataclass, field
 from typing import Any
 
+from projectkoios.workflow_sdk._candidate_no_pickle import CandidateNoPickle
 from projectkoios.workflow_sdk.identities import (
     WorkflowChildPlanBindingIdentity,
     WorkflowChildPlanDeploymentBindingIdentity,
@@ -48,7 +49,7 @@ from .task_workflow_plan import (
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WorkflowPureTaskDeploymentBinding:
+class WorkflowPureTaskDeploymentBinding(CandidateNoPickle):
     identity: WorkflowPureTaskDeploymentBindingIdentity = field(init=False)
     task_implementation_binding_identity: (
         WorkflowTaskImplementationBindingIdentity
@@ -109,7 +110,7 @@ class WorkflowPureTaskDeploymentBinding:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WorkflowChildPlanDeploymentBinding:
+class WorkflowChildPlanDeploymentBinding(CandidateNoPickle):
     identity: WorkflowChildPlanDeploymentBindingIdentity = field(init=False)
     child_plan_binding_identity: WorkflowChildPlanBindingIdentity
     child_execution_plan_identity: WorkflowExecutionPlanIdentity
@@ -165,7 +166,7 @@ class WorkflowChildPlanDeploymentBinding:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WorkflowExecutionBindings:
+class WorkflowExecutionBindings(CandidateNoPickle):
     identity: WorkflowExecutionBindingsIdentity = field(init=False)
     execution_plan_identity: WorkflowExecutionPlanIdentity
     pure_task_deployments: tuple[WorkflowPureTaskDeploymentBinding, ...]
@@ -264,7 +265,7 @@ class WorkflowExecutionBindings:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WorkflowExecutionBindingsClosure:
+class WorkflowExecutionBindingsClosure(CandidateNoPickle):
     identity: WorkflowExecutionBindingsClosureIdentity = field(init=False)
     plan_closure_identity: WorkflowExecutionPlanClosureIdentity
     root_execution_bindings_identity: WorkflowExecutionBindingsIdentity

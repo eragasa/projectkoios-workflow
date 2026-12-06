@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ._candidate_no_pickle import CandidateNoPickle
 from ._task_contract_validation import validate_candidate_content_identity
 from ._validation import validate_identity, validate_sha256
 
@@ -115,7 +116,7 @@ class WorkflowPayloadRepresentationIdentity(_LexicalIdentity):
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowTaskPayloadContractIdentity:
+class WorkflowTaskPayloadContractIdentity(CandidateNoPickle):
     """Identify one exact role-free Task payload contract candidate."""
 
     value: str
@@ -129,7 +130,7 @@ class WorkflowTaskPayloadContractIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowDomainPayloadReferenceIdentity:
+class WorkflowDomainPayloadReferenceIdentity(CandidateNoPickle):
     """Identify one exact six-field domain payload reference candidate."""
 
     value: str
@@ -143,22 +144,22 @@ class WorkflowDomainPayloadReferenceIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowTaskDefinitionIdentity(_LexicalIdentity):
+class WorkflowTaskDefinitionIdentity(CandidateNoPickle, _LexicalIdentity):
     """Identify one stable Task definition candidate."""
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowTaskActionContractIdentity(_LexicalIdentity):
+class WorkflowTaskActionContractIdentity(CandidateNoPickle, _LexicalIdentity):
     """Identify one pure Task action contract candidate."""
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowEffectLifecycleContractIdentity(_LexicalIdentity):
+class WorkflowEffectLifecycleContractIdentity(CandidateNoPickle, _LexicalIdentity):
     """Identify one effect lifecycle contract candidate."""
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowTaskDefinitionRevisionIdentity:
+class WorkflowTaskDefinitionRevisionIdentity(CandidateNoPickle):
     """Identify one exact immutable Task definition revision."""
 
     value: str
@@ -172,7 +173,7 @@ class WorkflowTaskDefinitionRevisionIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowTaskInstanceIdentity:
+class WorkflowTaskInstanceIdentity(CandidateNoPickle):
     """Identify one definition-scoped Task instance."""
 
     value: str
@@ -186,7 +187,7 @@ class WorkflowTaskInstanceIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowTaskConnectionIdentity:
+class WorkflowTaskConnectionIdentity(CandidateNoPickle):
     """Identify one exact Task-to-Task connection."""
 
     value: str
@@ -200,7 +201,7 @@ class WorkflowTaskConnectionIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowInputMappingIdentity:
+class WorkflowInputMappingIdentity(CandidateNoPickle):
     """Identify one exact Workflow-input mapping."""
 
     value: str
@@ -214,7 +215,7 @@ class WorkflowInputMappingIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowExportMappingIdentity:
+class WorkflowExportMappingIdentity(CandidateNoPickle):
     """Identify one exact Workflow-output mapping."""
 
     value: str
@@ -228,7 +229,7 @@ class WorkflowExportMappingIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowTaskPortDeclarationIdentity:
+class WorkflowTaskPortDeclarationIdentity(CandidateNoPickle):
     """Identify one exact Task port declaration."""
 
     value: str
@@ -242,7 +243,7 @@ class WorkflowTaskPortDeclarationIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowTaskRouteIdentity:
+class WorkflowTaskRouteIdentity(CandidateNoPickle):
     """Identify one exact atomic Task route."""
 
     value: str
@@ -256,7 +257,7 @@ class WorkflowTaskRouteIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowDefinitionClosureIdentity:
+class WorkflowDefinitionClosureIdentity(CandidateNoPickle):
     """Identify one exact immutable definition closure."""
 
     value: str
@@ -270,27 +271,27 @@ class WorkflowDefinitionClosureIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowCompilerIdentity(_LexicalIdentity):
+class WorkflowCompilerIdentity(CandidateNoPickle, _LexicalIdentity):
     """Identify one plan compiler candidate."""
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowCpnProfileComponentIdentity(_LexicalIdentity):
+class WorkflowCpnProfileComponentIdentity(CandidateNoPickle, _LexicalIdentity):
     """Identify one exact CPN profile component candidate."""
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowDeploymentIdentity(_LexicalIdentity):
+class WorkflowDeploymentIdentity(CandidateNoPickle, _LexicalIdentity):
     """Identify one opaque deployment candidate."""
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowWorkerEnvironmentIdentity(_LexicalIdentity):
+class WorkflowWorkerEnvironmentIdentity(CandidateNoPickle, _LexicalIdentity):
     """Identify one opaque worker environment candidate."""
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowCompilerDescriptorIdentity:
+class WorkflowCompilerDescriptorIdentity(CandidateNoPickle):
     """Identify one exact compiler descriptor."""
 
     value: str
@@ -304,7 +305,7 @@ class WorkflowCompilerDescriptorIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowCpnExecutionProfileIdentity:
+class WorkflowCpnExecutionProfileIdentity(CandidateNoPickle):
     """Identify one exact CPN execution profile."""
 
     value: str
@@ -318,7 +319,7 @@ class WorkflowCpnExecutionProfileIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowCpnPlaceIdentity:
+class WorkflowCpnPlaceIdentity(CandidateNoPickle):
     """Identify one exact definition-scoped CPN place."""
 
     value: str
@@ -332,7 +333,7 @@ class WorkflowCpnPlaceIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowCpnTransitionIdentity:
+class WorkflowCpnTransitionIdentity(CandidateNoPickle):
     """Identify one exact definition-scoped CPN transition."""
 
     value: str
@@ -346,7 +347,7 @@ class WorkflowCpnTransitionIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowCanonicalCpnDefinitionIdentity:
+class WorkflowCanonicalCpnDefinitionIdentity(CandidateNoPickle):
     """Identify one exact canonical flat CPN definition."""
 
     value: str
@@ -360,7 +361,7 @@ class WorkflowCanonicalCpnDefinitionIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowInitialMarkingContractIdentity:
+class WorkflowInitialMarkingContractIdentity(CandidateNoPickle):
     """Identify one exact initial-marking admission contract."""
 
     value: str
@@ -374,7 +375,7 @@ class WorkflowInitialMarkingContractIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowPayloadColorBindingIdentity:
+class WorkflowPayloadColorBindingIdentity(CandidateNoPickle):
     """Identify one exact Task-payload CPN color binding."""
 
     value: str
@@ -388,7 +389,7 @@ class WorkflowPayloadColorBindingIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowTaskSourceMappingIdentity:
+class WorkflowTaskSourceMappingIdentity(CandidateNoPickle):
     """Identify one exact compiled Task input source mapping."""
 
     value: str
@@ -402,7 +403,7 @@ class WorkflowTaskSourceMappingIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowTaskResultMappingIdentity:
+class WorkflowTaskResultMappingIdentity(CandidateNoPickle):
     """Identify one exact compiled Task result mapping."""
 
     value: str
@@ -416,7 +417,7 @@ class WorkflowTaskResultMappingIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowTaskImplementationBindingIdentity:
+class WorkflowTaskImplementationBindingIdentity(CandidateNoPickle):
     """Identify one exact pure Task semantic implementation binding."""
 
     value: str
@@ -430,7 +431,7 @@ class WorkflowTaskImplementationBindingIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowChildPlanBindingIdentity:
+class WorkflowChildPlanBindingIdentity(CandidateNoPickle):
     """Identify one exact Workflow-backed Task child-plan binding."""
 
     value: str
@@ -444,7 +445,7 @@ class WorkflowChildPlanBindingIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowExecutionPlanIdentity:
+class WorkflowExecutionPlanIdentity(CandidateNoPickle):
     """Identify one exact compiled Workflow execution plan."""
 
     value: str
@@ -458,7 +459,7 @@ class WorkflowExecutionPlanIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowExecutionPlanClosureIdentity:
+class WorkflowExecutionPlanClosureIdentity(CandidateNoPickle):
     """Identify one exact transitive execution-plan closure."""
 
     value: str
@@ -472,7 +473,7 @@ class WorkflowExecutionPlanClosureIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowPureTaskDeploymentBindingIdentity:
+class WorkflowPureTaskDeploymentBindingIdentity(CandidateNoPickle):
     """Identify one exact pure Task deployment binding."""
 
     value: str
@@ -486,7 +487,7 @@ class WorkflowPureTaskDeploymentBindingIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowChildPlanDeploymentBindingIdentity:
+class WorkflowChildPlanDeploymentBindingIdentity(CandidateNoPickle):
     """Identify one exact child-plan deployment binding."""
 
     value: str
@@ -500,7 +501,7 @@ class WorkflowChildPlanDeploymentBindingIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowExecutionBindingsIdentity:
+class WorkflowExecutionBindingsIdentity(CandidateNoPickle):
     """Identify one exact execution deployment-link artifact."""
 
     value: str
@@ -514,7 +515,7 @@ class WorkflowExecutionBindingsIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowExecutionBindingsClosureIdentity:
+class WorkflowExecutionBindingsClosureIdentity(CandidateNoPickle):
     """Identify one exact transitive execution-bindings closure."""
 
     value: str
@@ -528,57 +529,59 @@ class WorkflowExecutionBindingsClosureIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowRunIdentity(_LexicalIdentity):
+class WorkflowRunIdentity(CandidateNoPickle, _LexicalIdentity):
     """Correlate one owner-issued Workflow run."""
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowSubjectIdentity(_LexicalIdentity):
+class WorkflowSubjectIdentity(CandidateNoPickle, _LexicalIdentity):
     """Correlate one owner-issued Workflow subject."""
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowChildCreatorAuthorityIdentity(_LexicalIdentity):
+class WorkflowChildCreatorAuthorityIdentity(CandidateNoPickle, _LexicalIdentity):
     """Correlate externally issued authority for one child creation dispatch."""
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowChildCreatorImplementationIdentity(_LexicalIdentity):
+class WorkflowChildCreatorImplementationIdentity(CandidateNoPickle, _LexicalIdentity):
     """Select one exact owner child-creator implementation."""
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowChildRegistryObserverAuthorityIdentity(_LexicalIdentity):
+class WorkflowChildRegistryObserverAuthorityIdentity(
+    CandidateNoPickle, _LexicalIdentity
+):
     """Correlate externally issued query-only child-registry authority."""
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowChildRegistrySourceIdentity(_LexicalIdentity):
+class WorkflowChildRegistrySourceIdentity(CandidateNoPickle, _LexicalIdentity):
     """Correlate one exact child-registry source."""
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowChildRegistrySnapshotIdentity(_LexicalIdentity):
+class WorkflowChildRegistrySnapshotIdentity(CandidateNoPickle, _LexicalIdentity):
     """Correlate one exact child-registry read snapshot."""
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowRetainedObservationReferenceIdentity(_LexicalIdentity):
+class WorkflowRetainedObservationReferenceIdentity(CandidateNoPickle, _LexicalIdentity):
     """Correlate one externally retained observation."""
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowAdmissionProvenanceIdentity(_LexicalIdentity):
+class WorkflowAdmissionProvenanceIdentity(CandidateNoPickle, _LexicalIdentity):
     """Correlate owner-issued admission provenance."""
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowAdmissionEvidenceIdentity(_LexicalIdentity):
+class WorkflowAdmissionEvidenceIdentity(CandidateNoPickle, _LexicalIdentity):
     """Correlate owner-issued admission evidence."""
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowTaskInvocationIdentity:
+class WorkflowTaskInvocationIdentity(CandidateNoPickle):
     """Identify one exact Task invocation."""
 
     value: str
@@ -592,7 +595,7 @@ class WorkflowTaskInvocationIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowTaskOccurrenceIdentity:
+class WorkflowTaskOccurrenceIdentity(CandidateNoPickle):
     """Identify one exact Task occurrence."""
 
     value: str
@@ -606,7 +609,7 @@ class WorkflowTaskOccurrenceIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowChildRunTargetIdentity:
+class WorkflowChildRunTargetIdentity(CandidateNoPickle):
     """Identify one exact preallocated child-run target."""
 
     value: str
@@ -620,7 +623,7 @@ class WorkflowChildRunTargetIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowChildRunCreationRequestIdentity:
+class WorkflowChildRunCreationRequestIdentity(CandidateNoPickle):
     """Identify one exact child-run creation request."""
 
     value: str
@@ -634,7 +637,7 @@ class WorkflowChildRunCreationRequestIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowChildRunCreationDispatchIdentity:
+class WorkflowChildRunCreationDispatchIdentity(CandidateNoPickle):
     """Identify one exact child-run creation dispatch."""
 
     value: str
@@ -648,7 +651,7 @@ class WorkflowChildRunCreationDispatchIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowChildInputAdmissionIdentity:
+class WorkflowChildInputAdmissionIdentity(CandidateNoPickle):
     """Identify one exact admitted child input."""
 
     value: str
@@ -662,7 +665,7 @@ class WorkflowChildInputAdmissionIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowChildCreatorDeploymentBindingIdentity:
+class WorkflowChildCreatorDeploymentBindingIdentity(CandidateNoPickle):
     """Identify one exact child-creator deployment binding."""
 
     value: str
@@ -676,7 +679,7 @@ class WorkflowChildCreatorDeploymentBindingIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowChildRunExportDeclarationIdentity:
+class WorkflowChildRunExportDeclarationIdentity(CandidateNoPickle):
     """Identify one exact child-run export declaration."""
 
     value: str
@@ -690,7 +693,7 @@ class WorkflowChildRunExportDeclarationIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowChildRunRuntimeRelationIdentity:
+class WorkflowChildRunRuntimeRelationIdentity(CandidateNoPickle):
     """Identify one exact child-run runtime relation."""
 
     value: str
@@ -704,7 +707,7 @@ class WorkflowChildRunRuntimeRelationIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowChildRunConflictObservationIdentity:
+class WorkflowChildRunConflictObservationIdentity(CandidateNoPickle):
     """Identify one exact child-run conflict observation."""
 
     value: str
@@ -718,7 +721,7 @@ class WorkflowChildRunConflictObservationIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowChildRunCreateCommandIdentity:
+class WorkflowChildRunCreateCommandIdentity(CandidateNoPickle):
     """Identify one exact child-run create command."""
 
     value: str
@@ -732,7 +735,7 @@ class WorkflowChildRunCreateCommandIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowChildRunCreateResultIdentity:
+class WorkflowChildRunCreateResultIdentity(CandidateNoPickle):
     """Identify one exact child-run create result."""
 
     value: str
@@ -746,7 +749,7 @@ class WorkflowChildRunCreateResultIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowChildRunObserveQueryIdentity:
+class WorkflowChildRunObserveQueryIdentity(CandidateNoPickle):
     """Identify one exact child-run observation query."""
 
     value: str
@@ -760,7 +763,7 @@ class WorkflowChildRunObserveQueryIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowChildRunObserveResultIdentity:
+class WorkflowChildRunObserveResultIdentity(CandidateNoPickle):
     """Identify one exact child-run observation result."""
 
     value: str

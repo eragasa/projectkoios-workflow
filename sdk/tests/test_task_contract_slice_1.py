@@ -5,11 +5,14 @@ import hashlib
 import inspect
 import json
 import sys
+from collections.abc import Mapping
 from dataclasses import FrozenInstanceError, fields
 from pathlib import Path
 from typing import cast
 
 import pytest
+from projectkoios.serialization.mapping_json import TypedJsonMappingSerializer
+from projectkoios.serialization.typed_values import SerializableValue
 from projectkoios.workflow_sdk._task_contract_serialization import (
     decode_domain_payload_reference,
     decode_task_payload_contract_semantic,
@@ -37,6 +40,13 @@ from projectkoios.workflow_sdk.payloads import (
 _SDK_ROOT = Path(__file__).resolve().parents[1]
 _TASK_PREFIX = "projectkoios.workflow.task-payload-contract:1:"
 _REFERENCE_PREFIX = "projectkoios.workflow.payload-reference:1:"
+_TYPED_JSON_SERIALIZER = TypedJsonMappingSerializer()
+
+
+def _mothership_bytes(value: dict[str, object]) -> bytes:
+    return _TYPED_JSON_SERIALIZER.serialize(
+        cast(Mapping[str, SerializableValue], value)
+    )
 
 
 def _contract(**changes: object) -> WorkflowTaskPayloadContract:
@@ -96,13 +106,9 @@ def test_task_payload_contract_has_exact_role_free_fields_and_identity() -> None
         "representation_identity": "canonical-json:1",
         "schema_identity": "ingestion.page:1",
     }
-    expected = json.dumps(
-        semantic_state,
-        ensure_ascii=True,
-        allow_nan=False,
-        separators=(",", ":"),
-        sort_keys=True,
-    ).encode("utf-8")
+    expected = _mothership_bytes(semantic_state)
+    assert expected.startswith(b'{\n  "codec_identity":')
+    assert expected.endswith(b"\n}\n")
     assert encode_task_payload_contract_semantic(value) == expected
     assert value.identity.value == _TASK_PREFIX + hashlib.sha256(expected).hexdigest()
     assert decode_task_payload_contract_semantic(expected) == value
@@ -124,16 +130,15 @@ def test_domain_reference_retains_exactly_six_fields() -> None:
     assert "codec_identity" not in {item.name for item in fields(value)}
     assert "payload" not in {item.name for item in fields(value)}
 
-    expected = (
-        b'{"artifact_identity":"artifact:sha256:'
-        + b"b" * 64
-        + b'","byte_size":4096,'
-        + b'"media_type":"application/vnd.projectkoios.page+json",'
-        + b'"payload_identity":"ingestion:page:42",'
-        + b'"schema_identity":"ingestion.page:1",'
-        + b'"sha256":"'
-        + b"a" * 64
-        + b'"}'
+    expected = _mothership_bytes(
+        {
+            "artifact_identity": "artifact:sha256:" + "b" * 64,
+            "byte_size": 4096,
+            "media_type": "application/vnd.projectkoios.page+json",
+            "payload_identity": "ingestion:page:42",
+            "schema_identity": "ingestion.page:1",
+            "sha256": "a" * 64,
+        }
     )
     assert encode_domain_payload_reference(value) == expected
     assert value.identity.value == (
@@ -312,11 +317,11 @@ def test_private_decoders_reject_noncanonical_and_closed_field_violations() -> N
         decode_domain_payload_reference(reference_bytes + b"\n")
 
     duplicate = reference_bytes.replace(
-        b'{"artifact_identity":',
-        b'{"artifact_identity":"duplicate","artifact_identity":',
+        b'  "artifact_identity":',
+        b'  "artifact_identity": "duplicate",\n  "artifact_identity":',
         1,
     )
-    with pytest.raises(ValueError, match="duplicate JSON key"):
+    with pytest.raises(ValueError, match="duplicate JSON object key"):
         decode_domain_payload_reference(duplicate)
 
     document = json.loads(contract_bytes)
@@ -374,6 +379,7 @@ def test_private_decoders_reject_boolean_as_integer() -> None:
 
 _ALLOWED_RELATIVE_MODULES = frozenset(
     {
+        "_candidate_no_pickle",
         "_task_contract_serialization",
         "_task_contract_validation",
         "_validation",
@@ -404,7 +410,10 @@ def _assert_candidate_imports_closed(source: str) -> None:
                 is_same_sdk = module == "projectkoios.workflow_sdk" or (
                     module.startswith("projectkoios.workflow_sdk.")
                 )
-                assert is_standard_library or is_same_sdk
+                is_mothership_serialization = module.startswith(
+                    "projectkoios.serialization."
+                )
+                assert is_standard_library or is_same_sdk or is_mothership_serialization
             else:
                 assert node.level == 1
                 assert node.module in _ALLOWED_RELATIVE_MODULES
@@ -412,6 +421,7 @@ def _assert_candidate_imports_closed(source: str) -> None:
 
 def test_slice_one_candidate_imports_are_closed() -> None:
     paths = (
+        "_candidate_no_pickle.py",
         "_task_contract_validation.py",
         "_task_contract_serialization.py",
         "identities.py",

@@ -6,6 +6,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import ClassVar, cast
 
+from .._candidate_no_pickle import CandidateNoPickle
 from ..identities import (
     WorkflowChildRegistryObserverAuthorityIdentity,
     WorkflowChildRegistrySnapshotIdentity,
@@ -35,7 +36,7 @@ from .structure import (
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ChildRunObserveQuery:
+class ChildRunObserveQuery(CandidateNoPickle):
     """Carry one exact query-only child-registry observation request."""
 
     identity: WorkflowChildRunObserveQueryIdentity = field(init=False)
@@ -116,7 +117,7 @@ class ChildRunObserveQuery:
 _OBSERVE_RESULT_TYPES_READY = False
 
 
-class ChildRunObserveResult(ABC):
+class ChildRunObserveResult(CandidateNoPickle, ABC):
     """Nominal closed base for query-only child observation outcomes."""
 
     __slots__ = ()
@@ -299,7 +300,7 @@ def narrow_child_run_observe_result(
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ChildRunObserveResults:
+class ChildRunObserveResults(CandidateNoPickle):
     """Construct exact observation outcomes bound to one validated query."""
 
     query: ChildRunObserveQuery
@@ -476,7 +477,7 @@ class ChildRunObserveResults:
         )
 
 
-class ChildRunRegistryObserver(ABC, metaclass=_ChildPortMeta):
+class ChildRunRegistryObserver(CandidateNoPickle, ABC, metaclass=_ChildPortMeta):
     """Runtime-enforced query-only child-registry observation entry point."""
 
     __slots__ = ()

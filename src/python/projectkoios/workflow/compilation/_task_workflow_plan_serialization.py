@@ -3,7 +3,14 @@
 from __future__ import annotations
 
 import hashlib
-import json
+from collections.abc import Mapping
+from typing import cast
+
+from projectkoios.serialization.mapping_json import (
+    TypedJsonMappingDeserializer,
+    TypedJsonMappingSerializer,
+)
+from projectkoios.serialization.typed_values import SerializableValue
 
 from ._task_workflow_plan_validation import (
     MAX_CPN_ARCS_PER_KIND,
@@ -138,6 +145,9 @@ _ARRAY_PREFIX_BY_FIELD = {
     "workflow_input_place_identities": CPN_PLACE_PREFIX,
     "workflow_input_port_identities": TASK_PORT_DECLARATION_PREFIX,
 }
+
+_TYPED_JSON_SERIALIZER = TypedJsonMappingSerializer()
+_TYPED_JSON_DESERIALIZER = TypedJsonMappingDeserializer()
 
 _PREIMAGE_KEY_PROFILES = {
     frozenset(
@@ -1099,13 +1109,9 @@ def _validate_flat_cpn(value: dict[str, object]) -> None:
 
 def _dump(value: dict[str, object]) -> bytes:
     validate_document_depth(value)
-    payload = json.dumps(
-        value,
-        ensure_ascii=True,
-        allow_nan=False,
-        separators=(",", ":"),
-        sort_keys=True,
-    ).encode("utf-8")
+    payload = _TYPED_JSON_SERIALIZER.serialize(
+        cast(Mapping[str, SerializableValue], value)
+    )
     if len(payload) > MAX_PLAN_DOCUMENT_BYTES:
         raise ValueError("canonical document exceeds the plan byte bound")
     return payload
@@ -1116,34 +1122,15 @@ def _load(payload: bytes) -> dict[str, object]:
         raise TypeError("payload must be built-in bytes")
     if not payload or len(payload) > MAX_PLAN_DOCUMENT_BYTES:
         raise ValueError("payload violates the plan document bound")
-    if payload.startswith(b"\xef\xbb\xbf"):
-        raise ValueError("payload must not contain a UTF-8 BOM")
     try:
-        text = payload.decode("utf-8")
+        value = cast(
+            dict[str, object],
+            dict(_TYPED_JSON_DESERIALIZER.deserialize(payload)),
+        )
     except UnicodeDecodeError as error:
         raise ValueError("payload must be valid UTF-8") from error
-    value = json.loads(
-        text,
-        object_pairs_hook=_object_pairs,
-        parse_constant=_reject_constant,
-    )
     validate_document_depth(value)
-    if type(value) is not dict:
-        raise TypeError("canonical document must be an object")
     return value
-
-
-def _object_pairs(pairs: list[tuple[str, object]]) -> dict[str, object]:
-    value: dict[str, object] = {}
-    for key, item in pairs:
-        if key in value:
-            raise ValueError(f"duplicate JSON key: {key}")
-        value[key] = item
-    return value
-
-
-def _reject_constant(value: str) -> object:
-    raise ValueError(f"unsupported JSON constant: {value}")
 
 
 def _closed(value: dict[str, object], expected: set[str]) -> None:

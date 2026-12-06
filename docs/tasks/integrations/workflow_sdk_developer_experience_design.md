@@ -183,32 +183,34 @@ Arrows mean “imports from,” including type-annotation imports. The uniform
 `from __future__ import annotations` is allowed and omitted from the graph. No
 `TYPE_CHECKING` block or local import may hide an edge.
 
-| Source module | Exact child-run imports | Exact carried SDK imports | Exact standard-library roots |
+| Source module | Exact child-run imports | Exact carried SDK/Mothership imports | Exact standard-library roots |
 | --- | --- | --- | --- |
 | `child_run.__init__` | none | none | none |
-| `child_run.structure` | `_identity_profiles`, `_validation` | `definitions`, `identities`, `payloads` | `dataclasses` |
-| `child_run.creation` | `structure`, `_identity_profiles`, `_port_sealing`, `_validation` | `definitions`, `identities` | `abc`, `dataclasses`, `typing` |
-| `child_run.observation` | `structure`, `_identity_profiles`, `_port_sealing`, `_validation` | `identities` | `abc`, `dataclasses`, `typing` |
-| `child_run._json` | none | none | `json`, `typing` |
+| `child_run.structure` | `_identity_values`, `_validation` | `_candidate_no_pickle`, `definitions`, `identities`, `payloads` | `dataclasses` |
+| `child_run.creation` | `structure`, `_identity_values`, `_port_sealing`, `_validation` | `_candidate_no_pickle`, `definitions`, `identities` | `abc`, `dataclasses`, `typing` |
+| `child_run.observation` | `structure`, `_identity_values`, `_port_sealing`, `_validation` | `_candidate_no_pickle`, `identities` | `abc`, `dataclasses`, `typing` |
+| `child_run._json` | none | `projectkoios.serialization.mapping_json`, `projectkoios.serialization.typed_values` | `collections`, `typing` |
 | `child_run._validation` | none | `_task_contract_validation`, `_validation` | `collections` |
-| `child_run._identity_profiles` | `_json`, `_validation` | `definitions`, `identities`, `payloads` | `hashlib` |
+| `child_run._identity_preimages` | `_json`, `_validation` | `identities` | `hashlib` |
+| `child_run._identity_values` | `_identity_preimages`, `_json` | `definitions`, `identities`, `payloads` | none |
 | `child_run._port_sealing` | none | none | `abc`, `inspect`, `types`, `typing` |
 | `child_run._codec.__init__` | none | none | none |
 | `child_run._codec._types` | `_json` | none | `typing` |
 | `child_run._codec._records` | `structure`, `creation`, `observation` | none | `typing` |
-| `child_run._codec._encoding` | `_json`, `_identity_profiles`, `_types`, `_records`, `structure`, `creation`, `observation` | none | `abc`, `typing` |
-| `child_run._codec._decoding` | `_json`, `_validation`, `_identity_profiles`, `_types`, `_records`, `structure`, `creation`, `observation` | `definitions`, `identities`, `payloads` | `abc`, `dataclasses`, `typing` |
+| `child_run._codec._encoding` | `_json`, `_identity_values`, `_types`, `_records`, `structure`, `creation`, `observation` | none | `abc`, `typing` |
+| `child_run._codec._decoding` | `_json`, `_validation`, `_identity_preimages`, `_types`, `_records`, `structure`, `creation`, `observation` | `definitions`, `identities`, `payloads` | `abc`, `dataclasses`, `typing` |
 
 Ownership is exact:
 
-- `_json` alone owns `JsonValue`, `JsonObject`, canonical UTF-8/JSON loading and
-  emission, duplicate-key rejection, document byte/depth constants, and depth
-  traversal;
+- `_json` alone owns `JsonValue`, `JsonObject`, document byte/depth bounds, and
+  candidate float rejection while delegating canonical UTF-8 mapping loading,
+  emission, and duplicate-key rejection to the Mothership serialization
+  foundation;
 - `_validation` owns semantic tuple/count/code/lexical bounds and delegates only
   to the carried task-contract/general validation modules;
-- `_identity_profiles` owns all child-run semantic preimage validation, field
-  projection, SHA-256 domain hashing, and construction of record-derived
-  identity values;
+- `_identity_preimages` owns all child-run semantic preimage validation and
+  field projection, while `_identity_values` owns SHA-256 domain hashing and
+  construction of record-derived identity values;
 - `_codec._types` owns only record-specific TypedDict shapes and imports JSON
   aliases from `_json`;
 - `creation` alone owns `_CREATE_RESULT_TYPES`, and `observation` alone owns
@@ -223,9 +225,10 @@ Ownership is exact:
   nested expansion.
 
 The topological layers are: (`_json`, `_validation`, `_port_sealing`), then
-`_identity_profiles`, then `structure`, then (`creation`, `observation`), then
-(`_codec._types`, `_codec._records`), then (`_codec._encoding`,
-`_codec._decoding`). Initializers import no candidate symbol. This is acyclic.
+`_identity_preimages`, then `_identity_values`, then `structure`, then
+(`creation`, `observation`), then (`_codec._types`, `_codec._records`), then
+(`_codec._encoding`, `_codec._decoding`). Initializers import no candidate
+symbol. This is acyclic.
 
 DX-1 architecture evidence must parse every import with `ast`, normalize
 relative modules, include type-only imports, and compare the actual per-file
@@ -943,8 +946,9 @@ The following modules are permanently private in this design:
 
 | Module | Responsibility | Explicit prohibitions |
 | --- | --- | --- |
-| `_json` | recursive JSON aliases, strict UTF-8, duplicate-key rejection, document byte/depth bounds, canonical JSON load/emit | no DTO dispatch, hashing policy, I/O, paths, clocks, environment |
-| `_identity_profiles` | exact semantic preimage validation/projection, SHA-256 domain hashing, and content-derived identity computation | no record decoding, lookup, authority issuance |
+| `_json` | recursive JSON aliases, document byte/depth bounds, candidate float rejection, and bounded delegation to Mothership typed canonical mapping load/emit | no DTO dispatch, hashing policy, I/O, paths, clocks, environment |
+| `_identity_preimages` | exact semantic preimage validation and projection | no record decoding, hashing, lookup, authority issuance |
+| `_identity_values` | SHA-256 domain hashing and content-derived identity computation | no JSON parsing, record decoding, lookup, authority issuance |
 | `_validation` | exact built-in type, tuple, lexical, order, uniqueness, semantic cardinality validation | no JSON type ownership, broad object dispatch, or coercion |
 | `_port_sealing` | direct concrete subclass namespace/signature/property/finality enforcement | no registration, decorators, callable injection |
 | `_codec._types` | record-specific TypedDict shapes importing JSON aliases from `_json` | no concrete DTO union or `dict[str, object]` after boundary |
@@ -966,16 +970,23 @@ A later implementation must preserve exactly:
   bytes, and behavior;
 - `WORKFLOW_SDK_VERSION == "0.1.0a1"`;
 - candidate distribution metadata `0.2.0a1` until separately changed;
-- every Slice 1–4 identity domain, field, canonical preimage, full-record byte,
-  lexical profile, hard bound, result discriminant, and correlation rule;
+- every Slice 1–4 identity domain, semantic field, lexical profile, hard bound,
+  result discriminant, and correlation rule, with candidate canonical preimages
+  and full records regenerated through the pinned Mothership serialization
+  foundation;
 - all direct nominal ABC enforcement, hook invocation, exception propagation,
   and post-class sealing behavior; and
 - the declarative-only model/LLM cage and absence of runtime authority.
 
 ### Deliberately not preserved
 
-No consumer migration shim is required. The following unreleased candidate
-properties may change in structural slice 1 and must be recorded explicitly:
+No consumer migration shim is required. The former compact candidate JSON
+preimages and records are deliberately not preserved: they were unreleased,
+were never an adoption-compatible persistence contract, and are replaced by the
+pinned Mothership typed canonical mapping representation before promotion.
+Python pickle is likewise unsupported for every candidate object; callers must
+use the canonical JSON boundary. The following unreleased candidate properties
+may change in structural slice 1 and must be recorded explicitly:
 
 - `projectkoios.workflow_sdk.child_run` changes from a module to a package;
 - candidate class `__module__`, repr, and pickle spellings move to explicit

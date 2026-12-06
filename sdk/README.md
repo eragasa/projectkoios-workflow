@@ -28,6 +28,18 @@ validation, and strict canonical JSON bytes. In particular,
 contract; installed candidate distribution metadata is separately
 `0.2.0a1`.
 
+The unreleased `0.2.0a1` Task/Workflow candidate depends on
+`projectkoios==0.0.0`, with the workspace and standalone SDK `uv` source pinned
+to Mothership revision `eef4c16a32b8e2acc2ffef8724ea81cad4566c03`, and
+delegates typed canonical mapping serialization to the Mothership
+`projectkoios.serialization` foundation. Candidate identity
+preimages and full child-run records therefore use that foundation's sorted,
+indented UTF-8 representation with a terminal newline, while retaining their
+own closed fields, byte/depth bounds, semantic validation, and exact canonical
+re-encoding checks. Candidate objects explicitly reject Python pickle; canonical
+JSON is their only supported identity-bearing persistence and transport format.
+The frozen `0.1.0a1` codec and bytes are unchanged.
+
 ## Candidate compatibility and use
 
 ### Child-run candidate guide

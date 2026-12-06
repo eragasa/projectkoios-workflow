@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 from dataclasses import dataclass, field
 
+from ._candidate_no_pickle import CandidateNoPickle
 from ._task_contract_serialization import (
     domain_payload_reference_bytes,
     domain_payload_reference_identity_value,
@@ -97,7 +98,7 @@ class WorkflowInlinePayload:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WorkflowTaskPayloadContract:
+class WorkflowTaskPayloadContract(CandidateNoPickle):
     """Declare one role-free transport-neutral Task payload candidate."""
 
     identity: WorkflowTaskPayloadContractIdentity = field(init=False)
@@ -138,7 +139,7 @@ class WorkflowTaskPayloadContract:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WorkflowDomainPayloadReference:
+class WorkflowDomainPayloadReference(CandidateNoPickle):
     """Retain one exact six-field immutable owner payload reference."""
 
     payload_identity: str

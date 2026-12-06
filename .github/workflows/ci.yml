@@ -81,7 +81,7 @@ jobs:
 
           wheels = tuple(
               Path("dist").glob(
-                  "projectkoios_workflow_sdk-0.1.0a1-*.whl"
+                  "projectkoios_workflow_sdk-0.2.0a1-*.whl"
               )
           )
           assert len(wheels) == 1
@@ -104,14 +104,34 @@ jobs:
                   wheel.read(metadata_name)
               )
               assert metadata["License-Expression"] == "Apache-2.0"
+              assert "projectkoios==0.0.0" in metadata.get_all(
+                  "Requires-Dist", []
+              )
           PY
+
+      - name: Verify self-contained SDK source distribution
+        run: |
+          rm -rf /tmp/projectkoios-workflow-sdk-sdist
+          mkdir /tmp/projectkoios-workflow-sdk-sdist
+          tar -xzf dist/projectkoios_workflow_sdk-0.2.0a1.tar.gz \
+            -C /tmp/projectkoios-workflow-sdk-sdist
+          cd /tmp/projectkoios-workflow-sdk-sdist/projectkoios_workflow_sdk-0.2.0a1
+          uv sync --all-extras
+          WORKFLOW_FROZEN_SOURCE_REPOSITORY="${GITHUB_WORKSPACE}" \
+            uv run pytest -q
 
       - name: Verify clean wheel installation
         run: |
           uv venv /tmp/projectkoios-workflow-wheel --python 3.14 --clear
+          uv pip install \
+            --python /tmp/projectkoios-workflow-wheel/bin/python \
+            "projectkoios @ git+https://github.com/eragasa/projectkoios.git@eef4c16a32b8e2acc2ffef8724ea81cad4566c03"
           uv pip install --python /tmp/projectkoios-workflow-wheel/bin/python dist/*.whl
           uv pip check --python /tmp/projectkoios-workflow-wheel/bin/python
           /tmp/projectkoios-workflow-wheel/bin/python -I - <<'PY'
+          from projectkoios.serialization.mapping_json import (
+              TypedJsonMappingSerializer,
+          )
           from projectkoios.workflow.course_review import CourseReviewWorkflow
           from projectkoios.workflow.persistence import SQLiteAtomicRevisionStore
           from projectkoios.workflow.reference_review import (
@@ -121,6 +141,7 @@ jobs:
           from projectkoios.workflow.runtime import LocalWorkflowRuntime
           from projectkoios.workflow_sdk import WORKFLOW_SDK_VERSION
           assert WORKFLOW_SDK_VERSION == "0.1.0a1"
+          assert TypedJsonMappingSerializer is not None
           assert CourseReviewWorkflow is not None
           assert IngestionClaimCandidateReference is not None
           assert ReferenceReviewWorkflow is not None

@@ -6,6 +6,7 @@ from abc import ABC, ABCMeta, abstractmethod
 from dataclasses import is_dataclass
 from typing import ClassVar, get_origin
 
+from ._candidate_no_pickle import CandidateNoPickle
 from .definitions import (
     WorkflowAtomicTaskDefinition,
     WorkflowDefinition,
@@ -72,7 +73,7 @@ class _TaskSourceMeta(ABCMeta):
         super().__delattr__(name)
 
 
-class Task(ABC, metaclass=_TaskSourceMeta):
+class Task(CandidateNoPickle, ABC, metaclass=_TaskSourceMeta):
     """Nominal sealed source root for atomic and composite Tasks."""
 
     __slots__ = ("_definition_snapshot", "_sealed")

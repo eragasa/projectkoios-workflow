@@ -3,8 +3,14 @@
 from __future__ import annotations
 
 import hashlib
-import json
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from typing import cast
+
+from projectkoios.serialization.mapping_json import (
+    TypedJsonMappingDeserializer,
+    TypedJsonMappingSerializer,
+)
+from projectkoios.serialization.typed_values import SerializableValue
 
 from ._task_definition_validation import (
     MAX_COMPOSITION_ITEMS,
@@ -28,6 +34,9 @@ EXPORT_MAPPING_PREFIX = "projectkoios.workflow.export-mapping:1:"
 TASK_PORT_DECLARATION_PREFIX = "projectkoios.workflow.task-port-declaration:1:"
 TASK_ROUTE_PREFIX = "projectkoios.workflow.task-route:1:"
 DEFINITION_CLOSURE_PREFIX = "projectkoios.workflow.definition-closure:1:"
+
+_TYPED_JSON_SERIALIZER = TypedJsonMappingSerializer()
+_TYPED_JSON_DESERIALIZER = TypedJsonMappingDeserializer()
 
 
 def port_declaration_identity_bytes(
@@ -652,13 +661,9 @@ def _validate_definition_closure(item: dict[str, object]) -> bytes:
 
 def _dump(value: dict[str, object]) -> bytes:
     validate_document_depth(value)
-    payload = json.dumps(
-        value,
-        ensure_ascii=True,
-        allow_nan=False,
-        separators=(",", ":"),
-        sort_keys=True,
-    ).encode("utf-8")
+    payload = _TYPED_JSON_SERIALIZER.serialize(
+        cast(Mapping[str, SerializableValue], value)
+    )
     if len(payload) > MAX_DEFINITION_DOCUMENT_BYTES:
         raise ValueError("identity preimage exceeds the definition document bound")
     return payload
@@ -669,34 +674,15 @@ def _load(payload: bytes) -> dict[str, object]:
         raise TypeError("payload must be built-in bytes")
     if not payload or len(payload) > MAX_DEFINITION_DOCUMENT_BYTES:
         raise ValueError("payload violates the definition document bound")
-    if payload.startswith(b"\xef\xbb\xbf"):
-        raise ValueError("payload must not contain a UTF-8 BOM")
     try:
-        text = payload.decode("utf-8")
+        value = cast(
+            dict[str, object],
+            dict(_TYPED_JSON_DESERIALIZER.deserialize(payload)),
+        )
     except UnicodeDecodeError as error:
         raise ValueError("payload must be valid UTF-8") from error
-    value = json.loads(
-        text,
-        object_pairs_hook=_object_pairs,
-        parse_constant=_reject_json_constant,
-    )
     validate_document_depth(value)
-    if type(value) is not dict:
-        raise TypeError("identity preimage must be an object")
     return value
-
-
-def _object_pairs(pairs: list[tuple[str, object]]) -> dict[str, object]:
-    value: dict[str, object] = {}
-    for key, item in pairs:
-        if key in value:
-            raise ValueError(f"duplicate JSON key: {key}")
-        value[key] = item
-    return value
-
-
-def _reject_json_constant(value: str) -> object:
-    raise ValueError(f"unsupported JSON constant: {value}")
 
 
 def _closed(item: dict[str, object], expected: set[str]) -> None:

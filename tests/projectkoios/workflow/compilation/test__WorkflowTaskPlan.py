@@ -4,11 +4,16 @@ import ast
 import importlib.util
 import inspect
 import json
+import pickle
 import sys
+from collections.abc import Mapping
 from dataclasses import FrozenInstanceError, fields, replace
 from pathlib import Path
+from typing import cast
 
 import pytest
+from projectkoios.serialization.mapping_json import TypedJsonMappingSerializer
+from projectkoios.serialization.typed_values import SerializableValue
 from projectkoios.workflow.compilation import (
     _task_workflow_plan_serialization as plan_serialization,
 )
@@ -25,6 +30,7 @@ from projectkoios.workflow.compilation.task_workflow_plan import (
     WorkflowExecutionPlan,
     WorkflowTaskImplementationBinding,
 )
+from projectkoios.workflow_sdk._candidate_no_pickle import CandidateNoPickle
 from projectkoios.workflow_sdk.identities import (
     WorkflowCompilerIdentity,
     WorkflowCpnProfileComponentIdentity,
@@ -47,6 +53,13 @@ _fixture = _HELPER._fixture
 _FIXTURE = (
     Path(__file__).parent / "fixtures" / "task_workflow_slice_3_vectors.json"
 )
+_TYPED_JSON_SERIALIZER = TypedJsonMappingSerializer()
+
+
+def _mothership_bytes(value: dict[str, object]) -> bytes:
+    return _TYPED_JSON_SERIALIZER.serialize(
+        cast(Mapping[str, SerializableValue], value)
+    )
 
 
 def test_identity_vector_fixes_compiler_profile_cpn_and_plan_hashes() -> None:
@@ -61,6 +74,27 @@ def test_identity_vector_fixes_compiler_profile_cpn_and_plan_hashes() -> None:
         "execution_plan_closure_identity": closure.identity.value,
         "execution_plan_identity": plan.identity.value,
     }
+
+
+def test_plan_and_binding_candidates_reject_pickle() -> None:
+    candidate_types = {
+        value
+        for module in (plan_records, binding_records)
+        for value in vars(module).values()
+        if inspect.isclass(value)
+        and value.__module__ == module.__name__
+        and not value.__name__.startswith("_")
+    }
+    assert candidate_types
+    assert all(
+        issubclass(value, CandidateNoPickle) for value in candidate_types
+    )
+
+    plan = _compile(_fixture()).plans[0]
+    with pytest.raises(
+        TypeError, match="does not support pickle.*canonical JSON"
+    ):
+        pickle.dumps(plan)
 
 
 def test_derived_identity_fields_are_not_caller_inputs() -> None:
@@ -124,9 +158,11 @@ def test_compiler_preimage_is_closed_and_canonical() -> None:
         )
         == payload
     )
+    extra = cast(dict[str, object], json.loads(payload))
+    extra["callable"] = "evil"
     with pytest.raises(ValueError, match="exact profile"):
         plan_serialization.validate_identity_preimage(
-            payload[:-1] + b',"callable":"evil"}',
+            _mothership_bytes(extra),
             expected_keys=(
                 "compiler_distribution_sha256",
                 "compiler_identity",
@@ -297,13 +333,7 @@ def test_plan_reconstruction_rejects_reordered_cpn_transitions() -> None:
     plan = _compile(fixture).plans[0]
     document = json.loads(plan.canonical_cpn_definition.canonical_bytes)
     document["transitions"].reverse()
-    canonical_bytes = json.dumps(
-        document,
-        ensure_ascii=True,
-        allow_nan=False,
-        separators=(",", ":"),
-        sort_keys=True,
-    ).encode()
+    canonical_bytes = _mothership_bytes(cast(dict[str, object], document))
     changed = WorkflowCanonicalFlatCpnDefinition(
         workflow_definition_revision_identity=(
             plan.workflow_definition_revision_identity

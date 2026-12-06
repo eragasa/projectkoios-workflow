@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass, fields, replace
 from pathlib import Path
 from typing import Any, TypedDict, cast
 
 import projectkoios.workflow_sdk.child_run._codec._decoding as child_run_module
 import pytest
+from projectkoios.serialization.mapping_json import TypedJsonMappingSerializer
+from projectkoios.serialization.typed_values import SerializableValue
 from projectkoios.workflow_sdk.child_run._codec._decoding import (
     decode_child_run_record,
 )
@@ -94,6 +97,13 @@ from projectkoios.workflow_sdk.payloads import (
 _VERSION = "0.2.0a1"
 _DIGEST = "a" * 64
 _FIXTURE = Path(__file__).parent / "fixtures" / "workflow_sdk_0_2_slice_4_vectors.json"
+_TYPED_JSON_SERIALIZER = TypedJsonMappingSerializer()
+
+
+def _mothership_bytes(value: JsonObject) -> bytes:
+    return _TYPED_JSON_SERIALIZER.serialize(
+        cast(Mapping[str, SerializableValue], value)
+    )
 
 
 def _content(prefix: str, digest: str = _DIGEST) -> str:
@@ -430,9 +440,7 @@ def _identity_preimage(value: ChildRunRecord) -> tuple[str, JsonObject, bytes]:
         item["conflict_identities"] = [
             cast(str, nested["identity"]) for nested in conflicts
         ]
-    preimage = json.dumps(
-        item, ensure_ascii=True, sort_keys=True, separators=(",", ":")
-    ).encode()
+    preimage = _mothership_bytes(item)
     return profile, item, preimage
 
 

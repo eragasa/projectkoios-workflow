@@ -13,7 +13,10 @@ license-files = ["LICENSE"]
 authors = [
     { name = "Eugene Ragasa", email = "eugene@projectkoios.com" },
 ]
-dependencies = []
+dependencies = ["projectkoios==0.0.0"]
+
+[tool.uv.sources]
+projectkoios = { git = "https://github.com/eragasa/projectkoios.git", rev = "eef4c16a32b8e2acc2ffef8724ea81cad4566c03" }
 
 [tool.setuptools]
 package-dir = {"" = "src/python"}
@@ -43,5 +46,5 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 python_version = "3.14"
 strict = true
 explicit_package_bases = true
-mypy_path = "src/python"
+mypy_path = ["src/python", "tests"]
 files = ["src/python", "tests"]

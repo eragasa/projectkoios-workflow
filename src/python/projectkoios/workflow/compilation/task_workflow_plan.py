@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import hashlib
-import json
 from collections.abc import Callable
 from dataclasses import InitVar, dataclass, field
 from typing import Any, cast
 
+from projectkoios.serialization.mapping_json import TypedJsonMappingDeserializer
+from projectkoios.workflow_sdk._candidate_no_pickle import CandidateNoPickle
 from projectkoios.workflow_sdk.definitions import (
     WorkflowAtomicTaskDefinition,
     WorkflowDefinition,
@@ -94,9 +95,11 @@ from ._task_workflow_plan_validation import (
     validate_workflow_expansion_bounds,
 )
 
+_TYPED_JSON_DESERIALIZER = TypedJsonMappingDeserializer()
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WorkflowCompilerDescriptor:
+class WorkflowCompilerDescriptor(CandidateNoPickle):
     identity: WorkflowCompilerDescriptorIdentity = field(init=False)
     compiler_identity: WorkflowCompilerIdentity
     compiler_version: str
@@ -128,7 +131,7 @@ class WorkflowCompilerDescriptor:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WorkflowCpnExecutionProfile:
+class WorkflowCpnExecutionProfile(CandidateNoPickle):
     identity: WorkflowCpnExecutionProfileIdentity = field(init=False)
     semantic_version: str
     value_model_identity: WorkflowCpnProfileComponentIdentity
@@ -207,7 +210,7 @@ class WorkflowCpnExecutionProfile:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WorkflowPayloadColorBinding:
+class WorkflowPayloadColorBinding(CandidateNoPickle):
     identity: WorkflowPayloadColorBindingIdentity = field(init=False)
     port_declaration_identity: WorkflowTaskPortDeclarationIdentity
     payload_contract_identity: WorkflowTaskPayloadContractIdentity
@@ -252,7 +255,7 @@ class WorkflowPayloadColorBinding:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WorkflowInitialMarkingContract:
+class WorkflowInitialMarkingContract(CandidateNoPickle):
     identity: WorkflowInitialMarkingContractIdentity = field(init=False)
     workflow_input_port_identities: tuple[
         WorkflowTaskPortDeclarationIdentity, ...
@@ -310,7 +313,7 @@ class WorkflowInitialMarkingContract:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WorkflowTaskSourceMapping:
+class WorkflowTaskSourceMapping(CandidateNoPickle):
     identity: WorkflowTaskSourceMappingIdentity = field(init=False)
     source_mapping_identity: (
         WorkflowInputMappingIdentity | WorkflowTaskConnectionIdentity
@@ -385,7 +388,7 @@ class WorkflowTaskSourceMapping:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WorkflowTaskResultMapping:
+class WorkflowTaskResultMapping(CandidateNoPickle):
     identity: WorkflowTaskResultMappingIdentity = field(init=False)
     task_instance_identity: WorkflowTaskInstanceIdentity
     output_port_identity: WorkflowTaskPortDeclarationIdentity
@@ -458,7 +461,7 @@ class WorkflowTaskResultMapping:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WorkflowPureTaskImplementationSelection:
+class WorkflowPureTaskImplementationSelection(CandidateNoPickle):
     task_instance_identity: WorkflowTaskInstanceIdentity
     firer_descriptor: WorkflowFirerDescriptor
     integration_manifest: WorkflowIntegrationManifest
@@ -489,7 +492,7 @@ class WorkflowPureTaskImplementationSelection:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WorkflowTaskImplementationBinding:
+class WorkflowTaskImplementationBinding(CandidateNoPickle):
     identity: WorkflowTaskImplementationBindingIdentity = field(init=False)
     task_instance_identity: WorkflowTaskInstanceIdentity
     task_definition_revision_identity: WorkflowTaskDefinitionRevisionIdentity
@@ -580,7 +583,7 @@ class WorkflowTaskImplementationBinding:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WorkflowChildPlanBinding:
+class WorkflowChildPlanBinding(CandidateNoPickle):
     identity: WorkflowChildPlanBindingIdentity = field(init=False)
     task_instance_identity: WorkflowTaskInstanceIdentity
     child_definition_revision_identity: WorkflowTaskDefinitionRevisionIdentity
@@ -646,7 +649,7 @@ class WorkflowChildPlanBinding:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WorkflowCanonicalFlatCpnDefinition:
+class WorkflowCanonicalFlatCpnDefinition(CandidateNoPickle):
     identity: WorkflowCanonicalCpnDefinitionIdentity = field(init=False)
     workflow_definition_revision_identity: (
         WorkflowTaskDefinitionRevisionIdentity
@@ -698,7 +701,7 @@ class WorkflowCanonicalFlatCpnDefinition:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WorkflowExecutionPlan:
+class WorkflowExecutionPlan(CandidateNoPickle):
     identity: WorkflowExecutionPlanIdentity = field(init=False)
     workflow_definition_revision_identity: (
         WorkflowTaskDefinitionRevisionIdentity
@@ -830,7 +833,7 @@ class WorkflowExecutionPlan:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WorkflowExecutionPlanClosure:
+class WorkflowExecutionPlanClosure(CandidateNoPickle):
     identity: WorkflowExecutionPlanClosureIdentity = field(init=False)
     root_execution_plan_identity: WorkflowExecutionPlanIdentity
     plans: tuple[WorkflowExecutionPlan, ...]
@@ -1392,7 +1395,14 @@ def _validate_plan_components(
     ):
         raise ValueError("initial-marking colors differ from Workflow inputs")
 
-    cpn = json.loads(plan.canonical_cpn_definition.canonical_bytes)
+    cpn = cast(
+        dict[str, Any],
+        dict(
+            _TYPED_JSON_DESERIALIZER.deserialize(
+                plan.canonical_cpn_definition.canonical_bytes
+            )
+        ),
+    )
     expected_transitions = []
     expected_places = []
     for place_kind, ports in (

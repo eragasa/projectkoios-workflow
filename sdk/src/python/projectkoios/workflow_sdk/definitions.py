@@ -4,8 +4,11 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from enum import StrEnum
+from typing import NoReturn
 
+from projectkoios.serialization.enums import StrWireEnum
+
+from ._candidate_no_pickle import CandidateNoPickle, reject_candidate_pickle
 from ._task_definition_serialization import (
     DEFINITION_CLOSURE_PREFIX,
     EXPORT_MAPPING_PREFIX,
@@ -56,19 +59,31 @@ from .identities import (
 from .payloads import WorkflowTaskPayloadContract
 
 
-class WorkflowTaskPortKind(StrEnum):
+class WorkflowTaskPortKind(StrWireEnum):
     OWNER_VALUE = "OWNER_VALUE"
     EVIDENCE = "EVIDENCE"
 
+    def __reduce__(self) -> NoReturn:
+        reject_candidate_pickle(self)
 
-class WorkflowTaskRouteKind(StrEnum):
+    def __reduce_ex__(self, protocol: object) -> NoReturn:
+        reject_candidate_pickle(self)
+
+
+class WorkflowTaskRouteKind(StrWireEnum):
     PURE_ATOMIC = "PURE_ATOMIC"
     EFFECTFUL_ATOMIC = "EFFECTFUL_ATOMIC"
     WORKFLOW_BACKED = "WORKFLOW_BACKED"
 
+    def __reduce__(self) -> NoReturn:
+        reject_candidate_pickle(self)
+
+    def __reduce_ex__(self, protocol: object) -> NoReturn:
+        reject_candidate_pickle(self)
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WorkflowTaskPortDeclaration:
+class WorkflowTaskPortDeclaration(CandidateNoPickle):
     identity: WorkflowTaskPortDeclarationIdentity = field(init=False)
     role: str
     kind: WorkflowTaskPortKind
@@ -112,7 +127,7 @@ class WorkflowTaskPortDeclaration:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WorkflowPureTaskRoute:
+class WorkflowPureTaskRoute(CandidateNoPickle):
     identity: WorkflowTaskRouteIdentity = field(init=False)
     action_contract_identity: WorkflowTaskActionContractIdentity
     input_roles: tuple[str, ...]
@@ -149,7 +164,7 @@ class WorkflowPureTaskRoute:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WorkflowEffectfulTaskRoute:
+class WorkflowEffectfulTaskRoute(CandidateNoPickle):
     identity: WorkflowTaskRouteIdentity = field(init=False)
     lifecycle_contract_identity: WorkflowEffectLifecycleContractIdentity
     request_roles: tuple[str, ...]
@@ -189,7 +204,7 @@ class WorkflowEffectfulTaskRoute:
 _DEFINITION_TYPES_READY = False
 
 
-class WorkflowTaskDefinition(ABC):
+class WorkflowTaskDefinition(CandidateNoPickle, ABC):
     """Nominal closed base for exact atomic and composite definitions."""
 
     __slots__ = ()
@@ -210,7 +225,7 @@ class WorkflowTaskDefinition(ABC):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WorkflowTaskInstanceDeclaration:
+class WorkflowTaskInstanceDeclaration(CandidateNoPickle):
     identity: WorkflowTaskInstanceIdentity = field(init=False)
     task_definition_revision_identity: WorkflowTaskDefinitionRevisionIdentity
     contract_version: str
@@ -257,7 +272,7 @@ class WorkflowTaskInstanceDeclaration:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WorkflowTaskConnection:
+class WorkflowTaskConnection(CandidateNoPickle):
     identity: WorkflowTaskConnectionIdentity = field(init=False)
     producer_task_instance_identity: WorkflowTaskInstanceIdentity
     producer_output_role: str
@@ -334,7 +349,7 @@ class WorkflowTaskConnection:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WorkflowInputMapping:
+class WorkflowInputMapping(CandidateNoPickle):
     identity: WorkflowInputMappingIdentity = field(init=False)
     workflow_input_role: str
     workflow_input_ordinal: int
@@ -398,7 +413,7 @@ class WorkflowInputMapping:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WorkflowExportMapping:
+class WorkflowExportMapping(CandidateNoPickle):
     identity: WorkflowExportMappingIdentity = field(init=False)
     producer_task_instance_identity: WorkflowTaskInstanceIdentity
     producer_output_role: str
@@ -630,7 +645,7 @@ _DEFINITION_TYPES_READY = True
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WorkflowDefinitionClosure:
+class WorkflowDefinitionClosure(CandidateNoPickle):
     identity: WorkflowDefinitionClosureIdentity = field(init=False)
     root_definition_revision_identity: WorkflowTaskDefinitionRevisionIdentity
     definitions: tuple[WorkflowTaskDefinition, ...]

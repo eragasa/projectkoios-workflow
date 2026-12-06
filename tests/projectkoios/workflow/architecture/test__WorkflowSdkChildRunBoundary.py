@@ -56,6 +56,7 @@ _CANDIDATE_CLASS_HOMES = {
     "ChildRunRegistryObserver": observation,
 }
 _CARRIED_MODULES = {
+    "_candidate_no_pickle",
     "_task_contract_validation",
     "_validation",
     "definitions",
@@ -85,7 +86,7 @@ _EXPECTED_IMPORTS = {
     "child_run.__init__": (set(), set(), set()),
     "child_run.structure": (
         {"child_run._identity_values", "child_run._validation"},
-        {"definitions", "identities", "payloads"},
+        {"_candidate_no_pickle", "definitions", "identities", "payloads"},
         {"dataclasses"},
     ),
     "child_run.creation": (
@@ -95,7 +96,7 @@ _EXPECTED_IMPORTS = {
             "child_run._validation",
             "child_run.structure",
         },
-        {"definitions", "identities"},
+        {"_candidate_no_pickle", "definitions", "identities"},
         {"abc", "dataclasses", "typing"},
     ),
     "child_run.observation": (
@@ -105,10 +106,14 @@ _EXPECTED_IMPORTS = {
             "child_run._validation",
             "child_run.structure",
         },
-        {"identities"},
+        {"_candidate_no_pickle", "identities"},
         {"abc", "dataclasses", "typing"},
     ),
-    "child_run._json": (set(), set(), {"json", "typing"}),
+    "child_run._json": (
+        set(),
+        {"serialization.mapping_json", "serialization.typed_values"},
+        {"collections", "typing"},
+    ),
     "child_run._validation": (
         set(),
         {"_task_contract_validation", "_validation"},
@@ -236,6 +241,8 @@ def _classified_imports(
                 carried.add(imported)
             elif imported.startswith("projectkoios.workflow_sdk."):
                 carried.add(imported.removeprefix("projectkoios.workflow_sdk."))
+            elif imported.startswith("projectkoios.serialization."):
+                carried.add(imported.removeprefix("projectkoios."))
             elif "." not in imported or imported.split(".", 1)[0] in {
                 "abc",
                 "collections",
@@ -739,7 +746,9 @@ def test_child_run_codec_keeps_type_erasure_at_the_json_boundary() -> None:
             ):
                 continue
             seen_helpers.add(node.name)
-            assert node.bases == []
+            assert [ast.unparse(base) for base in node.bases] == [
+                "CandidateNoPickle"
+            ]
             assert len(node.decorator_list) == 1
             decorator = node.decorator_list[0]
             assert isinstance(decorator, ast.Call)
