@@ -39,10 +39,13 @@ from runtime adoption.
    orchestration, persistence adapters, private implementation, and the later
    SDK-owned candidate. The integrated candidate implements SDK-owned identity
    closure, exact admitted child inputs, nominal authority/provenance, narrow
-   DTOs, and plan/profile closure. Promotion and lifecycle expansion remain
-   blocked pending renewed applicable owner review. Optional KSD evidence is not
-   a second-owner gate, and the generic coordinator has no production owner
-   registry adapter.
+   DTOs, and plan/profile closure. Renewed Simulations and Ingestion reviews
+   found no blocking candidate-review issue; the exact outcomes and deferred
+   owner gaps are recorded in the
+   [candidate integration evidence](task_workflow_candidate_integration_evidence.md).
+   Promotion, adoption, and lifecycle expansion remain separately gated.
+   Optional KSD evidence is not a second-owner gate, and the generic coordinator
+   has no production owner registry adapter.
    Add terminal delivery and cancellation only as separately reviewed slices.
 6. Follow the lean
    [`ksdft2effmass` workflow capability migration](ksdft2effmass_workflow_capability_migration.md):

@@ -32,17 +32,15 @@ explicit compatibility migration.
 
 ## Now — review the integrated candidate before promotion
 
-- [ ] Obtain renewed Simulations and Ingestion review of the integrated candidate;
-  repository integration is not owner acceptance or public API promotion.
-  Production adapters and child lifecycle remain separately gated.
 - [ ] Preserve the completed
   [composition model](integrations/task_workflow_composition_model.md) and
   [integration evidence](integrations/task_workflow_candidate_integration_evidence.md).
-- [ ] Preserve the accepted
+- [ ] Preserve the accepted pinned
   [two-owner Task and Workflow inventory](integrations/task_workflow_owner_inventory.md),
   including Simulations' calculator-neutral SCF topology and QE/VASP
   specialization plus Ingestion's pure A/B, atomic publication, query, and
-  no-child-route classifications.
+  no-child-route classifications. Refresh the Simulations inventory against
+  current owner source before adapter or adoption work.
 - [ ] Preserve the
   [selective Simulations adoption boundary](integrations/simulations/selective_runtime_adoption.md)
   while documenting that the SCF Workflow contains backend-specialized Task
@@ -150,3 +148,7 @@ Revisit the ordering only when at least one of the following occurs:
 - [x] Integrated and validated Task/Workflow Slices 1–4 and Mothership
   serialization as recorded in the
   [candidate integration evidence](integrations/task_workflow_candidate_integration_evidence.md).
+- [x] Obtained renewed Simulations and Ingestion review of the integrated
+  candidate with no blocking findings. Authoritative-source mapping, refreshed
+  Simulations inventory, Ingestion adoption materials, promotion, production
+  adapters, lifecycle, effects, release, and deployment remain separately gated.
