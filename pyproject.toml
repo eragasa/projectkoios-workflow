@@ -8,9 +8,13 @@ license = "Apache-2.0"
 authors = [
     { name = "Eugene Ragasa", email = "eugene@projectkoios.com" },
 ]
-dependencies = ["projectkoios-workflow-sdk==0.1.0a1"]
+dependencies = [
+    "projectkoios==0.0.0",
+    "projectkoios-workflow-sdk==0.2.0a1",
+]
 
 [tool.uv.sources]
+projectkoios = { git = "https://github.com/eragasa/projectkoios.git", rev = "eef4c16a32b8e2acc2ffef8724ea81cad4566c03" }
 projectkoios-workflow-sdk = { workspace = true }
 
 [tool.uv.workspace]
