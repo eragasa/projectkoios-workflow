@@ -1,5 +1,8 @@
 """Workflow-owned orchestration across action, runtime, and CPN boundaries."""
 
+from .child_workflow_run_coordination import (
+    ExperimentalWorkflowChildRunCoordinator,
+)
 from .pure_action_commit import (
     ExperimentalWorkflowPureActionCommit,
     ExperimentalWorkflowPureActionCommitResult,
@@ -62,6 +65,7 @@ from .pure_action_safety_replay import (
 )
 
 __all__ = [
+    "ExperimentalWorkflowChildRunCoordinator",
     "ExperimentalWorkflowPureActionCommit",
     "ExperimentalWorkflowPureActionCommitResult",
     "ExperimentalWorkflowPureActionCommitService",
