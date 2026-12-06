@@ -11,14 +11,18 @@ not authorize unrelated refactoring or change contract status.
 
 The source-mirrored
 [iterative development architecture](projectkoios/workflow/runtime/development/20261206a-iterative-development-architecture.md)
-is complete and independently reviewed. Dependency adoption and implementation
-remain gated while cross-repository task routing is unresolved.
+is complete and independently reviewed. Current refinements define the
+[canonical CPN and SNAKES sibling-package architecture](projectkoios/petrinet/20261206d-cpn-snakes-sibling-architecture.md), the
+[experimental CPN/SNAKES adapter spike](projectkoios/petrinet/20261206e-experimental-cpn-snakes-adapter-spike.md),
+and the
+[deterministic development-cycle vectors](projectkoios/workflow/runtime/development/20261206c-deterministic-development-cycle-vectors.md).
+An exact optional SNAKES spike may proceed after the package architecture review; production reliance remains gated while cross-repository task routing is unresolved.
 
 Do not start another internal-organization project merely to make the experimental runtime more comprehensive. Preserve the completed [canonical durable pure-action path](../integrations/canonical_durable_pure_action_path.md) as evidence rather than extending it into a competing firing engine.
 
 ## Deferred tasks
 
-- [Harden the Project Koios SNAKES fork for Workflow consumption](snakes/20261206b-projectkoios-fork-hardening.md)
+- [Harden the Project Koios SNAKES fork for Workflow consumption](projectkoios/petrinet/snakes/20261206b-projectkoios-fork-hardening.md)
   in `projectkoios-snakes` after cross-repository task routing is defined; do
   not implement fork hardening in this repository.
 - [Remove private Workflow SDK contract duplicates](remove_private_sdk_contract_duplicates.md)

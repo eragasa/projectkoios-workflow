@@ -19,7 +19,7 @@ flowchart TD
     LK[Deployment binding linker]
     DB[Exact execution bindings]
     RT[Workflow single-writer runtime]
-    SN[Restricted SNAKES execution engine]
+    SN[projectkoios.petrinet.snakes<br/>restricted execution engine]
     DR[Iterative development route]
     PA[Pure atomic execution route<br/>SDK Firer]
     EF[Effectful atomic execution route<br/>lifecycle handler]
@@ -50,7 +50,7 @@ flowchart TD
     CR --> CM
 ```
 
-A parent composition sees Workflow execution-role projections that retain exact Mothership Task references where applicable. Mothership Task definitions remain immutable and non-executable; Workflow creates repeated run-scoped occurrences and never redefines Task objective, inputs, outputs, acceptance, or non-goals. The restricted SNAKES engine executes only ephemeral nets reconstructed from canonical Workflow state. The workflow-backed route does not merge child topology or history into the parent. It retains a distinct child run and admits only an explicitly correlated terminal delivery before the parent's CPN firing.
+A parent composition sees Workflow execution-role projections that retain exact Mothership Task references where applicable. Mothership Task definitions remain immutable and non-executable; Workflow creates repeated run-scoped occurrences and never redefines Task objective, inputs, outputs, acceptance, or non-goals. `projectkoios.petrinet.cpn` supplies the canonical model, and `projectkoios.petrinet.snakes` executes only ephemeral nets reconstructed from canonical Workflow state. The workflow-backed route does not merge child topology or history into the parent. It retains a distinct child run and admits only an explicitly correlated terminal delivery before the parent's CPN firing.
 
 Owner-specific implementations remain outside retained generic state. For
 example, QE and VASP may specialize one Simulations Task role with different

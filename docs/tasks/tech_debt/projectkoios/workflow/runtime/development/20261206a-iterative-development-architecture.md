@@ -4,7 +4,7 @@
 - **Status:** architecture phase complete; implementation gated
 - **Owner:** `projectkoios-workflow`
 - **Source scope:** `projectkoios.workflow.runtime.development`
-- **Related execution scope:** `projectkoios.workflow.cpn.snakes`
+- **Related execution scope:** `projectkoios.petrinet.cpn` and `projectkoios.petrinet.snakes`
 - **Mothership task context:** immutable architecture, implementation, and review definitions remain owned by `projectkoios.tasks`
 
 ## Current debt
@@ -30,7 +30,7 @@ The runtime must support architecture discovery, exploratory implementation, tec
 
 ## Architecture outputs
 
-- [x] Source-mirrored restricted SNAKES package architecture under `docs/architecture/projectkoios/workflow/cpn/snakes/`.
+- [x] Original source-mirrored restricted SNAKES architecture reviewed at `8603a11fa13fdb060a91abf5536aa3f49f52b583`; the later package-location refinement is tracked separately by `20261206d-cpn-snakes-sibling-architecture` and requires its own review.
 - [x] Restricted SNAKES class and firing data-flow diagrams.
 - [x] Source-mirrored iterative development runtime architecture under `docs/architecture/projectkoios/workflow/runtime/development/`.
 - [x] Development class, control-flow, effect data-flow, and restart boundaries.
@@ -55,7 +55,7 @@ The runtime must support architecture discovery, exploratory implementation, tec
 
 ## First implementation slice after architecture review
 
-- [ ] Pin one reviewed `projectkoios-snakes` revision after dependency hardening gates pass.
+- [ ] Pin one reviewed production `projectkoios-snakes` revision after dependency hardening gates pass; an exact optional spike pin remains non-production evidence.
 - [ ] Implement restricted canonical reconstruction and marking projection.
 - [ ] Implement one cyclic development net using deterministic fake effects.
 - [ ] Persist every selected binding, firing, marking, effect request, and retained result in SQLite.

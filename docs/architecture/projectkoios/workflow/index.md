@@ -6,7 +6,7 @@
 
 ## Responsibility
 
-`projectkoios.workflow` owns the generic CPN workflow platform: SDK execution-role contracts, compilation, immutable execution-plan and deployment artifacts, validation, markings, enablement, deterministic selection, reservation, Task execution coordination, pure firing, durable occurrences and attempts, provider coordination, parent/child Workflow run correlation, replay, provenance, control-plane services, and read-only visualization.
+`projectkoios.workflow` owns the generic CPN workflow control plane: SDK execution-role contracts, compilation, immutable execution-plan and deployment artifacts, run-scoped marking revisions, deterministic selection, reservation, Task execution coordination, durable occurrences and attempts, provider coordination, parent/child Workflow run correlation, replay, provenance, control-plane services, and read-only visualization. Reusable canonical CPN values and bounded firing semantics are supplied through `projectkoios.petrinet.cpn` and a selected backend.
 
 The Mothership `projectkoios.tasks` family owns canonical Task semantics: objective, inputs, outputs, acceptance, non-goals, specialization meaning, and immutable Task graph assertions. Workflow retains an exact Mothership Task revision reference when that family supplies the work definition; it does not copy or redefine those fields.
 
@@ -23,7 +23,7 @@ owners. Simulations' QE/VASP Task specialization and the typed experiments under
 `ksdft2effmass/experiments/` are design evidence; they are not types to copy into
 the generic SDK.
 
-The current operator-selected candidate uses CPN as the sole executable process formalism and the restricted `projectkoios-snakes` adapter as the candidate production firing engine. Workflow owns canonical definitions, deterministic selection, durable markings, effects, restart, and replay; SNAKES owns ephemeral net semantics and cyclic firing. The native CPN package may remain only as an interchange validator and conformance oracle, not a competing production engine.
+The current operator-selected candidate uses CPN as the sole executable process formalism. `projectkoios.petrinet.cpn` owns the backend-independent canonical model, while `projectkoios.petrinet.snakes` is the restricted candidate production adapter over `projectkoios-snakes`. Workflow owns plan association, deterministic selection, durable marking revisions, effects, restart, and replay; SNAKES owns ephemeral net semantics and cyclic firing. The native CPN implementation may remain only as an interchange validator and conformance oracle, not a competing production engine.
 
 Reusable behaviors such as fan-out, approval, timers, external effects, retry, reconciliation, cancellation, child delivery, and iterative development review are modeled as flat validated net fragments—not parallel step or DAG runtimes. The [development runtime](runtime/development/) repeats occurrences of Mothership-owned Tasks without moving Task semantics or mutable status into Workflow.
 

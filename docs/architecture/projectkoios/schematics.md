@@ -1,24 +1,45 @@
-# `projectkoios` namespace schematic
+# `projectkoios` namespace schematics
 
 ## Responsibility
 
-This schematic shows dependency direction at the shared namespace boundary.
+```mermaid
+flowchart LR
+    B[Base and serialization contracts]
+    subgraph P[projectkoios.petrinet]
+        C[cpn<br/>canonical model]
+        S[snakes<br/>restricted adapter]
+    end
+    W[projectkoios.workflow<br/>durable orchestration]
+    I[Ingestion owners]
+    Q[Simulation owners]
+    A[Application owners]
+    X[projectkoios-snakes]
 
-```text
-projectkoios base contracts
-        │
-        ├── projectkoios.workflow SDK and service
-        │          ▲
-        │          │ SDK implementations and canonical manifests
-        ├── ingestion providers
-        ├── reference providers
-        ├── simulation providers
-        └── application/scientific definition providers
-
-compiled Workflow definitions and runs
-        ▲
-        ├── ksdft2effmass composition
-        └── Applications composition → API/Web → Laptop bundle
+    B --> C
+    C --> S
+    X --> S
+    C --> W
+    S --> W
+    W -. stable SDK contracts .-> I
+    W -. stable SDK contracts .-> Q
+    W -. stable SDK contracts .-> A
 ```
 
-External owners depend on the stable Workflow SDK. The Workflow kernel and control-plane service never import those owners. Higher product layers consume clients and compiled definitions rather than reaching laterally into worker internals.
+```mermaid
+flowchart TD
+    D[Owner and Workflow definitions]
+    C[Canonical CPN values]
+    E[Selected Petri-net backend]
+    R[Workflow run and marking revisions]
+    F[External effects]
+    H[Retained history and replay]
+
+    D --> C
+    C --> E
+    E --> R
+    R --> F
+    F --> R
+    R --> H
+```
+
+Petri-net packages supply canonical semantics and bounded execution. Workflow remains the durable control plane.

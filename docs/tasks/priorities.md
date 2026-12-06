@@ -30,18 +30,26 @@ Existing `pure-action` names remain compatibility and evidence names. A future
 accepted surface may use `pure Task execution`; no rename occurs without an
 explicit compatibility migration.
 
-## Now — define cross-repository task routing
+## Now — prove the experimental SNAKES adapter
 
+- [x] Review the source-mirrored
+  [canonical CPN and SNAKES sibling-package architecture](tech_debt/projectkoios/petrinet/20261206d-cpn-snakes-sibling-architecture.md),
+  including its Mermaid class, translation, trust-boundary, firing, migration,
+  and implementation diagrams.
+- [ ] Execute the
+  [experimental CPN/SNAKES adapter spike](tech_debt/projectkoios/petrinet/20261206e-experimental-cpn-snakes-adapter-spike.md)
+  by pinning `projectkoios-snakes` revision
+  `c959528c3b35c12563b7ba291ca036e1ebb58f7e` only as an explicit optional
+  dependency and proving one real cyclic net through canonical reconstruction
+  after every firing.
+- [ ] Complete the
+  [deterministic development-cycle vectors](tech_debt/projectkoios/workflow/runtime/development/20261206c-deterministic-development-cycle-vectors.md)
+  without claiming production support.
 - [ ] Keep the
-  [Project Koios SNAKES fork hardening task](tech_debt/snakes/20261206b-projectkoios-fork-hardening.md)
-  deferred in Workflow until cross-repository task routing can transfer it to
-  one tracked `projectkoios-snakes` owner task.
-- [ ] Make no fork-hardening changes in Workflow and do not pin the dependency
-  until the owner task supplies an exact reviewed revision, regression evidence,
-  maintained branch and release policy, repository registration, and LGPL
-  packaging review.
-- [ ] Create the first Workflow implementation task only after those dependency
-  inputs and the restricted-profile architecture are jointly reviewable.
+  [Project Koios SNAKES fork hardening task](tech_debt/projectkoios/petrinet/snakes/20261206b-projectkoios-fork-hardening.md)
+  deferred until cross-repository task routing can transfer it to one tracked
+  `projectkoios-snakes` owner task. Production reliance remains blocked on its
+  regression, repository, release-policy, and LGPL packaging gates.
 
 ## Next — preserve the integrated candidate before promotion
 

@@ -6,7 +6,25 @@
 
 ## Responsibility
 
-The implementation separates a standard-library SDK surface from service internals. The SDK owns frozen records, nominal ABCs, and validating template methods. Service internals own compilation, the restricted SNAKES adapter, deployment linking, runtime coordination, persistence, single-writer scheduling, and transports.
+The implementation separates a standard-library SDK surface, reusable Petri-net packages, and Workflow service internals. The SDK owns frozen records, nominal ABCs, and validating template methods. `projectkoios.petrinet.cpn` owns canonical CPN values, `projectkoios.petrinet.snakes` owns the optional restricted SNAKES adapter, and Workflow service internals own compilation, deployment linking, runtime coordination, persistence, single-writer scheduling, and transports.
+
+```mermaid
+flowchart TD
+    SDK[Workflow SDK contracts]
+    CPN[projectkoios.petrinet.cpn]
+    SN[projectkoios.petrinet.snakes]
+    COMP[Workflow compilation and composition]
+    RUN[Workflow single-writer runtime]
+    DB[Workflow persistence and replay]
+
+    SDK --> COMP
+    CPN --> COMP
+    COMP --> RUN
+    CPN --> SN
+    SN --> RUN
+    CPN --> RUN
+    RUN --> DB
+```
 
 The central iteration-2 distinction is between Mothership Task definition and Workflow execution projection:
 
@@ -39,7 +57,21 @@ or scheduling. Private numerical helpers remain ordinary owner implementation.
 
 ## Compilation and execution boundaries
 
-Each Workflow retains one flat canonical CPN plan. The restricted SNAKES adapter reconstructs an ephemeral executable net from that plan and the current canonical marking; no live SNAKES object crosses the persistence or SDK boundary. A workflow-backed Task retains an exact child definition/plan reference and route contract; it does not inline the child graph. Runtime creates the child Workflow run, correlates it with the parent Task invocation, and delivers only an admitted terminal export to the parent transition. Parent and child commits remain separate.
+Each Workflow retains one flat plan containing an exact `projectkoios.petrinet.cpn` definition and run-scoped canonical marking revisions. The `projectkoios.petrinet.snakes` adapter reconstructs an ephemeral executable net from those values; no live SNAKES object crosses the persistence or SDK boundary. A workflow-backed Task retains an exact child definition/plan reference and route contract; it does not inline the child graph. Runtime creates the child Workflow run, correlates it with the parent Task invocation, and delivers only an admitted terminal export to the parent transition. Parent and child commits remain separate.
+
+```mermaid
+sequenceDiagram
+    participant R as Workflow runtime
+    participant C as projectkoios.petrinet.cpn
+    participant S as projectkoios.petrinet.snakes
+    participant P as Workflow persistence
+
+    R->>C: load and validate canonical definition and marking
+    R->>S: enumerate or fire exact selected binding
+    S-->>R: canonical binding and successor evidence
+    R->>C: validate projected result
+    R->>P: compare-and-swap commit marking and firing
+```
 
 The first iterative-development implementation is a deterministic fake-effect slice of the [development runtime](runtime/development/). It must prove cyclic architecture and implementation review routing, SQLite restart, and replay without external reinvocation before a Pi adapter is considered.
 

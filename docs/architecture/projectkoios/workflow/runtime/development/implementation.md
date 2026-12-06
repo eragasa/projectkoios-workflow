@@ -4,9 +4,26 @@
 
 ## Responsibility
 
-Implement the first development-cycle slice as one trusted flat SNAKES net and
-one single-writer Workflow coordinator. Do not introduce a parallel phase state
-machine beside the net.
+Implement the first development-cycle slice as one trusted flat SNAKES net through `projectkoios.petrinet.snakes` and one single-writer Workflow coordinator. Do not introduce a parallel phase state machine beside the net.
+
+```mermaid
+flowchart TD
+    C[Canonical development CPN definition]
+    M[Durable marking revision]
+    S[projectkoios.petrinet.snakes]
+    F[One selected firing]
+    R[Atomic Workflow commit]
+    E[Optional external effect]
+    A[Later result-admission firing]
+
+    C --> S
+    M --> S
+    S --> F
+    F --> R
+    R --> E
+    E --> A
+    A --> S
+```
 
 The first deterministic slice binds exact Mothership Task references and proves
 this route:
@@ -47,3 +64,20 @@ After deterministic restart/replay evidence passes, a separately reviewed
 Bootstrap adapter may implement the external effect port with Pi sessions. The
 adapter may display and dispatch Workflow work but must not own the net marking,
 effect ledger, or completion decision.
+
+```mermaid
+sequenceDiagram
+    participant T as Restart test harness
+    participant C as DevelopmentRunCoordinator
+    participant P as SQLite persistence
+    participant E as Deterministic fake effect
+
+    loop after every committed firing
+        T->>C: advance one firing
+        C->>P: commit firing and marking revision
+        T->>C: terminate process
+        T->>C: reconstruct fresh coordinator
+        C->>P: load canonical state
+    end
+    Note over C,E: retained results are admitted without reinvoking effects
+```

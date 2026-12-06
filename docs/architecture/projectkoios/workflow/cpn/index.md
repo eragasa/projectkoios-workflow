@@ -2,8 +2,8 @@
 
 ## Responsibility
 
-The CPN package owns the sole authoritative executable process semantics and the deterministic composition that produces executable definitions. The selected production direction uses the restricted [`projectkoios.workflow.cpn.snakes`](snakes/) adapter for cyclic colored-Petri-net enablement and firing while Workflow retains canonical definitions, markings, binding selection, durable history, effects, restart, and replay.
+`projectkoios.workflow.cpn` owns Workflow-specific CPN composition and the orchestration-facing boundary that selects one firing backend. Reusable canonical CPN values now belong to [`projectkoios.petrinet.cpn`](../../petrinet/cpn/), and the restricted SNAKES adapter belongs to [`projectkoios.petrinet.snakes`](../../petrinet/snakes/).
 
-The existing native colored-Petri-net package may remain as a canonical interchange validator and conformance oracle during migration. It must not remain a second production firing engine.
+Workflow retains run identity, deterministic binding selection policy, durable marking revisions, firing history, effects, restart, and replay. The selected backend owns only bounded enablement and firing semantics for one canonical operation.
 
-The CPN boundary contains no scheduler, database, external effect, scientific rule, or application status model. The SNAKES profile rejects arbitrary plugins, imports, callables, Python expressions, pickle, and untrusted PNML. Operational services surround the engine without changing its net semantics.
+The [`composition`](composition/) package remains Workflow-specific because it combines Workflow fragments and provenance into a flat canonical `ColoredPetriNetDefinition`. The old `projectkoios.workflow.cpn.kernel` architecture is superseded by the reusable `projectkoios.petrinet.cpn` boundary.

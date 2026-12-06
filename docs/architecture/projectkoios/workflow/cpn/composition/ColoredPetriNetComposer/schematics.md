@@ -1,19 +1,45 @@
-# `ColoredPetriNetComposer` schematic
+# `ColoredPetriNetComposer` schematics
 
 ## Responsibility
 
-```text
-fragments + connections
-          │ canonicalize by identities
-          │ validate ports and inheritance
-          │ namespace internals
-          │ resolve priorities
-          │ flatten arcs/guards/inscriptions
-          ▼
-ColoredPetriNetComposition
-  ├── definition
-  ├── fragment map
-  └── composition evidence
+```mermaid
+classDiagram
+    class ColoredPetriNetComposer {
+        +compose(fragments, connections)
+    }
+    class ColoredPetriNetFragment
+    class TypedPortConnection
+    class ColoredPetriNetComposition {
+        +definition
+        +fragment_map
+        +composition_evidence
+    }
+    class ColoredPetriNetDefinition {
+        <<projectkoios.petrinet.cpn>>
+    }
+
+    ColoredPetriNetComposer --> ColoredPetriNetFragment : canonicalizes
+    ColoredPetriNetComposer --> TypedPortConnection : validates
+    ColoredPetriNetComposer --> ColoredPetriNetComposition : returns
+    ColoredPetriNetComposition --> ColoredPetriNetDefinition : contains
 ```
 
-The produced definition is subsequently validated by the independent kernel validator.
+```mermaid
+flowchart TD
+    I[Fragments and connections]
+    C[Canonicalize identities]
+    V[Validate ports and inheritance]
+    N[Namespace internals]
+    P[Resolve priorities]
+    F[Flatten arcs, guards, and inscriptions]
+    O[ColoredPetriNetComposition]
+
+    I --> C
+    C --> V
+    V --> N
+    N --> P
+    P --> F
+    F --> O
+```
+
+The produced definition is subsequently validated by `projectkoios.petrinet.cpn`.
