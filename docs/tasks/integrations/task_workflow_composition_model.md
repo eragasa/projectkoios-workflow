@@ -23,45 +23,47 @@ calculator-neutral Task role:
   SCF action/event lifecycle; and
 - `LocalPwDftScfWorkflow` keeps the lifecycle topology calculator-neutral.
 
-`ksdft2effmass` supplies complementary composition evidence. Its maintained
-`experiments/` tree contains typed deterministic experiment Actions, composite
-scientific workflows, refinement/family execution shapes, and immutable
-Definition-to-Result boundaries. Its retained single-band Fourier-reduction
-experiment is the preferred independent pure owner fixture after a clean source
-revision is pinned.
+Ingestion supplies the structurally independent owner shape at clean immutable
+revision `df29924c72722fbd2eaef524ba8415cdb31c894f`. It has deterministic pure
+Page Projection A and enrichment B stages with rich exact provenance, but no
+standalone combined A-to-B action or strict public A/B transport envelope. Its
+durable one-document publication is a synchronous atomic effectful lifecycle,
+its current read is a query, and it has no natural child Workflow route. These
+differences test that the common contract does not assume simulation resources,
+force every owner into a child Workflow, or turn internal stages into Tasks.
 
 ## Required semantic model
 
-- [ ] Define `Task` as the parent-visible unit of work.
-- [ ] Define `Workflow` as a composite specialization of `Task`.
-- [ ] Require a Workflow composition to contain Task instances; do not create a
+- [x] Define `Task` as the parent-visible unit of work.
+- [x] Define `Workflow` as a composite specialization of `Task`.
+- [x] Require a Workflow composition to contain Task instances; do not create a
   second parent-facing collection named child workflows.
-- [ ] When a Task is backed by a Workflow, create and retain a distinct child
+- [x] When a Task is backed by a Workflow, create and retain a distinct child
   Workflow run rather than executing the child graph inside the parent run.
-- [ ] Distinguish reusable Task definition, run-scoped Task instance, Task
-  invocation, occurrence, attempt, and result identities.
-- [ ] Distinguish Tasks from owner actions, events, CPN transitions, lifecycle
+- [x] Distinguish reusable Task definition, definition-/plan-scoped Task
+  instance, Task invocation, occurrence, attempt, and result identities.
+- [x] Distinguish Tasks from owner actions, events, CPN transitions, lifecycle
   commands, providers, handlers, and evidence records.
-- [ ] Keep every executable net instance flat. Workflow-backed Tasks correlate a
+- [x] Keep every executable net instance flat. Workflow-backed Tasks correlate a
   separately compiled child plan; they do not embed its CPN graph into the
   parent definition.
-- [ ] Reject direct and indirect self-nesting in the retained definition closure.
+- [x] Reject direct and indirect self-nesting in the retained definition closure.
 
 ## Definition and execution separation
 
-- [ ] Represent Task definitions and instances as immutable bounded values.
-- [ ] Keep execution behavior in a nominal handler, firer, or child-run service;
-  a retained Task definition contains no callable, executable, path, credential,
-  repository, worker object, or provider object.
-- [ ] Permit owner-controlled Task specializations such as QE and VASP without
+- [x] Represent Task definitions and instances as immutable bounded values.
+- [x] Keep execution behavior in a nominal handler, firer, or child Workflow run
+  service; a retained Task definition contains no callable, executable, path,
+  credential, repository, worker object, or provider object.
+- [x] Permit owner-controlled Task specializations such as QE and VASP without
   moving backend fields into the generic SDK.
-- [ ] Treat the existing SDK `Firer` as the validated owner boundary for one
+- [x] Treat the existing SDK `Firer` as the validated owner boundary for one
   pure atomic Task.
 - [ ] Encapsulate the current durable pure-action services as the execution
-  strategy for a pure Task only after the common Task contract is accepted.
-- [ ] Keep effectful Task execution behind the separate effectful-integration
+  strategy for a pure Task only after the common Task contract is implemented.
+- [x] Keep effectful Task execution behind the separate effectful-integration
   gate.
-- [ ] Retain owner payload bodies, arrays, matrices, spectra, native artifacts,
+- [x] Retain owner payload bodies, arrays, matrices, spectra, native artifacts,
   private locators, and backend configuration outside compact Workflow state.
 
 ## Task-boundary test
@@ -85,27 +87,81 @@ methods or owner Actions. Parameterization alone does not create a Task.
   variation points without changing the owner implementation.
 - [x] Establish that a generic Task model must not flatten QE and VASP resources
   into one universal provider record.
-- [ ] Pin one clean retained `ksdft2effmass/experiments/` revision.
-- [x] Identify provisional cohesive Task boundaries in the retained single-band
-  experiment, subject to revalidation against the future owner-authorized source
-  revision.
-- [ ] Preserve its typed Definition-to-Result API while adapting execution.
-- [ ] Demonstrate one atomic pure Task and one workflow-backed Task.
-- [ ] Demonstrate parent/child identity separation and owner-independent replay.
-- [ ] Record every SDK, plan, binding, runtime, and persistence change required
-  by the two owner shapes.
+- [x] Pin and review the clean immutable Ingestion revision
+  `df29924c72722fbd2eaef524ba8415cdb31c894f` without changing the owner.
+- [x] Identify Ingestion A, B, future atomic A-to-B, managed-verification,
+  publication, query, helper, and no-child-route classifications.
+- [x] Establish that a generic Task model must preserve opaque Ingestion
+  identities and must not require every owner to expose every execution route.
+- [x] Obtain exact owner acceptance of the resulting Ingestion sections and
+  common invariants.
+- [x] Define the
+  [candidate nominal Task source and `Workflow(Task)` contract](task_workflow_source_contract_candidate.md)
+  without expanding SDK `0.1.0a1`.
+- [x] Obtain exact Simulations and Ingestion review of that candidate.
+- [x] Draft the
+  [implementation and compatibility plan](task_workflow_contract_implementation_plan.md)
+  covering SDK, plan, binding, runtime, persistence, compatibility, and test
+  changes required by the two owner shapes.
+- [x] Obtain exact Simulations and Ingestion review of that plan; both returned
+  `ReviewOutcome: NO_BLOCKING_FINDINGS` and `OperatorRequest: NONE` for the
+  documentation/gate freeze only.
+- [x] Complete the no-code
+  [frozen-alpha witness](task_workflow_slice_0_frozen_alpha_witness.md) and exact
+  owner-reviewed [bounded Slice 1 request](task_workflow_slice_1_bounded_request.md).
+- [ ] Obtain separate operator authorization before implementing Slice 1.
+
+An Ingestion adapter, strict A/B codecs, byte parity, and pure implementation are
+later owner-adoption gates, not missing evidence for common-contract review.
+Parent/child identity and replay requirements come from the generic model and
+Simulations child shape; inventing an Ingestion child Workflow is prohibited.
+
+## Current Workflow-owned child foundation
+
+Workflow now proceeds independently on the generic workflow-backed Task route. The bounded
+[child Workflow run intent foundation](workflow_backed_task_child_workflow_run_intent_foundation.md)
+distinguishes Task definition, instance, invocation, occurrence, and attempt;
+binds a separately compiled child definition and plan; declares owner-value and
+evidence exports; and durably retains one idempotent intent before any creation
+effect. The follow-on
+[creation/reconciliation foundation](workflow_backed_task_child_workflow_run_creation_reconciliation_foundation.md)
+relates Task attempts to one preallocated child Workflow run target and immutable
+closed observations. The bounded
+[creation-coordination foundation](workflow_backed_task_child_workflow_run_creation_coordination_foundation.md)
+then retains an exact dispatch before invoking a configured nominal creator and
+uses a separate registry observer for exact-target reconciliation. It supplies
+no production owner creator or authoritative registry adapter and does not
+implement terminal delivery, cancellation, containment, or complete replay.
+
+The current surface also does not close the owner-facing SDK identity graph,
+bind exact admitted child inputs, nominally separate creator and
+registry-observer authority/provenance, expose narrow owner command/query DTOs,
+or prove plan/profile closure. These remain Workflow-owned promotion blockers,
+not owner-adapter or KSD responsibilities.
+
+Ingestion is the structurally independent second owner for this common-contract
+gate. It supplies no child Workflow candidate; that absence constrains the
+common model rather than blocking the generic Workflow-owned child route. KSD
+historical campaigns may supply optional provisional adoption fixtures only.
+KSD is not the second-owner gate. SDK identity closure, exact child-input
+contracts, creator/observer authority and provenance separation, narrow adapter
+DTOs, persistence/orchestration, and plan/profile closure are unresolved
+Workflow-owned requirements and promotion blockers, not KSD responsibilities.
 
 ## API gate
 
-Only after the evidence above is reviewed may Workflow accept exact nominal SDK
-ABCs. The expected direction is a nominal `Task` source contract and a nominal
-`Workflow(Task)` composite contract with validated non-overridable definition
-construction. Exact names, fields, generic parameters, and compatibility rules
-remain open until that gate.
+The clean immutable Simulations and Ingestion inventories opened the
+common-contract review/freeze, and both owners accepted the exact
+[source-contract candidate](task_workflow_source_contract_candidate.md).
+That candidate freezes the future nominal `Task`, `AtomicTask(Task)`, and
+`Workflow(Task)` source direction with validated non-overridable definition
+construction. Implementation, public-API promotion, versioned compatibility,
+and owner adoption remain separately gated; standalone SDK `0.1.0a1` remains
+pure-firing only.
 
 ## Exclusions
 
-This task does not authorize calculator execution, effect migration, removal of
-SNAKES, changes to the active `ksdft2effmass` experiment refactor, direct owner
-inheritance from an unreleased SDK, or conversion of every experiment stage into
-a durable Task.
+This task does not authorize calculator or publication execution, effect
+migration, removal of SNAKES, Ingestion or KSD mutation, an Ingestion adapter,
+direct owner inheritance from an unreleased SDK, or conversion of every owner
+stage into a durable Task.

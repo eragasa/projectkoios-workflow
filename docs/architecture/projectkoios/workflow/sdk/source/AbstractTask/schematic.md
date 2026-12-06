@@ -9,7 +9,7 @@ flowchart TD
     W[Workflow composite Task]
     P[Pure Firer descriptor]
     E[Effect lifecycle descriptor]
-    C[Ordered child Task instances]
+    C[Ordered Task instances]
     TD[Immutable TaskDefinition]
     WD[Immutable WorkflowDefinition]
 

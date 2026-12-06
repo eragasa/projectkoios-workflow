@@ -9,6 +9,10 @@ by `projectkoios-workflow`.
 | `projectkoios.workflow.runtime` | [`workflow-runtime.md`](workflow-runtime.md) | Candidate bounded append-only local runtime Slice A |
 | `projectkoios.workflow.cpn-bindings` | [`workflow-cpn-bindings/index.md`](workflow-cpn-bindings/index.md) | Proposed canonical CPN payload and hierarchical binding contract set |
 
+All contracts and integrations use the canonical
+[Workflow nomenclature](workflow-nomenclature.md). In particular, a
+workflow-backed Task creates a child Workflow run, never a “child Task.”
+
 Cross-repository discovery is provided by the
 [Project Koios contract catalog](https://github.com/eragasa/projectkoios/blob/main/docs/contracts/README.md).
 Lifecycle, pre-release versioning, compatibility, and conformance follow the

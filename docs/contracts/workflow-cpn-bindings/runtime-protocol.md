@@ -11,11 +11,13 @@ A nested route MUST follow this durable protocol:
 2. The runtime creates and retains the parent occurrence and exact reservation.
 3. The pure input mapper produces the child initial-input references from the
    selected binding and occurrence context.
-4. The runtime retains a child-creation intent and the unique child-instance
-   identity before attempting child creation.
-5. Child creation is idempotent for that identity. An indeterminate create
-   enters reconciliation; it MUST NOT create another child instance.
-6. The child starts from the exact exported plan and a validated initial marking
+4. The runtime retains child Workflow run intent and the preallocated child
+   Workflow run identity before attempting creation.
+5. Child Workflow run creation is idempotent for that identity. An indeterminate
+   creation enters reconciliation; it MUST NOT create another child Workflow
+   run.
+6. The child Workflow run starts from the exact exported plan and a validated
+   initial marking
    correlated to the parent occurrence.
 7. The parent logical transition remains reserved and unfired while the child is
    nonterminal or its classification-specific delivery is incomplete.
@@ -43,7 +45,7 @@ Mapping a child-workflow terminal outcome and its required evidence into a
 neutral parent child-outcome token does not grant parent-domain acceptance. A
 separate guarded parent transition MUST classify or accept it.
 
-Infrastructure failure, ambiguous child creation, corrupt child history,
+Infrastructure failure, ambiguous child Workflow run creation, corrupt child history,
 missing or ambiguous companion retention, mismatched delivery, unresolved
 cancellation, or nonquiescent child state MUST NOT fire the parent logical
 transition. Such conditions remain operational failure or reconciliation

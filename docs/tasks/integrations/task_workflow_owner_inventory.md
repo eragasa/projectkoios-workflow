@@ -27,48 +27,34 @@ authorizing merge. Mutable branch names are not evidence. The inventory does not
 Simulations `task_id` as a Workflow Task, occurrence, attempt, effect, or child
 run.
 
-### `ksdft2effmass`
+### Ingestion
 
-The `ksdft2effmass` owner reports an active, heavily dirty experiment refactor
-and has not authorized a clean repository revision. Consequently, no
-`ksdft2effmass` source revision is pinned and no live file is treated as
-repository-level evidence.
+The read-only inventory is pinned to the clean immutable Ingestion revision:
 
-Read-only inspection is bounded to the retained package currently located at:
+`df29924c72722fbd2eaef524ba8415cdb31c894f`
 
-`experiments/periodic-reduction/single-band-fourier-reduction/periodic1d/runs/ksdft2effmass.campaign.periodic-reduction.periodic1d.single-band-fourier-reduction.v1.run-20261014T184707Z/`
+The owner confirmed zero tracked or untracked changes before and after
+inspection. The inventory covers public production contracts only; no runtime,
+store, asset, private source, or effect was exercised. It is evidence for the
+iteration-2 common-contract review, not authorization for an Ingestion adapter,
+dependency, migration, publication effect, SDK expansion, or release.
 
-Its recorded package identity is:
-
-`sha256:6e8d5db988df97d4b8cf7843b3baceb16e2eb70d2b03c729497a82251fca6377`
-
-The package records `repository.git_head` as
-`9a65849d886d5be499b2664e2b653c3983fab06e`, but it also records
-`worktree_was_dirty: true`; that commit is therefore not a source pin for the
-retained package. Its `source.sha256` content manifest names a pending
-family-first layout that does not currently exist. The current dimension-last
-source files inspected for this inventory match these package-retained hashes:
-
-| Retained source | SHA-256 |
-| --- | --- |
-| `definition.py` | `5aa803190825a9335fcf40d484828c021d9e61a6db5a1366a05203966e647f59` |
-| `experiment.py` | `f95fe4c199f283014bcb1f4e46adf3383089f09205dfa36a00b07fc9c7682648` |
-| `results.py` | `d3373a47f878bc8a61f62b16433fc786aca87ebb8ef9a322d145dc51a31360a2` |
-| `serialization.py` | `6a73a5ab83b0d6cd7b8856d4f3ab86c041172b6bed841fd5ce511cfeaea2cd54` |
-| `verify.py` | `399b7ccb26570201a640dbd8e2bd3f33fe7866134f608bfb7dc900487cd031ee` |
-
-This permits a provisional boundary inventory, not implementation, parity
-claims, or acceptance of the pending layout. A clean immutable owner revision
-remains an entry gate.
+The independent owner shape consists of typed managed-artifact verification,
+a provider-neutral reading-evidence source seam, pure Page Projection A, pure
+evidence enrichment B, durable one-document publication, and a current-state
+query. These records remain Ingestion contracts. Workflow must not import them,
+parse or mint their identities, or infer a Workflow Task boundary from an
+owner actionizer or script step.
 
 ## Technical review outcome
 
 - The Simulations owner found no blocking findings after correction against the
   pinned `c69c3fe5a949e631c6201f2f7d92297c90a5eb11` source.
-- The `ksdft2effmass` owner found no blocking findings in the bounded
-  provisional inventory after correction. That review accepts neither an
-  implementation nor the live worktree as evidence and authorizes no mutation,
-  retained-run execution, release, or scientific claim.
+- The Ingestion owner reported `NO_BLOCKING_FINDINGS` with
+  `OperatorRequest: NONE` against the clean immutable pin. That outcome opens
+  only common-contract review/freeze; it does not accept an adapter, canonical
+  A/B transport, byte parity, effectful publication, child lifecycle, owner
+  adoption, migration, release, or deployment.
 
 Neither review is an action authorization. Every implementation and adoption
 entry gate below remains in force.
@@ -156,7 +142,7 @@ The additive QE pilot does not establish a VASP saved-state contract and does
 not replace any SCF registration, submission, reconciliation, status, outcome,
 or failure path.
 
-### Existing child-run correlation is not a Task definition
+### Existing child Workflow run correlation is not a Task definition
 
 `QeScfCandidateWorkflowCorrelation` already carries opaque Workflow-owned
 identities for child export, execution plan, run, net instance, calculator
@@ -170,115 +156,93 @@ substituting them. A saved-state candidate is provider evidence, not a child
 Workflow object, and possession grants no execution, staging, or scientific
 authority.
 
-## `ksdft2effmass` inventory
+## Ingestion inventory
 
-### Retained typed boundary
+### Exact typed owner boundaries
 
-The retained experiment exposes the exact owner API:
+The clean-pinned source exposes six relevant boundary families:
 
-```text
-SingleBandFourierReductionExperimentDefinition
-    -> SingleBandFourierReductionExperiment.execute(...)
-    -> SingleBandFourierReductionExperimentResult
-```
-
-The immutable definition owns the parent toy model, plane-wave and
-finite-difference inventories, parent sample coordinates, selected band,
-training and disjoint evaluation samples, fitting weights, hopping ranges, and
-numerical tolerances. The typed result correlates the definition with the
-parent reference, both refinement studies, training and evaluation gaps, and
-the complete single-band reduction result.
-
-`SingleBandFourierReductionExperimentVerifier` provides a separate typed route:
-
-```text
-SingleBandFourierReductionExperimentResult
-    -> SingleBandFourierReductionExperimentVerifier.execute(...)
-    -> SingleBandFourierReductionVerificationResult
-```
-
-It reconstructs retained numerical channels without invoking the producer
-Action. It is independent software verification, not an independent physical
-oracle. The retained package reports bounded verification and historical parity
-as passing and expressly makes no continuum-isolation, material-validation,
-scientific-acceptance, or uncertainty-quantification claim.
+1. **Managed artifact verification.** `ManagedArtifactVerificationRequest ->
+   ManagedArtifactVerificationActionizer.action ->
+   ManagedArtifactVerificationResult` is an effectful byte-reading boundary.
+   It binds exact references, provider implementation and authority, per-item
+   and aggregate limits, complete verification evidence, and verifier identity
+   without retaining source bytes.
+2. **Reading-evidence source seam.** `ReadingEvidenceSourceRequest ->
+   ReadingEvidenceSourceActionizer -> ReadingEvidenceSourceResult` retains
+   provider, document, projection, inventory, bounds, authority, and exact
+   source-result correlations. Current production constructs this result
+   in-process; it is not an independent concrete Task route.
+3. **Pure Page Projection A.** `PageProjectionRequest ->
+   PageProjectionActionizer.action -> PageProjectionResult` preserves the
+   source and verification results, caption policy, document/source/upstream
+   projection/inventory identities, ordered pages and blocks, limitations, and
+   processor identity/version.
+4. **Pure enrichment B.** `PageProjectionEvidenceEnrichmentRequest ->
+   PageProjectionEvidenceEnrichmentActionizer.action ->
+   PageProjectionEvidenceEnrichmentResult` preserves one ordered, contiguous
+   evidence-or-unavailable disposition per A block plus exact cross-bindings
+   among A, source, verification, page, block, producer, span, warning, and
+   limitation identities.
+5. **Durable one-document publication.** `PageProjectionPublicationRequest ->
+   PageProjectionPublicationActionizer.action ->
+   PageProjectionPublicationResult` owns journal replay, validation, compare-
+   and-swap, managed verification, reread, A, B, private payload, receipt, and
+   commit as one synchronous effectful lifecycle.
+6. **Current-publication read.** The integrity-verified `ABSENT` or `CURRENT`
+   operation is an owner query, not a Task.
 
 ### Cohesive Task candidates
 
-The provisional natural boundaries are:
+A and B are individually natural pure atomic candidates. For the generic
+iteration-2 model, the owner recommends one future atomic pure A-to-B route via
+one bounded opaque input/evidence reference and one opaque B result/evidence
+reference. Owner evidence must retain the distinct source, verification, A, B,
+page, block, enrichment, and cross-binding identities. There is no standalone
+combined owner request/actionizer/result today, so this is a prospective adapter
+shape rather than an implemented owner API.
 
-1. **Calculate single-band Fourier reduction — atomic pure Task.** The complete
-   immutable experiment definition is the owner input and the complete typed
-   experiment result is the owner output. This boundary has an independently
-   reusable contract, side-effect-free numerical result, and canonical evidence
-   encoders. Numerical reproducibility is qualified by owner tolerances, while
-   exact replay/cache identity remains unestablished until strict decoders,
-   canonical re-encoding, source authority, dependency identity, and
-   payload-stability behavior are accepted.
-2. **Verify single-band Fourier reduction — atomic pure Task.** The typed
-   experiment result is the input and the typed verification result is the
-   output. This is separately testable, has a distinct evidence purpose, and
-   must not be merged with producer execution.
-3. **Produce verified single-band experiment — workflow-backed Task.** A parent
-   would see one experiment Task. Invoking it would create a distinct child
-   Workflow run whose flat plan composes the calculate Task followed by the
-   verify Task. Parent-visible terminal delivery must preserve separate exact
-   references to the calculation result and the verification result and
-   disposition; it must not collapse them into an undifferentiated `verified`
-   identity. The verifier's `passes` value is bounded software/numerical
-   reconstruction evidence, not scientific acceptance, material validation, or
-   authorization.
+Durable one-document publication is the primary effectful Task candidate. Its
+`CREATED` and `REPLAYED_IDENTICAL` success variants, exact closed failure seam,
+owner idempotency, compare-and-swap, receipt, and restart reread remain one owner
+lifecycle behind the effectful integration gate. Managed verification is only a
+conditional smaller effectful candidate because it has no independent durable
+Task replay envelope.
 
-The existing typed `Definition -> Result` and `Result -> VerificationResult`
-APIs remain unchanged. An outward owner adapter may invoke them; reusable
-numerical modules do not import Workflow service, compiler, persistence, or CPN
-runtime implementations.
+There is no natural workflow-backed Task or child Workflow run candidate in the
+bounded Ingestion surface. Publication is synchronous and atomic; wrapping its
+internal steps in a child Workflow would invent orchestration and weaken the
+owner boundary.
 
-The following remain ordinary owner implementation, not Tasks:
+Ordinary non-Tasks include source-result construction, extraction, per-page or
+per-block derivation, identity helpers, codecs and receipt derivation, runtime
+factories, provider/path bindings, stores, journal replay, locks, filesystem
+synchronization, compare-and-swap mechanics, commits, and status queries.
 
-- coordinate conversion and selected-band slicing;
-- individual diagonalizations;
-- each cutoff, grid point count, hopping range, Fourier coefficient, or matrix
-  operation;
-- result serialization helpers;
-- report and figure rendering; and
-- individual structural or numerical checks inside the verifier.
+### Owner-controlled identities and payloads
 
-Those operations currently lack an independent authority, failure, replay,
-scheduling, or reusable contract boundary sufficient to justify durable Task
-identity. Parameterization and loop fan-out alone are insufficient.
+Workflow must not collapse or remint Ingestion artifact, verification,
+source-result, source, document, reading-projection, inventory, A request/result,
+page, block, limitation, B request/result, enrichment, cross-binding, pipeline,
+private-payload, receipt, publication, store, or idempotency-scope identities.
+The Ingestion idempotency token is an opaque caller token, not a Workflow Task
+invocation or attempt identity.
 
-### Owner-controlled payloads
+Ingestion owns raw PDF bytes, source and publication roots, root-relative
+binding, authority and deployment scope, provider/store/PyMuPDF objects and
+versions, paths, locks, filesystem mechanics, and private canonical publication
+payloads. Workflow may retain only bounded opaque owner references, identities,
+digests, lengths, counts, dispositions, and exact correlation evidence.
 
-The definition and result contain models, quantities, arrays, spectra, matrices,
-range studies, and tolerances. Canonical input, result, and verification bytes
-are owner documents. Their bodies and native numerical objects remain in an
-owner-controlled source/evidence repository.
-
-Workflow may retain bounded opaque source references, owner logical result
-identities, schema/codec descriptors, exact payload SHA-256 values, invocation
-and occurrence identities, and compact replay correlations. Payload SHA-256
-identifies exact canonical transport bytes; it is not the experiment's semantic
-identity. Workflow compact state must not retain the numerical document bodies.
-
-The retained `184707Z` package provides one bounded transport-feasibility
-observation:
-
-| Owner document | Bytes | SHA-256 |
-| --- | ---: | --- |
-| `input.json` | 8,075 | `5dc6c4ab4a70c5dd169f6da3bbc70583a5970906cee78f8cf25fe23ba52e5e2e` |
-| `result.json` | 71,678 | `472bc41121541d11596b895acbadf463c70609494695e9c6bc50548f351c0ab2` |
-| `verification.json` | 1,287 | `277ec3f3433ba606831347329b3c8253b03e1ce4c84be4b49aaf88e23f0eddb4` |
-
-Each exact retained document is below the SDK alpha's 4-MiB inline-payload
-bound. This does not accept those documents as SDK contracts, establish future
-payload-size bounds, prove digest stability across environments, or authorize
-persistence of their bodies.
-
-The current serializers are evidence encoders. The pilot still needs strict
-owner decoders that reconstruct exact typed values, reject unknown fields and
-invalid bounds, and require byte-exact canonical re-encoding before those
-formats can serve as SDK request and result codecs.
+Deterministic owner identities use bounded canonical JSON and SHA-256.
+`PageProjectionPublicationReceiptCodec` is a strict exact-field,
+contract-versioned decode/re-encode boundary for safe receipt scalars. The
+verification, source, A, and B contracts have no dedicated strict public
+transport decoders or SDK-ready role/owner/type/schema/codec/representation
+envelope. Their typed dataclasses and private publication payload therefore do
+not establish a public adapter or canonical-byte parity. Any future pure pilot
+requires an Ingestion-owned adapter, strict bounded request/result/evidence
+codecs, canonical re-encoding, source authority, and retained-evidence replay.
 
 ## Common identity model
 
@@ -290,29 +254,36 @@ The two owners require the following domains to remain distinct:
 | Task instance | One Task configured in a containing Workflow definition or plan. |
 | Parent Workflow run | Durable execution of the containing flat plan. |
 | Task invocation | One parent request to execute one Task instance. |
-| Transition occurrence | Exact selected CPN occurrence that makes execution eligible. |
-| Attempt | One execution attempt under the route-specific authority. |
+| Task occurrence | One logical occurrence of a Task route under one parent invocation; retries preserve it and recurrence creates another. |
+| Transition occurrence | Exact selected CPN occurrence that makes execution eligible; it is not the Task occurrence. |
+| Attempt | One execution attempt under a stable Task occurrence and route-specific authority. |
 | Owner result | Owner semantic output identity. |
 | Payload SHA-256 | Integrity identity of exact canonical transport bytes. |
-| Child Workflow definition and plan | Separately compiled closure backing a workflow-backed Task. |
-| Child Workflow run and net instance | Distinct durable execution created for one parent invocation. |
+| Child Workflow definition | Immutable definition identity for the separately compiled child closure. |
+| Child execution plan | Exact compiled plan identity selected for that child definition; not the definition identity. |
+| Preallocated child Workflow run role/target | Occurrence-stable Workflow-owned target used by creation and exact-target reconciliation; not an actual runtime run identity. |
+| Actual child Workflow run | Distinct durable runtime execution related to the preallocated target for one Task occurrence. |
+| Child net instance | Exact net instance within the actual child Workflow run; not the child Workflow run identity. |
 | Child terminal delivery | Correlated delivery from exact retained child terminal evidence to the parent. |
 
-No owner `task_id`, evaluation identity, run directory, evidence-package
-identity, SDK payload digest, occurrence identity, or child-run identity may be
-substituted for another domain by matching strings.
+No owner `task_id`, Ingestion idempotency token, artifact/source/document/
+projection/publication identity, SDK payload digest, Workflow occurrence, child
+Workflow definition, child execution plan, preallocated child Workflow run target,
+actual child Workflow run, or child net-instance identity may be substituted for
+another domain by matching strings.
 
 ## Execution-route separation
 
-- The QE saved-state projection and proposed `ksdft2effmass` calculate and verify
-  Tasks use the pure route only after exact owner codecs and source authority are
-  accepted.
-- SCF registration, calculator submission, cancellation, reconciliation, and
-  ambiguous process outcomes are effectful and remain outside `Firer`.
-- A workflow-backed Task uses a child-run service, not a pure firer and not an
-  embedded child CPN.
-- Handlers, firers, executors, repositories, and child-run services execute
-  retained definitions; none is itself a Task definition.
+- The QE saved-state projection uses the pure route. A future Ingestion A-to-B
+  route may use it only after exact owner codecs, a narrow adapter, and source
+  authority are accepted.
+- SCF registration, calculator submission, Ingestion managed verification and
+  publication, cancellation, reconciliation, and ambiguous external outcomes
+  are effectful and remain outside `Firer`.
+- A workflow-backed Task uses a child Workflow run service, not a pure firer or
+  embedded child CPN. Ingestion supplies no child-route requirement.
+- Handlers, actionizers, firers, executors, repositories, and child Workflow run
+  services execute retained definitions; none is itself a Task definition.
 
 ## Minimum cross-owner changes still required
 
@@ -324,7 +295,7 @@ This inventory constrains future work but does not accept exact APIs.
 - After the two-owner gate, define nominal immutable Task source and
   `Workflow(Task)` composite contracts without owner-domain fields.
 - Preserve `Firer` as the non-overridable pure execution template and keep
-  effect handlers and child-run services separate.
+  effect handlers and child Workflow run services separate.
 - Represent only bounded opaque owner identities, source/payload descriptors,
   and composition references; exclude callables, providers, paths,
   executables, credentials, repositories, and numerical objects.
@@ -343,8 +314,10 @@ This inventory constrains future work but does not accept exact APIs.
 
 - Encapsulate the existing durable pure-action chain as pure Task execution only
   through an explicit compatibility migration.
-- Create exactly one correlated child run per accepted workflow-backed Task
-  invocation, with explicit idempotence and restart behavior.
+- Retain one occurrence-stable creation request and preallocated child target;
+  retries reuse that target, recurrence allocates a new target, reconciliation
+  observes only the original target, and no exactly-once external creation is
+  inferred.
 - Admit parent delivery only from the exact retained child terminal result and
   correlation chain.
 - Define closed outcomes for child start uncertainty, child terminal conflict,
@@ -352,8 +325,10 @@ This inventory constrains future work but does not accept exact APIs.
 
 ### Persistence and replay
 
-- Persist compact parent Task invocation and child-run correlation identities in
-  the same accepted atomic boundary as their lifecycle advancement.
+- Persist each run's compact Task invocation/occurrence and child Workflow run
+  correlation records atomically with that run's own lifecycle advancement;
+  parent and child commits remain separate and no cross-run atomicity is
+  claimed.
 - Retain child definition/plan/run/net and terminal-delivery evidence without
   owner payload bodies.
 - Reconstruct parent/child state without owner reinvocation and without
@@ -367,34 +342,50 @@ This inventory constrains future work but does not accept exact APIs.
 - For each adopted Task, retain or add its owner-approved strict request,
   output, and evidence codecs plus immutable source retention. Preserve the
   completed QE saved-state request / logical-identity output / artifact-set
-  evidence codec split; `ksdft2effmass` still requires strict decoders and
-  canonical re-encoding.
-- Demonstrate owner-declared numerical parity between direct and
-  Workflow-backed execution within the declared tolerances. Exact
-  payload-digest equality must be demonstrated separately and must not be
-  assumed.
+  evidence codec split. Ingestion still requires a narrow A-to-B adapter,
+  strict public request/result/evidence codecs, and canonical re-encoding.
+- Demonstrate exact field and variant mapping, semantic behavior,
+  ordering/multiplicity/provenance, and owner-independent replay. Claim exact
+  canonical-byte or digest parity only where an owner codec guarantees it.
 - Retain negative malformed-payload, stale-source, wrong-correlation,
-  wrong-backend, bound, replay, and owner-non-reinvocation evidence.
+  wrong-backend, bound, duplicate, replay, and owner-non-reinvocation evidence.
 
 ## Findings and gates
 
 The shared invariant is intentionally small: a parent sees an immutable Task
 instance through bounded opaque owner contracts, while retained execution
 behavior is selected separately. Simulations demonstrates provider
-specialization and its existing local owner action/event lifecycle, plus one
-bounded durable pure-action slice; it does not yet prove Workflow effect
-lifecycle. `ksdft2effmass` provisionally demonstrates typed pure calculation,
-independent verification, and natural pure composition. Neither justifies
-putting owner resources or scientific fields in the generic SDK.
+specialization, an existing local action/event lifecycle, one bounded durable
+pure-action slice, and a natural child Workflow shape. Ingestion demonstrates
+rich deterministic pure stages, opaque owner provenance, a synchronous atomic
+publication lifecycle, and the validity of having no child Workflow route.
+Neither justifies putting owner resources, provider fields, or owner identity
+semantics in the generic SDK.
 
-The next implementation gate remains closed until:
+The clean immutable Simulations and Ingestion inventories satisfy the
+iteration-2 two-owner evidence gate for common-contract review/freeze. They do
+not by themselves accept exact SDK classes or implementation. The common
+contract must retain one route per Task instance—pure atomic, effectful, or
+workflow-backed—and must not require every owner to expose every route.
 
-- the `ksdft2effmass` owner supplies and authorizes one clean immutable source
-  revision;
-- the proposed calculate and verify boundaries are reviewed against that exact
-  revision;
-- strict bidirectional owner codecs and immutable source retention exist;
-- direct-versus-adapted parity is demonstrated;
-- one workflow-backed Task proves distinct parent invocation, child plan, child
-  run, terminal delivery, and replay identities; and
-- both owners accept the resulting common invariants.
+Workflow's independent workflow-backed Task foundations remain separate from
+owner adoption. KSD retained-run observations may remain optional provisional
+evidence, but KSD is not the second-owner gate. SDK identity closure, exact
+child-input contracts, creator/observer authority and provenance separation,
+narrow adapter DTOs, persistence/orchestration, and plan/profile closure are
+unresolved Workflow-owned requirements and promotion blockers, not KSD
+responsibilities. Actual child creation, authoritative observation, terminal
+delivery, cancellation, containment, and complete replay remain later
+Workflow-owned slices.
+
+The common-contract review may now proceed. The following gates remain closed:
+
+- standalone SDK `0.1.0a1` expansion or owner dependencies;
+- an Ingestion pure implementation until the owner supplies a narrow adapter,
+  strict bounded codecs, canonical re-encoding, and retained-evidence replay;
+- canonical-byte parity except where an accepted owner codec proves it;
+- Ingestion managed-verification or publication execution until the separate
+  effectful gate passes;
+- child lifecycle, owner migration/adoption, release, and deployment; and
+- a final Task/Workflow public-API acceptance claim until both owners review the
+  drafted common contract.

@@ -9,7 +9,7 @@ flowchart TD
     C[Close workflow-backed Task child targets]
     F[Compose fragments deterministically]
     N[Flatten and validate parent CPN]
-    M[Close atomic and child Task mappings]
+    M[Close atomic and workflow-backed Task mappings]
     O[Complete plan or closed findings]
 
     I --> V --> C --> F --> N --> M --> O

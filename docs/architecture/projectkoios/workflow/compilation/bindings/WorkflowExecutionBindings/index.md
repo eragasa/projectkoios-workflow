@@ -10,7 +10,7 @@ environments, or child Workflow deployments.
 For a pure atomic Task it retains the exact SDK descriptor, manifest, and
 plan-selected result mapping. For an effectful atomic Task it retains the exact
 accepted lifecycle descriptor. For a workflow-backed Task it retains the exact
-child-plan deployment and child-run route contract. It contains no live
+child-plan deployment and workflow-backed Task route contract. It contains no live
 implementation object.
 
 Changing a provider, environment, or child deployment creates another binding

@@ -4,11 +4,11 @@
 
 Use a content-bound identity derived from exact plan, net instance, transition,
 binding digest, predecessor revision, selection evidence, and Task-instance
-mapping. Store Task invocation, attempts, effect observations, and child-run
+mapping. Store Task invocation, attempts, effect observations, and child Workflow run
 correlations as separate records with exact identities.
 
 Ambiguous effects retain the reservation and start key until reconciliation.
-Workflow-backed Tasks retain child-creation intent and never infer terminal
+Workflow-backed Tasks retain child Workflow run intent and never infer terminal
 success from child disappearance. Failed, cancelled, stale, or unadmitted child
 outcomes do not create fabricated firing records.
 

@@ -30,11 +30,35 @@ Route 2 remains behind the effectful-integration gate. Retry creates a new
 attempt; ambiguity prevents automatic redispatch; cancellation is nonterminal
 until observed and reconciled.
 
-For route 3, the parent durably retains child-creation intent before creation,
-uses an idempotency identity, correlates one distinct child run, and accepts only
-an explicitly supported terminal delivery. Child ambiguity, cancellation, or
-nonquiescence cannot be relabeled as success. Parent and child commits are
-separate and replayable.
+For route 3, the implemented bounded foundation durably retains exact
+child Workflow run intent before creation and returns an orchestration permit only
+for committed or exact-idempotent retention. The idempotency identity binds one
+Task occurrence and intentionally excludes retry attempt; changed intent under
+the same occurrence conflicts, while recurrence requires a new occurrence. The
+intent closes a separately compiled child definition and plan plus explicit
+owner-value and evidence export declarations without retaining owner payloads.
+
+The follow-on creation/reconciliation foundation revalidates the permit,
+preallocates one exact child Workflow run identity, relates distinct Task attempts, makes
+changed initial creation records conflict, and retains one immutable closed
+observation per attempt. Reconciliation reuses the original target and does not
+authorize automatic duplicate creation.
+
+The bounded creation-coordination foundation adds immutable dispatch and
+source-correlated evidence contracts plus nominal creator and registry-observer
+ports. Its execution coordinator retains the exact dispatch before invoking the
+creator. A retained dispatch with missing evidence requires reconciliation and
+never causes creator reinvocation. Reconciliation invokes only the read-only
+registry observer against the original target. Successful evidence explicitly
+relates dedicated child-role identities to actual core runtime identities.
+Workflow supplies no production owner creator or registry adapter in this slice.
+
+Later slices must supply an owner-authorized production adapter, reconstruct
+child lifecycle, and accept only an explicitly supported terminal delivery. Child
+ambiguity, cancellation, containment uncertainty, or operational nonquiescence
+cannot be relabeled as runtime success or owner scientific acceptance. Parent
+and child commits remain separate and replayable; no cross-run transaction is
+inferred.
 
 Simulations' QE/VASP Task split is owner evidence for route-compatible provider
 specialization, not authorization to move backend resources into runtime.

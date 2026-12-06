@@ -91,7 +91,7 @@ satisfy correlation.
 content-derived identity MUST bind at least:
 
 - the child export and execution-plan identities;
-- child run and net-instance identities;
+- child Workflow run and net-instance identities;
 - terminal classification, primary terminal port, terminal outcome, and exact
   terminal history head;
 - the exact primary payload-reference identity;

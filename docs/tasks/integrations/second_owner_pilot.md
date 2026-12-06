@@ -1,110 +1,112 @@
-# Second owner SDK pilot
+# Second owner common-contract review
 
 ## Objective
 
-Use one retained `ksdft2effmass` numerical experiment to test whether Workflow's
-pure execution boundary and the proposed Task/Workflow composition model are
-genuinely generic rather than shaped around Simulations artifacts.
+Use clean-pinned Ingestion evidence to test whether Workflow's pure execution
+boundary and proposed Task/Workflow composition model are genuinely generic
+rather than shaped around Simulations artifacts and lifecycle. This is a
+common-contract review, not an implementation pilot or owner-adoption task.
 
-The pilot must contribute to the ongoing experiment-monolith decomposition
-without forcing Workflow transport, persistence, or CPN types into numerical
-source code. It follows the
+It follows the
 [Task and Workflow composition model](task_workflow_composition_model.md) and
-precedes additional speculative runtime infrastructure.
+constrains future public contracts before additional runtime infrastructure.
 
-## Selected owner direction
+## Selected owner evidence
 
-The preferred initial fixture is:
+The structurally independent second owner is Ingestion at clean immutable
+revision:
 
-`ksdft2effmass/experiments/periodic-reduction/single-band-fourier-reduction/periodic1d`
+`df29924c72722fbd2eaef524ba8415cdb31c894f`
 
-It is preferred over the earlier Ingestion or References candidates because it
-is structurally independent of the QE artifact-set projector, has an immutable
-retained experiment version and evidence, exposes a typed
-Definition-to-Result operation, and composes reusable scientific Actions. The
-actively changing model-adequacy experiments may later supply refinement,
-fan-out, and fan-in evidence, but they are not the initial compatibility
-baseline. The provisional Task boundaries and evidence-authority limits are
-recorded in the [two-owner inventory](task_workflow_owner_inventory.md).
+The owner confirmed zero tracked or untracked changes before and after its
+read-only inspection. No runtime state, publication-store state, asset bytes,
+private source bytes, or effect was accessed or exercised. The exact two-owner synthesis is recorded in the
+[owner inventory](task_workflow_owner_inventory.md).
 
-## Coordination status
+KSD retained-run observations remain optional provisional evidence only. KSD is
+not the iteration-2 second-owner gate and must not implement Workflow's generic
+identity, child-input, authority/provenance, DTO, orchestration, persistence, or
+plan/profile guarantees.
 
-The owner reports that its active experiment refactor is heavily dirty and has
-not authorized a clean immutable repository revision. No live source revision
-may therefore be used as pilot evidence yet.
+## Ingestion boundary classification
 
-Read-only inspection is limited to retained run
-`ksdft2effmass.campaign.periodic-reduction.periodic1d.single-band-fourier-reduction.v1.run-20261014T184707Z`
-at the current dimension-last experiment path. Its evidence-package identity is
-`sha256:6e8d5db988df97d4b8cf7843b3baceb16e2eb70d2b03c729497a82251fca6377`.
-The package was produced from a dirty worktree, so its recorded Git head is not
-a clean source pin. A possible family-first layout remains a pending owner
-direction and must not be described as present authority.
+The bounded owner surface establishes:
 
-The content-addressed package supports provisional boundary inventory only. It
-does not open the implementation, parity, or adoption gates below. Any future
-fixture exercise must occur outside the immutable retained-run directory.
+- pure Page Projection A and pure evidence enrichment B as natural atomic
+  candidates with distinct typed request, result, ordering, and provenance;
+- one recommended future atomic A-to-B adapter shape using bounded opaque owner
+  references while retaining every distinct A and B identity;
+- no existing standalone combined A-to-B request/actionizer/result and no strict
+  public A/B transport decoders;
+- durable one-document publication as the primary effectful candidate, retaining
+  owner journal replay, compare-and-swap, idempotency, receipt, and closed
+  failures as one synchronous lifecycle;
+- current-publication read as a query rather than a Task; and
+- no natural workflow-backed Task or child Workflow route.
 
-## Entry gates
+The absence of an Ingestion child route is positive generality evidence. The
+common model must permit an owner to use only the routes it naturally supports
+and must not invent orchestration inside an atomic owner lifecycle.
 
-- [x] Confirm the standalone Workflow SDK alpha is installable and consumed by
-  Workflow and Simulations.
-- [x] Confirm the bounded Simulations durable pure-action slice passes.
-- [x] Make durable CPN commit the canonical experimental write direction.
-- [ ] Coordinate with the active `ksdft2effmass` experiment refactor and pin a
-  clean immutable source revision.
-- [ ] Confirm the retained experiment version and fixtures can be exercised
-  without external calculator execution or a scientific-validation claim.
-- [x] Identify provisional Task boundaries using reuse, replay, evidence,
-  authority, failure-isolation, or fan-out/fan-in needs; revalidate them against
-  the future owner-authorized source revision before implementation.
-- [ ] Confirm no proposed mapping requires reusable experiment code to import
-  Workflow service, compiler, persistence, or CPN runtime implementations.
+## Common-contract gate
 
-## Required evidence
+- [x] Confirm the standalone Workflow SDK alpha and Simulations durable pure
+  slice remain accepted evidence.
+- [x] Pin the clean immutable Ingestion owner revision.
+- [x] Inventory exact Ingestion pure, effectful, query, helper, and no-child
+  boundaries without changing the owner.
+- [x] Confirm Workflow need not import Ingestion or parse, mint, substitute, or
+  collapse owner identity domains.
+- [x] Confirm one Task instance has exactly one execution route: pure atomic,
+  effectful, or workflow-backed.
+- [x] Obtain exact Ingestion acceptance of the drafted owner sections and common
+  invariants.
+- [x] Freeze the future nominal Task source and `Workflow(Task)` common contract
+  after Simulations and Ingestion review.
 
-- [ ] Preserve the owner experiment's typed Definition-to-Result API.
-- [ ] Implement an owner-owned nominal integration ABC encapsulating the SDK
-  `Firer` boundary.
-- [ ] Implement pure owner codecs for exact canonical request, result, and
-  evidence bytes.
-- [ ] Keep arrays, matrices, spectra, owner payload bodies, and private locators
-  outside compact Workflow state.
-- [ ] First demonstrate isolated owner-side request/result invocation.
-- [ ] Demonstrate one cohesive atomic pure Task without treating every numerical
-  helper as a Task.
-- [ ] Demonstrate one workflow-backed Task or multi-Task composition with
-  distinct parent Task invocation and child Workflow-run identities.
-- [ ] Compare direct owner execution with Workflow-backed execution and retain
-  owner-declared numerical parity evidence within the declared tolerances.
-  Demonstrate exact payload-digest equality separately; do not infer it from
-  tolerance-bounded numerical parity.
-- [ ] Retain negative correlation, bound, malformed-payload, stale-source, and
-  replay tests.
-- [ ] Record every SDK, plan, binding, runtime, and persistence change required
-  by the owner.
+Completion of this gate does not add types to SDK `0.1.0a1`.
 
-## Generality questions
+## Later implementation and adoption gates
 
-The pilot must answer:
+A future Ingestion pure pilot requires all of the following owner-owned inputs:
 
-- Can an owner keep typed numerical definitions and results internally while
-  using canonical bytes only at the SDK boundary?
-- Can durable Task boundaries reduce a monolithic experiment without exporting
-  private implementation helpers?
-- Can a Workflow be invoked as a Task while the parent and child retain separate
-  runs and replay evidence?
-- Can the same generic model preserve Simulations' provider-specialized QE/VASP
-  Tasks without adding scientific or backend fields to the SDK?
+- a narrow standalone A-to-B adapter or another accepted exact Task boundary;
+- strict bounded request, result, and evidence codecs;
+- role, owner, type, schema, codec, representation, media-type, and byte-bound
+  declarations;
+- canonical decode/re-encode equality where byte parity is claimed;
+- immutable source authority and retained-evidence replay; and
+- negative malformed, stale-source, wrong-correlation, bound, duplicate, and
+  owner-non-reinvocation evidence.
+
+Exact field/variant mapping, semantic behavior, ordering, multiplicity, and
+provenance parity are distinct from canonical-byte or digest parity. The latter
+may be claimed only where an accepted owner codec guarantees it.
+
+Managed verification and durable publication remain behind the separate
+[effectful integration gate](effectful_integration_gate.md). The common-contract
+review does not authorize either effect.
+
+## Generality questions answered
+
+- Owners may keep rich typed records internally while Workflow retains only
+  bounded opaque identities, descriptors, references, and correlations.
+- A cohesive pure route need not expose every internal deterministic stage as a
+  Task.
+- An atomic synchronous owner lifecycle must not be wrapped in a child Workflow
+  merely to exercise generic composition.
+- Simulations provider specialization and Ingestion provenance-rich projection
+  can share a generic Task model without adding either owner's fields to the
+  SDK.
+- Direct owner APIs remain authoritative; Workflow success does not imply owner
+  or scientific acceptance.
 
 A required owner-specific field in the generic SDK triggers architecture review
-rather than automatic expansion. Failure to find natural Task boundaries is
-evidence against decomposition through Workflow, not a reason to manufacture
-fine-grained Tasks.
+rather than automatic expansion.
 
 ## Exclusions
 
-This pilot authorizes no external scientific calculation, dependency change,
-scientific claim, publication action, mutation of active uncommitted experiment
-work, effect lifecycle, direct runtime import into reusable owner libraries, or
-broader SDK adoption.
+This review authorizes no SDK `0.1.0a1` expansion, Ingestion adapter or
+dependency, publication or managed-verification effect, child lifecycle,
+owner-data access, migration, owner mutation, commit, push, release, deployment,
+or compatibility claim beyond the clean-pinned inventory.

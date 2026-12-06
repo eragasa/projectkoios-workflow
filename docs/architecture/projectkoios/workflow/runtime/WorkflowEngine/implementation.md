@@ -14,7 +14,7 @@ lifecycle; a workflow-backed Task creates and correlates a distinct child
 Workflow run. The engine never treats an action, event, CPN transition, handler,
 or provider as a substitute for Task identity.
 
-For a workflow-backed Task, the engine must retain child-creation intent before
+For a workflow-backed Task, the engine must retain child Workflow run intent before
 creation, use an exact idempotency identity, bind a separately compiled child
 plan and run, and admit only an explicit correlated terminal delivery. The child
 has its own marking, occurrences, attempts, history, replay, cancellation, and

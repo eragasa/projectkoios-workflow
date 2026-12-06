@@ -19,7 +19,7 @@ provider-specialized Task role:
 - `LocalPwDftScfWorkflow` retains the backend-neutral SNAKES lifecycle.
 
 Workflow integration must preserve that split. A parent may later see the SCF
-Workflow as one Task and create a distinct SCF child run, but the child must
+Workflow as one Task and create a distinct SCF child Workflow run, but the child must
 retain its internal calculator Task and must not flatten QE and VASP into a
 generic provider record.
 

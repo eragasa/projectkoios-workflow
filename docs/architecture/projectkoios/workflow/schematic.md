@@ -21,7 +21,7 @@ flowchart TD
     RT[Workflow runtime]
     PA[Pure atomic Task<br/>SDK Firer]
     EF[Effectful atomic Task<br/>lifecycle handler]
-    CW[Workflow-backed Task<br/>child-run service]
+    CW[Workflow-backed Task<br/>child Workflow run service]
     CR[Distinct child Workflow run]
     CC[Separately compiled child plan<br/>flat canonical CPN]
     CM[Atomic parent firing after<br/>admitted terminal delivery]

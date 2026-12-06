@@ -18,7 +18,7 @@ execution:
 - a Task instance is one run-scoped member of a Workflow composition;
 - a pure atomic Task is executed through an SDK `Firer`;
 - an effectful atomic Task is executed through an accepted lifecycle handler;
-- a Workflow is a composite Task whose invocation creates a distinct child run;
+- a Workflow is a composite Task whose invocation creates a distinct child Workflow run;
   and
 - actions, events, lifecycle commands, CPN transitions, handlers, and providers
   remain separate types.
@@ -50,7 +50,7 @@ or scheduling. Private numerical helpers remain ordinary owner implementation.
 
 Each Workflow compiles to one flat canonical CPN plan. A workflow-backed Task
 retains an exact child definition/plan reference and route contract; it does not
-inline the child graph. Runtime creates the child run, correlates it with the
+inline the child graph. Runtime creates the child Workflow run, correlates it with the
 parent Task invocation, and delivers only an admitted terminal export to the
 parent transition. Parent and child commits remain separate.
 

@@ -22,5 +22,5 @@ flowchart TD
 ```
 
 A later cyclic re-enablement is a distinct occurrence even for the same Task and
-transition. Task, occurrence, attempt, child run, and firing identities remain
+transition. Task, occurrence, attempt, child Workflow run, and firing identities remain
 separate.

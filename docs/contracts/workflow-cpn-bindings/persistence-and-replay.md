@@ -8,8 +8,9 @@ Canonical history MUST retain compact identities and payload references, not
 payload bodies, native files, credentials, or machine paths.
 
 Parent and child histories MUST be independently verifiable and connected by
-retained child-creation, child-instance, terminal-delivery, and parent-firing
-evidence. A mutable projection MUST NOT manufacture or repair those links.
+retained child Workflow run intent, runtime-relation, terminal-delivery, and
+parent-firing evidence. A mutable projection MUST NOT manufacture or repair
+those links.
 
 `WorkflowCpnBindingsCompleteReplayVerifier` is a future outer verifier. It is
 not the bounded Slice A replay subject defined by
@@ -35,7 +36,7 @@ After successful Slice A verification, complete CPN-bindings replay MUST:
 5. reconstruct and verify the runtime safety state machine, including:
    - request retention and active-occurrence reservation ownership;
    - deterministic occurrence order and exact selected CPN binding;
-   - child-create intent retention before child creation;
+   - child Workflow run intent retention before creation;
    - plan retention before any dispatch authorization;
    - bounded attempt and claim/lease identity where applicable;
    - exact attempt-bound authority before every worker call;

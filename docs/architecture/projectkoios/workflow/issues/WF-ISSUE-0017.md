@@ -23,7 +23,7 @@ Use layered candidate identities: an occurrence/action request identity binds de
 
 ## Resolution gate
 
-Accepted derivations and conflict rules cover pure duplicate invocation, pre-effect retry, effectful terminal retry, ambiguous reconciliation, changed digest, changed grant, changed provider/environment, stage replay, cancel replay, child creation, and same-store owner idempotency. Tests prove exact replay returns retained evidence while collisions fail closed.
+Accepted derivations and conflict rules cover pure duplicate invocation, pre-effect retry, effectful terminal retry, ambiguous reconciliation, changed digest, changed grant, changed provider/environment, stage replay, cancel replay, child Workflow run creation, and same-store owner idempotency. Tests prove exact replay returns retained evidence while collisions fail closed.
 
 ## Affected architecture
 

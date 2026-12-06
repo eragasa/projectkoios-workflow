@@ -11,6 +11,11 @@ SDK through the local uv workspace: use
 `uv sync --locked --all-packages --all-extras` to synchronize both projects and
 `uv build --all-packages` to build both distributions.
 
+Architecture, SDK, runtime, and owner-integration discussions use the canonical
+[Workflow nomenclature](docs/contracts/workflow-nomenclature.md). A
+workflow-backed Task creates a child Workflow run; it does not create a “child
+Task.”
+
 The repository currently contains a non-authoritative colored-Petri-net shadow-conformance pilot under `projectkoios.workflow.petrinet.colored`. Its production source is byte-identical to the generic kernel in `ksdft2effmass` at revision `be70e856911456402ea2b2562cd2508d0963e4d9`; source and transformation evidence is recorded in [`provenance/colored-petri-net-shadow.json`](provenance/colored-petri-net-shadow.json).
 
 The pilot provides pure definitions, markings, validation, enablement,

@@ -10,7 +10,7 @@
 compilation, immutable definition and deployment artifacts, validation,
 markings, enablement, deterministic selection, reservation, Task execution
 coordination, pure firing, durable occurrences and attempts, provider
-coordination, parent/child run correlation, replay, provenance, control-plane
+coordination, parent/child Workflow run correlation, replay, provenance, control-plane
 services, and read-only visualization.
 
 A Task is the parent-visible unit of work. A Workflow is a composite Task. A
@@ -22,7 +22,7 @@ is separately compiled rather than embedded in the parent CPN.
 Task definition and Task execution are separate. Immutable definitions retain
 identities, contracts, routes, and composition only. Pure atomic Tasks execute
 through the SDK `Firer` boundary. Effectful Tasks require a separately accepted
-lifecycle handler. Workflow-backed Tasks create and reconcile child runs.
+lifecycle handler. Workflow-backed Tasks create and reconcile child Workflow runs.
 Actions, events, lifecycle commands, providers, handlers, and CPN transitions
 are not themselves Tasks merely by association.
 

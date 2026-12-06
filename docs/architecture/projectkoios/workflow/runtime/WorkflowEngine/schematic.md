@@ -21,8 +21,8 @@ flowchart TD
     EL[Durable effect lifecycle<br/>future gated]
 
     WT[Workflow-backed Task]
-    CI[Durable child-creation intent<br/>future]
-    CR[Distinct child Workflow run<br/>future]
+    CI[Durable child Workflow run intent<br/>experimental]
+    CR[Creation coordinator and runtime relation<br/>experimental]
     CD[Admitted terminal delivery<br/>future]
 
     F[ColoredPetriNetTransitionFirer]
@@ -63,9 +63,12 @@ experimental chain. It repeatedly validates source and predecessor authority,
 admits only a correlated SDK success, invokes the pure CPN firer, and commits
 compact state plus canonical CPN replay evidence atomically.
 
-Effect lifecycle and child-run orchestration remain future gated routes. Neither
-may be hidden behind `Firer`. A child Workflow remains separately compiled and
-persisted; only its admitted terminal delivery reaches the parent firing.
+Effect lifecycle remains a future gated route. Child Workflow run intent,
+creation preparation, and generic coordination are bounded experimental
+foundations; a production runtime/registry adapter and lifecycle remain gated.
+Neither route may be hidden behind `Firer`. A child Workflow remains separately
+compiled and persisted; only its admitted terminal delivery reaches the parent
+firing.
 
 Owner payload bodies, native files, numerical arrays, private locators, and
 provider resources do not enter the compact commit or CPN transcript.

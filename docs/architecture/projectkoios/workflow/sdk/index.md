@@ -21,7 +21,7 @@ specializations. `Firer` remains distinct from
 
 Architecture iteration 2 proposes a later nominal source-language `Task` and
 `Workflow(Task)` relationship. A parent contains Task instances; a
-workflow-backed Task creates a distinct child run. Exact class names and fields
+workflow-backed Task creates a distinct child Workflow run. Exact class names and fields
 remain gated on Simulations QE/VASP evidence and one independent
 `ksdft2effmass/experiments/` pilot. Nothing in that proposal changes the
 `0.1.0a1` public inventory.

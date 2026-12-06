@@ -14,5 +14,5 @@ history, replay, and terminal delivery. The parent never embeds or directly
 advances the child's CPN.
 
 The source class performs no discovery, persistence, scheduling, enablement,
-firing, provider execution, or child-run creation. Its final definition property
+firing, provider execution, or child Workflow run creation. Its final definition property
 constructs one generic immutable `WorkflowDefinition`.

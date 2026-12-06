@@ -49,5 +49,5 @@ reservation consumption, and marking advancement in one SQLite transaction.
 Compact replay, exact CPN refiring, lifecycle replay, and bounded safety-state
 reconstruction invoke no owner. The compact-only writer remains compatibility
 behavior. These components do not implement the complete Task/Workflow model,
-effect lifecycle, child-run orchestration, global scheduler, or full
+effect lifecycle, child Workflow run orchestration, global scheduler, or full
 CPN-bindings conformance.

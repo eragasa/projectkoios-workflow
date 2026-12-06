@@ -17,7 +17,7 @@ Architecture iteration 2 may add nominal source ABCs only after two owner shapes
 converge. The expected semantic relation is `Workflow(Task)`, with final
 immutable-definition construction and no runtime behavior in the source owner.
 Task execution remains separate through `Firer`, effect lifecycle handlers, or a
-child-run service. Exact API names, fields, generics, serialization, and version
+child Workflow run service. Exact API names, fields, generics, serialization, and version
 remain undecided.
 
 Public records are frozen and slotted, reject unbounded or noncanonical data,
@@ -34,4 +34,4 @@ only after adapter parity and dependency tests pass.
 Reusable bases may calculate content identities, validate inheritance, enforce
 request/result types, and construct closed outcomes. They must not implement
 scientific policy, mint authority, launch executables, retry effects, create
-child runs, or mutate CPN state.
+child Workflow runs, or mutate CPN state.

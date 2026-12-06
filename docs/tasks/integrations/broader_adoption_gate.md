@@ -13,7 +13,7 @@ Workflow, or pure execution contracts to additional owner repositories.
   occurrence, attempt, result, handler/firer, Workflow definition, and Workflow
   run.
 - [ ] Require parent compositions to contain Tasks and Workflow-backed Tasks to
-  create distinct child runs.
+  create distinct child Workflow runs.
 - [ ] Prove parent and child plans, markings, histories, and identities remain
   separate.
 - [ ] Reject direct and indirect Workflow-definition cycles.

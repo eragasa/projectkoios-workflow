@@ -14,7 +14,7 @@ An effectful operation is an atomic Task route, not a special kind of Workflow
 or a call hidden behind the pure SDK `Firer`. Before this gate can activate, the
 common Task model must distinguish immutable Task definition, provider-specific
 owner configuration, handler, invocation, occurrence, attempt, and outcome.
-A workflow-backed Task uses the separate child-run route rather than this effect
+A workflow-backed Task uses the separate workflow-backed Task route rather than this effect
 route.
 
 ## Gate

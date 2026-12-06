@@ -244,7 +244,7 @@ evidence only.
    substitution.
 7. Legacy `TaskActivation`, operation, attempt, run, claim, dispatch, and nested
    identities must not be relabeled as Workflow occurrence, attempt, reservation,
-   effect, or child-run identities. A future adapter records an explicit relation.
+   effect, or child Workflow run identities. A future adapter records an explicit relation.
 8. The selected-binding digest and transition-to-firer binding identity remain
    distinct. CPN enablement grants no owner invocation or calculator authority.
 
@@ -298,7 +298,7 @@ Stop before choosing a convention when work would require:
 - inferring missing authority, codec, profile, or terminal evidence;
 - moving calculator paths, executables, credentials, native payloads, arrays, or
   owner provider objects into Workflow state;
-- defining public effect, cancellation, reconciliation, child-run, or global
+- defining public effect, cancellation, reconciliation, child Workflow run, or global
   replay contracts from the KSD legacy implementation alone; or
 - deleting a reader before the external retained-data inventory is complete.
 

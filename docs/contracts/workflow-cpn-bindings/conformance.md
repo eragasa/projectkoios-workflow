@@ -123,9 +123,9 @@ fixtures for at least:
     child ordinal other than signed integer `0`;
 14. fresh child instance for a later loop occurrence and no fresh child instance
     for an ambiguous retry of the same occurrence;
-15. atomic retention of child-creation intent before child creation;
-16. lost child-creation acknowledgement routing to reconciliation without a
-    duplicate child instance;
+15. atomic retention of child Workflow run intent before creation;
+16. lost child Workflow run creation acknowledgement routing to reconciliation
+    without a duplicate child Workflow run;
 17. wrong parent, child, definition, port, occurrence, attempt, history-head,
     mapper, or terminal-classification delivery failing closed;
 18. child terminal success, known failure, and confirmed cancellation mapping
@@ -308,8 +308,10 @@ Stop before implementation or execution if:
   several topology-visible tokens, adding places/transitions, or moving the
   source guard into outer admission policy rather than using the closed
   projection/construction grammar;
-- child creation could occur before durable unique-instance retention;
-- ambiguous child creation or effect execution could trigger automatic
+- child Workflow run creation could occur before durable exact-target
+  retention;
+- ambiguous child Workflow run creation or effect execution could trigger
+  automatic
   recreation or redispatch;
 - a parent transition could fire before exact child terminal correlation or
   before every classification-required companion is retained, admitted, ordered,

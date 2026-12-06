@@ -15,6 +15,6 @@ Task records from one common owner Task role without adding backend fields to
 this generic source contract.
 
 Workflow specialization is defined by `AbstractWorkflow`; nesting creates a
-separate child run at runtime. Tests must cover nominal membership, final-method
+separate child Workflow run at runtime. Tests must cover nominal membership, final-method
 enforcement, immutable-definition stability, ambiguous route rejection, live
 object exclusion, and owner mutation after definition construction.

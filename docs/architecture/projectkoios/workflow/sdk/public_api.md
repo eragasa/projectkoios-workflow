@@ -290,7 +290,7 @@ The public inventory contains no types for:
 - schedulers, worker daemons, registry databases, or service clients;
 - mutable markings;
 - `Task`, `Workflow`, `AbstractTask`, or `AbstractWorkflow` source contracts;
-- workflow-backed Task or child-run contracts;
+- workflow-backed Task or child Workflow run contracts;
 - generic class registries;
 - class-object dispatch; or
 - consumer-domain identities and scientific policy.

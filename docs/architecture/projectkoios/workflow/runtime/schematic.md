@@ -8,25 +8,43 @@
 flowchart TD
     R[Parent Workflow run]
     S[Selected Task instance and CPN binding]
-    O[Occurrence and attempt]
+    Oc[Occurrence and attempt]
     K{Task execution kind}
     P[Pure Firer route]
     E[Effect lifecycle route]
     W[Workflow-backed route]
-    C[Distinct child Workflow run]
+    I[Durably retained child intent]
+    Pm[Orchestration-only permit]
+    Cr[Prepared creation or reconciliation record]
+    Ds[Durably retained exact dispatch]
+    Cp[Configured nominal child creator]
+    C[Distinct actual child Workflow run]
+    Ro[Configured authoritative registry observer]
+    Ob[Immutable creator or registry evidence]
+    Rel[Explicit child-role to runtime relation]
     D[Admitted child terminal delivery]
     A[Admitted Task result]
     F[Pure parent CPN firing]
     M[Atomic successor marking and history]
 
     R --> S
-    S --> O
-    O --> K
+    S --> Oc
+    Oc --> K
     K --> P
     K --> E
     K --> W
-    W --> C
-    C --> D
+    W --> I
+    I --> Pm
+    Pm --> Cr
+    Cr --> Ds
+    Ds --> Cp
+    Cp -. external creation outcome .-> C
+    Ds --> Ro
+    C -. exact registry observation .-> Ro
+    Cp --> Ob
+    Ro --> Ob
+    Ob --> Rel
+    Rel -. later lifecycle reconstruction .-> D
     P --> A
     E --> A
     D --> A
@@ -36,6 +54,15 @@ flowchart TD
 ```
 
 Long-running effects and child execution never hold a database transaction.
-Exact reservations and compare-and-swap protect parent firing. Rejected,
-failed, ambiguous, cancelled, or unadmitted child outcomes cannot fabricate a
-successful Task result or domain transition.
+The implemented workflow-backed Task route retains an exact dispatch before invoking a
+configured creator port. Once that dispatch exists, missing or ambiguous
+evidence cannot trigger another creator call; reconciliation uses only the
+configured read-only registry observer against the original target. Successful
+structural evidence explicitly maps dedicated child-role identities to actual
+runtime identities.
+
+Workflow does not yet supply a production owner creator or registry adapter.
+Child lifecycle and terminal delivery remain later work. Exact reservations and
+compare-and-swap protect parent firing. Parent and child commits remain
+separate. Rejected, failed, ambiguous, cancelled, uncontained, or unadmitted
+child outcomes cannot fabricate a successful Task result or domain transition.
