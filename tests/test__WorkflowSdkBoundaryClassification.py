@@ -5,6 +5,8 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+import projectkoios.workflow_sdk as sdk_root
+import projectkoios.workflow_sdk.child_run as sdk_child_run_root
 from projectkoios.workflow import execution, persistence
 from projectkoios.workflow.runtime import (
     child_workflow_run_coordination,
@@ -205,14 +207,26 @@ def test__persistence_adapters_do_not_import_execution_or_owner_packages() -> (
     assert not _matching_imports(modules, forbidden)
 
 
-def test__standalone_sdk_remains_free_of_child_workflow_run_surface() -> None:
+def test__candidate_sdk_preserves_frozen_root_and_separates_child_run() -> None:
     source = "\n".join(
         path.read_text(encoding="utf-8")
         for path in sorted(_SDK_ROOT.rglob("*.py"))
     )
+    root_names = {name for name in vars(sdk_root) if not name.startswith("_")}
+    child_run_root_names = {
+        name for name in vars(sdk_child_run_root) if not name.startswith("_")
+    }
 
-    assert "ChildRun" not in source
-    assert "WorkflowBackedTask" not in source
+    assert sdk_root.__all__ == [
+        "WORKFLOW_SDK_CONTRACT_ID",
+        "WORKFLOW_SDK_VERSION",
+    ]
+    assert not {name for name in root_names if "ChildRun" in name}
+    assert sdk_child_run_root.__all__ == ()
+    assert not {name for name in child_run_root_names if "ChildRun" in name}
+    assert "ChildRun" in source
+    assert "ExperimentalWorkflowChildRun" not in source
+    assert "ExperimentalWorkflowBackedTask" not in source
     assert "child_workflow_run" not in source
 
 

@@ -3,19 +3,24 @@
 ## Objective
 
 Classify the complete experimental child Workflow run surface before adding
-lifecycle behavior or expanding the standalone SDK distribution. The
-classification follows the canonical
+lifecycle behavior and distinguish that full-runtime surface from the separately
+gated standalone SDK candidate. The classification follows the canonical
 [Workflow nomenclature](../../contracts/workflow-nomenclature.md) and separates
 owner-facing integration contracts from Workflow orchestration, persistence,
 and private implementation.
 
-Classification as an SDK **candidate** does not add a type to
+This classification originally established that naming a full-runtime type as
+an SDK **candidate** did not add that type to the frozen
 `projectkoios-workflow-sdk==0.1.0a1`, establish compatibility, or authorize
-owner migration. The owner-facing category identifies records and ports on the
-current adapter boundary. It is not yet a closed, minimal, or promotable
+owner migration. The later unreleased `0.2.0a1` distribution carries the exact
+frozen `0.1.0a1` root while adding a distinct SDK-owned Task/Workflow and
+child-run candidate under explicit leaf modules. Those later candidate types
+are not root-exported, promoted, released, or adopted by an owner. The
+owner-facing category below classifies the earlier full-runtime experimental
+records and ports; those exact types are not a closed, minimal, or promotable
 standalone SDK surface. Simulations owner review found unresolved transitive
-identity, child-input, authority/provenance, and adapter-DTO boundaries; those
-are explicit promotion blockers below.
+identity, child-input, authority/provenance, and adapter-DTO boundaries in that
+earlier surface; those findings are recorded below.
 
 ## Owner-facing SDK contract candidates — promotion blocked
 
@@ -70,10 +75,13 @@ suitable for SDK promotion.
 - `ExperimentalWorkflowChildRunRuntimeRelation`
 - `ExperimentalWorkflowChildRunRuntimeRelationIdentity`
 
-These are candidates for a future SDK alpha, not accepted additions to the
-current SDK distribution. The creator and observer ports grant only exact child
-Workflow run orchestration and observation authority. They grant no provider,
-calculator, publication, export-admission, or scientific authority.
+These exact `ExperimentalWorkflow*` types remain full-runtime candidates rather
+than additions to the standalone SDK. Their deficiencies motivated the later
+SDK-owned Slice 1–4 candidate; this historical classification does not itself
+review, promote, or authorize adoption of that replacement. The creator and
+observer ports grant only exact child Workflow run orchestration and observation
+authority. They grant no provider, calculator, publication, export-admission,
+or scientific authority.
 
 ### Unresolved transitive identity closure
 
@@ -125,12 +133,16 @@ identities. The complete dependency closure must then be classified again.
    That closure remains a separately verified Workflow compiler/linking
    property and must be complete before this child boundary is promotable.
 
-Together with the unresolved transitive identity closure above, these are the
-five current promotion blockers.
+Together with the unresolved transitive identity closure above, these were the
+five blockers on promoting the listed full-runtime experimental surface.
 
-These blockers prevent SDK promotion and owner adoption; they do not invalidate
-the retained experimental orchestration evidence. Lifecycle work must not widen
-this adapter boundary before the blockers are resolved and reviewed.
+The later SDK-owned candidate addresses those structural categories through
+SDK-owned identities, admitted inputs, nominal authority/provenance, narrow
+command/query/result DTOs, and explicit plan/profile closure. That implementation
+remains unreleased and unadopted, and owner reassessment remains a separate gate.
+The historical blockers do not invalidate retained experimental orchestration
+evidence, but lifecycle work must not treat either surface as promoted owner
+authority.
 
 ## Workflow orchestration implementation
 
@@ -231,8 +243,10 @@ Architecture verification now requires:
 4. the execution coordinator imports neither persistence adapters nor owner
    packages;
 5. persistence adapters import neither execution nor owner packages;
-6. standalone SDK `0.1.0a1` contains no child Workflow run or workflow-backed
-   Task surface; and
+6. the frozen SDK root remains exactly `0.1.0a1`; the unreleased `0.2.0a1`
+   distribution keeps candidate child-run names out of both the SDK root and
+   `child_run` package root, exposes them only through explicit leaf modules,
+   and does not import the full-runtime `ExperimentalWorkflow*` surface; and
 7. no legacy `child_task_*` module or `ExperimentalWorkflowChildTask*` API name
    exists.
 
@@ -285,14 +299,13 @@ child lifecycle, migration, release, or deployment.
 
 ## Promotion gate
 
-A future SDK alpha may promote a revised owner-facing candidate category only
-after the transitive dependency closure, exact child-input binding, nominal
-authority/provenance, narrow adapter DTOs, and plan/profile closure are
-implemented and both Simulations and Ingestion reassess the result. KSD may
-supply optional provisional compatibility evidence but is not the second-owner
-gate. Promotion must not move Workflow services, codecs, repositories, SQLite
-adapters, or lifecycle policy into owner
-domain packages.
+A future public SDK promotion may accept the separate SDK-owned candidate only
+after Simulations and Ingestion reassess its implemented transitive dependency
+closure, exact child-input binding, nominal authority/provenance, narrow adapter
+DTOs, and plan/profile closure. KSD may supply optional provisional
+compatibility evidence but is not the second-owner gate. Promotion must not move
+Workflow services, codecs, repositories, SQLite adapters, or lifecycle policy
+into owner domain packages.
 
 Lifecycle reconstruction is blocked until those corrections and the required
 Simulations and Ingestion reviews complete. Terminal export admission, cancellation, containment, and
