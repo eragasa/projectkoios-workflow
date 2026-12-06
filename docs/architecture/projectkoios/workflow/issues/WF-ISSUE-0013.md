@@ -11,7 +11,7 @@ What evidence is sufficient to accept, revise, or reject the current package/cla
 
 ## Current evidence
 
-The repository test verifies that every architecture directory has substantive `index.md`, `schematic.md`, and `implementation.md` documents. It does not verify semantic correctness. The current draft synthesizes Workflow, Frankenstein, `ksdft2effmass`, Applications, Ingestion, References, Simulations, and Laptop evidence but has not received an accepted architecture decision.
+The repository test verifies that every architecture directory has substantive `index.md`, `schematics.md`, and `implementation.md` documents. It does not verify semantic correctness. The current draft synthesizes Workflow, Frankenstein, `ksdft2effmass`, Applications, Ingestion, References, Simulations, and Laptop evidence but has not received an accepted architecture decision.
 
 All interactive Project Koios Pi sessions represent the same human operator. Cross-session reviews may supply independently reasoned technical evidence, but they are not independent-human approval and cannot authorize acceptance, implementation, migration, or another protected operation. The eventual operator decision must remain a separate explicit record.
 

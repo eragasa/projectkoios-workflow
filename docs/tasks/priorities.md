@@ -30,7 +30,20 @@ Existing `pure-action` names remain compatibility and evidence names. A future
 accepted surface may use `pure Task execution`; no rename occurs without an
 explicit compatibility migration.
 
-## Now — review the integrated candidate before promotion
+## Now — define cross-repository task routing
+
+- [ ] Keep the
+  [Project Koios SNAKES fork hardening task](tech_debt/snakes/20261206b-projectkoios-fork-hardening.md)
+  deferred in Workflow until cross-repository task routing can transfer it to
+  one tracked `projectkoios-snakes` owner task.
+- [ ] Make no fork-hardening changes in Workflow and do not pin the dependency
+  until the owner task supplies an exact reviewed revision, regression evidence,
+  maintained branch and release policy, repository registration, and LGPL
+  packaging review.
+- [ ] Create the first Workflow implementation task only after those dependency
+  inputs and the restricted-profile architecture are jointly reviewable.
+
+## Next — preserve the integrated candidate before promotion
 
 - [ ] Preserve the completed
   [composition model](integrations/task_workflow_composition_model.md) and
@@ -61,7 +74,7 @@ explicit compatibility migration.
 Do not add another replay variant, persistence layer, or internal orchestration
 record unless the composition work exposes a concrete missing safety property.
 
-## Next — freeze the contract and validate implementations separately
+## Then — freeze the contract and validate implementations separately
 
 - [ ] Preserve the Simulations- and Ingestion-accepted
   [Task and Workflow source-contract candidate](integrations/task_workflow_source_contract_candidate.md)
@@ -132,6 +145,13 @@ Revisit the ordering only when at least one of the following occurs:
 
 ## Completed evidence
 
+- [x] Completed the source-mirrored
+  [iterative development architecture task](tech_debt/projectkoios/workflow/runtime/development/20261206a-iterative-development-architecture.md),
+  including restricted SNAKES and development runtime package/class diagrams,
+  separate technical-review and human-decision gates, and independent
+  Mothership and Bootstrap review with no remaining blocking findings.
+- [x] Migrated architecture diagram filenames from `schematic.md` to the
+  enforced plural `schematics.md` convention. Forty-two legacy diagram bodies are exact renames; eight source, definition, CPN, runtime, persistence, and parent diagrams contain reviewed architecture updates.
 - [x] Established the canonical durable pure-action path, real QE owner slice,
   and owner-independent compact, CPN, lifecycle, and safety replay.
 - [x] Built and validated the frozen standalone SDK `0.1.0a1` non-release

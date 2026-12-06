@@ -1,4 +1,4 @@
-# `projectkoios.workflow.runtime` schematic
+# `projectkoios.workflow.runtime` schematics
 
 > **Status: provisional architecture iteration 2.**
 
@@ -61,8 +61,29 @@ configured read-only registry observer against the original target. Successful
 structural evidence explicitly maps dedicated child-role identities to actual
 runtime identities.
 
-Workflow does not yet supply a production owner creator or registry adapter.
-Child lifecycle and terminal delivery remain later work. Exact reservations and
-compare-and-swap protect parent firing. Parent and child commits remain
-separate. Rejected, failed, ambiguous, cancelled, uncontained, or unadmitted
-child outcomes cannot fabricate a successful Task result or domain transition.
+Workflow does not yet supply a production owner creator or registry adapter. Child lifecycle and terminal delivery remain later work. Exact reservations and compare-and-swap protect parent firing. Parent and child commits remain separate. Rejected, failed, ambiguous, cancelled, uncontained, or unadmitted child outcomes cannot fabricate a successful Task result or domain transition.
+
+The iterative development specialization reuses the same generic occurrence and effect boundaries:
+
+```mermaid
+flowchart LR
+    MT[Mothership Task reference]
+    O[Development phase occurrence]
+    N[Restricted SNAKES development net]
+    D[Durably committed dispatch]
+    X[External architecture, implementation, or review effect]
+    R[Retained result]
+    A[Result-admission firing]
+    Q[Next phase, rework loop, or terminal marking]
+
+    MT --> O
+    O --> N
+    N --> D
+    D --> X
+    X --> R
+    R --> A
+    A --> Q
+    Q --> N
+```
+
+See the complete [development class, control-flow, and effect data-flow diagrams](development/schematics.md).

@@ -4,7 +4,7 @@ from pathlib import Path
 
 _ARCHITECTURE_ROOT = Path(__file__).parents[1] / "docs" / "architecture"
 _REQUIRED_DOCUMENTS = frozenset(
-    {"index.md", "schematic.md", "implementation.md"}
+    {"index.md", "schematics.md", "implementation.md"}
 )
 _MINIMUM_DOCUMENT_LENGTH = 200
 _ISSUE_ROOT = _ARCHITECTURE_ROOT / "projectkoios" / "workflow" / "issues"

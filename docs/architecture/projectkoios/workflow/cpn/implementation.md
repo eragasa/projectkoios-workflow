@@ -2,6 +2,6 @@
 
 ## Responsibility
 
-Promote and rework the current `projectkoios.workflow.petrinet.colored` shadow only through its provenance and conformance gates. Preserve closed colors, token multiplicity, identified token occurrences, consume/read/inhibit arcs, exact guards, capacity, deterministic complete enablement, selection directives, and identity-closed firing.
+Implement production firing through the restricted [SNAKES adapter](snakes/). Preserve closed colors, token multiplicity, identified token occurrences, consume/read/inhibit arcs, restricted guards, capacity, deterministic complete enablement, explicit Workflow selection, and identity-closed firing.
 
-The target package name separates the accepted kernel from the existing pilot. Kernel public records remain immutable and are not subclassed by domain packages.
+Retain `projectkoios.workflow.petrinet.colored` only for canonical-model validation and bounded conformance comparison until the SNAKES adapter proves parity. Do not add new production scheduling or effect behavior to the native kernel, and do not expose SNAKES objects through immutable Workflow contracts.

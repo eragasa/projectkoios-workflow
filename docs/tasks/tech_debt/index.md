@@ -9,13 +9,18 @@ not authorize unrelated refactoring or change contract status.
 
 ## Current priority
 
-Do not start another internal-organization project merely to make the
-experimental runtime more comprehensive. The next technical work is the bounded
-[canonical durable pure-action path](../integrations/canonical_durable_pure_action_path.md),
-followed by second-owner evidence.
+The source-mirrored
+[iterative development architecture](projectkoios/workflow/runtime/development/20261206a-iterative-development-architecture.md)
+is complete and independently reviewed. Dependency adoption and implementation
+remain gated while cross-repository task routing is unresolved.
+
+Do not start another internal-organization project merely to make the experimental runtime more comprehensive. Preserve the completed [canonical durable pure-action path](../integrations/canonical_durable_pure_action_path.md) as evidence rather than extending it into a competing firing engine.
 
 ## Deferred tasks
 
+- [Harden the Project Koios SNAKES fork for Workflow consumption](snakes/20261206b-projectkoios-fork-hardening.md)
+  in `projectkoios-snakes` after cross-repository task routing is defined; do
+  not implement fork hardening in this repository.
 - [Remove private Workflow SDK contract duplicates](remove_private_sdk_contract_duplicates.md)
   only when a concrete duplicate blocks packaging or a second owner.
 - [Retire the experimental pure-action surface](retire_experimental_action_surface.md)

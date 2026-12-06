@@ -19,7 +19,7 @@ Architecture review may accept, replace, combine, defer, or reject any concrete 
 Every directory in this tree contains:
 
 - `index.md`: responsibility, owned concepts, and exclusions;
-- `schematic.md`: relationships, data flow, and control boundaries;
+- `schematics.md`: relationships, class diagrams, data flow, and control boundaries;
 - `implementation.md`: target package mapping, invariants, maturity, and migration evidence.
 
 Package and module directories use Python names. Public class directories use the exact class name. These documents describe architecture; accepted contracts and source code remain separately authoritative for their respective concerns.
