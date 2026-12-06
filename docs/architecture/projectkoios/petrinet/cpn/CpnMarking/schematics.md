@@ -1,26 +1,26 @@
-# `ColoredPetriNetMarking` schematics
+# `CpnMarking` schematics
 
 ## Responsibility
 
 ```mermaid
 classDiagram
-    class ColoredPetriNetMarking {
+    class CpnMarking {
         +identity
         +definition_identity
         +places
     }
-    class ColoredPetriNetPlaceMarking {
+    class CpnPlaceMarking {
         +place_identity
         +tokens
     }
-    class ColoredPetriNetToken {
+    class CpnToken {
         +color_identity
         +value
         +token_identity
     }
 
-    ColoredPetriNetMarking *-- ColoredPetriNetPlaceMarking
-    ColoredPetriNetPlaceMarking *-- ColoredPetriNetToken : repeated anonymous tokens preserve multiplicity
+    CpnMarking *-- CpnPlaceMarking
+    CpnPlaceMarking *-- CpnToken : repeated anonymous tokens preserve multiplicity
 ```
 
 ```mermaid

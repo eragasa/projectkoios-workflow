@@ -14,14 +14,14 @@ classDiagram
         +fragment_map
         +composition_evidence
     }
-    class ColoredPetriNetDefinition {
+    class CpnDefinition {
         <<projectkoios.petrinet.cpn>>
     }
 
     ColoredPetriNetComposer --> ColoredPetriNetFragment : canonicalizes
     ColoredPetriNetComposer --> TypedPortConnection : validates
     ColoredPetriNetComposer --> ColoredPetriNetComposition : returns
-    ColoredPetriNetComposition --> ColoredPetriNetDefinition : contains
+    ColoredPetriNetComposition --> CpnDefinition : contains
 ```
 
 ```mermaid

@@ -25,7 +25,7 @@ flowchart TD
     CR[Creation coordinator and runtime relation<br/>experimental]
     CD[Admitted terminal delivery<br/>future]
 
-    F[ColoredPetriNetTransitionFirer]
+    F[CpnTransitionFirer]
     C[Atomic compact commit + CPN evidence<br/>lifecycle + reservation + marking]
     RP[Owner-independent compact/lifecycle/safety replay]
     RF[Bounded pure CPN refiring]

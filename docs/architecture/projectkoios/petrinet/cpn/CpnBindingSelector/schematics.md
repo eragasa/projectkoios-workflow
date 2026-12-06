@@ -1,4 +1,4 @@
-# `ColoredPetriNetBindingSelector` schematics
+# `CpnBindingSelector` schematics
 
 ## Responsibility
 

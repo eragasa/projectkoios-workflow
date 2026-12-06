@@ -6,29 +6,29 @@ The package translates between canonical CPN values and the general SNAKES Petri
 
 ```mermaid
 classDiagram
-    class ColoredPetriNetDefinition {
+    class CpnDefinition {
         <<canonical>>
         +identity
     }
-    class ColoredPetriNetMarking {
+    class CpnMarking {
         <<canonical>>
         +identity
         +definition_identity
         +places
     }
-    class ColoredPetriNetBinding {
+    class CpnBinding {
         <<canonical>>
         +transition_identity
         +assignments
     }
-    class ColoredPetriNetFiringAudit {
+    class CpnFiringAudit {
         <<canonical>>
         +consumed_occurrences
         +read_occurrences
         +inhibitor_evaluations
         +produced_tokens
     }
-    class ColoredPetriNetFiringResult {
+    class CpnFiringResult {
         <<canonical>>
         +successor_marking
         +audit
@@ -53,11 +53,11 @@ classDiagram
         <<snakes.nets>>
     }
 
-    SnakesExecutionEngine --> ColoredPetriNetDefinition : validates and translates
-    SnakesExecutionEngine --> ColoredPetriNetMarking : reconstructs and projects
-    SnakesExecutionEngine --> ColoredPetriNetBinding : enumerates and validates
-    SnakesExecutionEngine --> ColoredPetriNetFiringResult : returns
-    ColoredPetriNetFiringResult --> ColoredPetriNetFiringAudit : owns occurrence evidence
+    SnakesExecutionEngine --> CpnDefinition : validates and translates
+    SnakesExecutionEngine --> CpnMarking : reconstructs and projects
+    SnakesExecutionEngine --> CpnBinding : enumerates and validates
+    SnakesExecutionEngine --> CpnFiringResult : returns
+    CpnFiringResult --> CpnFiringAudit : owns occurrence evidence
     SnakesExecutionEngine --> PetriNet : owns temporarily
     PetriNet *-- Transition
     PetriNet --> Marking

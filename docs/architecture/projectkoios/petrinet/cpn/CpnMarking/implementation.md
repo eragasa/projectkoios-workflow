@@ -1,4 +1,4 @@
-# `ColoredPetriNetMarking` implementation
+# `CpnMarking` implementation
 
 ## Responsibility
 
@@ -12,7 +12,7 @@ flowchart TD
     U[Validate occurrence uniqueness]
     O[Canonical multiset ordering]
     H[Compute marking identity]
-    M[Immutable ColoredPetriNetMarking]
+    M[Immutable CpnMarking]
 
     I --> P
     P --> C

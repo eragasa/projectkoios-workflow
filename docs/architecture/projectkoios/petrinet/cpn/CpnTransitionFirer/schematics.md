@@ -1,4 +1,4 @@
-# `ColoredPetriNetTransitionFirer` schematics
+# `CpnTransitionFirer` schematics
 
 ## Responsibility
 

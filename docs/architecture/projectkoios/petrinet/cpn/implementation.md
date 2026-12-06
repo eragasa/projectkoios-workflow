@@ -4,17 +4,57 @@
 
 Implement canonical CPN values as frozen, bounded, nominal records with deterministic validation and canonical JSON identities. The package has no dependency on SNAKES, Workflow persistence, scientific owners, or effect adapters.
 
-The current `projectkoios.workflow.petrinet.colored` source is the migration baseline. Migration must preserve bytes and behavior before compatibility imports are retired.
+The current `projectkoios.workflow.petrinet.colored` source is the migration baseline, not the target API. The unreleased migration moves its implementation into focused `projectkoios.petrinet.cpn` modules and declares actual `Cpn*` classes. It preserves canonical JSON bytes, content-identity domains, validation behavior, and semantic results; it intentionally does not preserve Python class names or module identities through aliases.
+
+`__init__.py` remains minimal and does not re-export the package surface. Module ownership is explicit:
+
+| Module | Owned declarations |
+| --- | --- |
+| `values.py` | `CpnValueKind`, `CpnValue`, `CpnColorIdentity`, `CpnTokenIdentity`, `CpnToken` |
+| `markings.py` | definition/place/transition/binding/marking identities, `CpnPlaceMarking`, `CpnMarking`, `CpnBindingAssignment`, `CpnBinding` |
+| `expressions.py` | closed value and guard expressions, token patterns/templates, input/output inscriptions |
+| `definitions.py` | color/place/transition/arc definitions, selection policy, `CpnDefinition` |
+| `validation.py` | definition and marking validators plus structured validation results |
+| `enablement.py` | `CpnTransitionEnabler` and complete enablement results |
+| `selection.py` | `CpnBindingSelector`, directives, and selection results |
+| `firing.py` | firing input, occurrence audit, failure/result records, and `CpnTransitionFirer` |
+
+The old `projectkoios.workflow.petrinet.colored` namespace is removed only after repository imports and tests use the owning `Cpn*` modules. No compatibility aliases or root-package re-export layer are introduced.
 
 ```mermaid
 flowchart TD
-    L[Existing projectkoios.workflow.petrinet.colored]
-    V[Canonical vector and identity comparison]
-    C[projectkoios.petrinet.cpn]
+    V[values.py]
+    M[markings.py]
+    X[expressions.py]
+    D[definitions.py]
+    A[validation.py]
+    E[enablement.py]
+    S[selection.py]
+    F[firing.py]
+    I[__init__.py: no class re-exports]
+
+    V --> M
+    M --> X
+    X --> D
+    D --> A
+    A --> E
+    E --> S
+    S --> F
+    I -. package metadata only .-> V
+```
+
+```mermaid
+flowchart TD
+    L[Existing projectkoios.workflow.petrinet.colored migration input]
+    M[Move implementation and declare actual Cpn classes]
+    V[Canonical JSON, identity-domain, and semantic comparison]
+    C[Focused projectkoios.petrinet.cpn modules]
     O[Bounded native conformance oracle]
     S[projectkoios.petrinet.snakes]
     P[Production backend selection]
 
+    L --> M
+    M --> C
     L --> V
     C --> V
     V -->|exact parity| O

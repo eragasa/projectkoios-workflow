@@ -9,10 +9,10 @@ classDiagram
         +enabled_bindings(definition, marking) CanonicalBindingSet
         +fire(definition, marking, binding) CanonicalFiringResult
     }
-    class ColoredPetriNetDefinition {
+    class CpnDefinition {
         <<canonical>>
     }
-    class ColoredPetriNetMarking {
+    class CpnMarking {
         <<canonical>>
     }
     class PetriNet {
@@ -24,8 +24,8 @@ classDiagram
     class CanonicalBindingSet
     class CanonicalFiringResult
 
-    SnakesExecutionEngine --> ColoredPetriNetDefinition : validates and translates
-    SnakesExecutionEngine --> ColoredPetriNetMarking : reconstructs and projects
+    SnakesExecutionEngine --> CpnDefinition : validates and translates
+    SnakesExecutionEngine --> CpnMarking : reconstructs and projects
     SnakesExecutionEngine --> PetriNet : creates temporarily
     PetriNet --> Substitution : enumerates modes
     SnakesExecutionEngine --> CanonicalBindingSet : returns

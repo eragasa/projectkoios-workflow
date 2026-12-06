@@ -1,4 +1,4 @@
-# `ColoredPetriNetTransitionEnabler` implementation
+# `CpnTransitionEnabler` implementation
 
 ## Responsibility
 
@@ -7,7 +7,7 @@ Keep native enumeration pure, bounded, and deterministic. Guard evaluation defec
 ```mermaid
 sequenceDiagram
     participant C as Conformance caller
-    participant E as ColoredPetriNetTransitionEnabler
+    participant E as CpnTransitionEnabler
     participant D as Definition validator
     participant M as Marking validator
 

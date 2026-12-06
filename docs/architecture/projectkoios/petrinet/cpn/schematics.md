@@ -2,11 +2,37 @@
 
 ## Responsibility
 
+The package initializer is intentionally not the public class surface. Callers import from the module that owns each declaration.
+
+```mermaid
+flowchart LR
+    I[__init__.py: package documentation and metadata only]
+    C[Caller]
+    V[values.py]
+    M[markings.py]
+    X[expressions.py]
+    D[definitions.py]
+    A[validation.py]
+    E[enablement.py]
+    S[selection.py]
+    F[firing.py]
+
+    C --> V
+    C --> M
+    C --> X
+    C --> D
+    C --> A
+    C --> E
+    C --> S
+    C --> F
+    I -. no bulk re-exports .-> C
+```
+
 The class model is backend-independent and contains only canonical values and pure semantic operations.
 
 ```mermaid
 classDiagram
-    class ColoredPetriNetDefinition {
+    class CpnDefinition {
         +identity
         +colors
         +places
@@ -15,44 +41,44 @@ classDiagram
         +transition_priority
         +selection_policy
     }
-    class ColoredPetriNetMarking {
+    class CpnMarking {
         +identity
         +definition_identity
         +places
     }
-    class ColoredPetriNetTransitionEnabler {
+    class CpnTransitionEnabler {
         +execute(definition, marking)
     }
-    class ColoredPetriNetBindingSelector {
+    class CpnBindingSelector {
         +execute(definition, enablement, directive)
     }
-    class ColoredPetriNetTransitionFirer {
+    class CpnTransitionFirer {
         +execute(firing_input)
     }
-    class ColoredPetriNetBinding {
+    class CpnBinding {
         +transition_identity
         +assignments
     }
-    class ColoredPetriNetFiringAudit {
+    class CpnFiringAudit {
         +consumed_occurrences
         +read_occurrences
         +inhibitor_evaluations
         +produced_tokens
     }
-    class ColoredPetriNetFiringResult {
+    class CpnFiringResult {
         +firing_input
         +successor_marking
         +audit
     }
 
-    ColoredPetriNetDefinition "1" --> "many" ColoredPetriNetMarking : constrains
-    ColoredPetriNetTransitionEnabler --> ColoredPetriNetDefinition
-    ColoredPetriNetTransitionEnabler --> ColoredPetriNetMarking
-    ColoredPetriNetTransitionEnabler --> ColoredPetriNetBinding : enumerates
-    ColoredPetriNetBindingSelector --> ColoredPetriNetBinding : selects
-    ColoredPetriNetTransitionFirer --> ColoredPetriNetBinding : validates
-    ColoredPetriNetTransitionFirer --> ColoredPetriNetFiringResult : returns
-    ColoredPetriNetFiringResult --> ColoredPetriNetFiringAudit : owns occurrence evidence
+    CpnDefinition "1" --> "many" CpnMarking : constrains
+    CpnTransitionEnabler --> CpnDefinition
+    CpnTransitionEnabler --> CpnMarking
+    CpnTransitionEnabler --> CpnBinding : enumerates
+    CpnBindingSelector --> CpnBinding : selects
+    CpnTransitionFirer --> CpnBinding : validates
+    CpnTransitionFirer --> CpnFiringResult : returns
+    CpnFiringResult --> CpnFiringAudit : owns occurrence evidence
 ```
 
 The semantic flow keeps enablement, selection, and firing distinct.

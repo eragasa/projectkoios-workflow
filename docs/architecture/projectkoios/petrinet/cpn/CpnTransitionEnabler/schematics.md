@@ -1,4 +1,4 @@
-# `ColoredPetriNetTransitionEnabler` schematics
+# `CpnTransitionEnabler` schematics
 
 ## Responsibility
 

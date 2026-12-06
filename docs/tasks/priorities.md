@@ -34,8 +34,9 @@ explicit compatibility migration.
 
 - [x] Review the source-mirrored
   [canonical CPN and SNAKES sibling-package architecture](tech_debt/projectkoios/petrinet/20261206d-cpn-snakes-sibling-architecture.md),
-  including its Mermaid class, translation, trust-boundary, firing, migration,
-  and implementation diagrams.
+  including actual `Cpn*` declarations in focused modules, a minimal package
+  initializer, and its Mermaid class, translation, trust-boundary, firing,
+  migration, and implementation diagrams.
 - [ ] Execute the
   [experimental CPN/SNAKES adapter spike](tech_debt/projectkoios/petrinet/20261206e-experimental-cpn-snakes-adapter-spike.md)
   by pinning `projectkoios-snakes` revision

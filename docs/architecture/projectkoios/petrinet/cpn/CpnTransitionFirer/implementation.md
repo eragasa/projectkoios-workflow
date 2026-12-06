@@ -1,4 +1,4 @@
-# `ColoredPetriNetTransitionFirer` implementation
+# `CpnTransitionFirer` implementation
 
 ## Responsibility
 
@@ -7,7 +7,7 @@ Implement the native reference firer as a pure operation with closed success and
 ```mermaid
 sequenceDiagram
     participant C as Conformance caller
-    participant F as ColoredPetriNetTransitionFirer
+    participant F as CpnTransitionFirer
     participant V as Canonical validators
 
     C->>F: fire(definition, predecessor, binding, external output)

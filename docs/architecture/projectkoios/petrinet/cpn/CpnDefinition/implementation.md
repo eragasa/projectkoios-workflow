@@ -1,4 +1,4 @@
-# `ColoredPetriNetDefinition` implementation
+# `CpnDefinition` implementation
 
 ## Responsibility
 
@@ -12,7 +12,7 @@ flowchart TD
     C[Validate input modes and arc compatibility]
     O[Canonical ordering]
     H[Compute definition identity]
-    D[Immutable ColoredPetriNetDefinition]
+    D[Immutable CpnDefinition]
 
     I --> R
     R --> T

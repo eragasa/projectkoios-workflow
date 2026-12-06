@@ -1,4 +1,4 @@
-# `ColoredPetriNetBindingSelector` implementation
+# `CpnBindingSelector` implementation
 
 ## Responsibility
 
@@ -7,7 +7,7 @@ Reject directives naming a stale definition, marking, enablement result, transit
 ```mermaid
 sequenceDiagram
     participant W as Workflow coordinator
-    participant S as ColoredPetriNetBindingSelector
+    participant S as CpnBindingSelector
     participant E as Complete enablement result
 
     W->>S: select(enablement, optional directive)

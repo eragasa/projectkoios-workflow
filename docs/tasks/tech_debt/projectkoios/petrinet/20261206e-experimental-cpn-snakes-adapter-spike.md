@@ -1,10 +1,10 @@
 # Implement the experimental canonical CPN and SNAKES adapter spike
 
 - **Task identity:** `20261206e-experimental-cpn-snakes-adapter-spike`
-- **Status:** blocked on `20261206d-cpn-snakes-sibling-architecture` review
+- **Status:** architecture gate complete; implementation authorization pending
 - **Owner:** `projectkoios-workflow` during Petri-net package incubation
 - **Source scopes:** `projectkoios.petrinet.cpn` and `projectkoios.petrinet.snakes`
-- **Architecture base:** pending reviewed architecture commit derived from `8603a11fa13fdb060a91abf5536aa3f49f52b583`
+- **Architecture base:** `63098d54de1432fd8ebf6490b015b2eea3b1643e` plus the reviewed `Cpn*` naming revision in this architecture phase
 - **Dependency candidate:** `projectkoios-snakes@c959528c3b35c12563b7ba291ca036e1ebb58f7e`
 
 ## Objective
@@ -101,18 +101,20 @@ stateDiagram-v2
 
 ## Entry gate
 
-- [ ] The sibling-package architecture has independent `ReviewOutcome: NO_BLOCKING_FINDINGS`.
-- [ ] Required architecture corrections are incorporated.
-- [ ] The architecture is committed locally as one reviewable phase commit.
-- [ ] The exact SNAKES revision remains an optional experimental dependency, not a production runtime requirement.
+- [x] The sibling-package architecture has independent `ReviewOutcome: NO_BLOCKING_FINDINGS`.
+- [x] Required architecture corrections are incorporated.
+- [x] The architecture is committed locally as one reviewable phase commit.
+- [x] The exact SNAKES revision remains an optional experimental dependency, not a production runtime requirement.
 
-## Slice 1 — package and compatibility boundary
+## Slice 1 — canonical package and naming boundary
 
 - [ ] Add `src/python/projectkoios/petrinet/cpn/` as the canonical package target.
-- [ ] Preserve current `projectkoios.workflow.petrinet.colored` imports through an explicit compatibility boundary.
-- [ ] Keep one implementation authority for each canonical class; do not create drifting duplicate CPN implementations.
-- [ ] Preserve existing canonical JSON, identities, validation, exports, and behavior.
-- [ ] Add package-boundary tests proving the new dependency direction and compatibility surface.
+- [ ] Declare actual `Cpn*` classes in focused owning modules; do not alias `ColoredPetriNet*` names to `Cpn*` names.
+- [ ] Keep `projectkoios.petrinet.cpn.__init__` minimal; do not use it as a bulk re-export or symbol registry.
+- [ ] Move the unreleased implementation authority from `projectkoios.workflow.petrinet.colored` into the focused canonical modules and update repository imports.
+- [ ] Remove the old namespace only after all in-repository imports and tests use owning `Cpn*` modules; add no compatibility alias layer.
+- [ ] Preserve canonical JSON bytes, content-identity domains, validation behavior, ordering, and semantic results while explicitly allowing Python class and module identities to change.
+- [ ] Add package-boundary tests proving focused imports, the new dependency direction, minimal `__init__.py`, and absence of legacy aliases.
 
 ## Slice 2 — exact optional SNAKES dependency
 

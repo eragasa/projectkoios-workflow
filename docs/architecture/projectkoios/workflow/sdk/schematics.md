@@ -19,7 +19,7 @@ flowchart TD
     subgraph S[Workflow service]
         WK[Validated worker]
         EN[Durable pure Task execution]
-        CPN[ColoredPetriNetTransitionFirer]
+        CPN[CpnTransitionFirer]
     end
 
     subgraph V[Iteration-2 future source model]
