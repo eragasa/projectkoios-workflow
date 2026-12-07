@@ -23,16 +23,7 @@ class CpnArcIdentifier(_CpnOwnerScopedIdentifier):
         ``value`` is empty.
     """
 
-    value: str
-
     @classmethod
     def identifier_domain(cls) -> str:
         """Return the directed-arc identifier domain."""
         return "arc"
-
-    def __post_init__(self) -> None:
-        """Validate the minimal owner-local lexical boundary."""
-        if type(self.value) is not str:
-            raise TypeError("arc identifier value must be a string")
-        if not self.value:
-            raise ValueError("arc identifier value must not be empty")

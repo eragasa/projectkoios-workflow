@@ -1,7 +1,7 @@
 # Decompose the canonical CPN API into semantic packages
 
 - **Task identity:** `20261207a-semantic-package-decomposition`
-- **Status:** implementation complete and validated locally; local commit authorization pending
+- **Status:** semantic package decomposition committed at `49049fb`; shared semantic-base consolidation validated locally with follow-up commit authorization pending
 - **Owner:** `projectkoios-workflow`
 - **Scope:** Python module topology under `projectkoios.petrinet.cpn`
 
@@ -61,7 +61,7 @@ The frozen Workflow SDK is outside scope and remains byte-for-byte unchanged.
 
 1. Record the clean baseline, canonical vectors, package inventory, and frozen SDK hashes.
 2. Introduce focused packages and documentation-only initializers.
-3. Move nominal bases, identifiers, names, content identities, semantic versions, records, and services without renaming them.
+3. Move shared semantic bases, identifiers, names, content identities, semantic versions, records, and services without renaming them.
 4. Update production imports one semantic area at a time: definitions and values, enablement, selection, firing, validation, SNAKES adaptation, then Workflow consumers.
 5. Update maintained tests to import every declaration from its owning leaf while preserving evidence identifiers and assertions.
 6. Update source-mirrored architecture and direct-import examples.
@@ -92,4 +92,4 @@ The frozen Workflow SDK is outside scope and remains byte-for-byte unchanged.
 
 ## Closure condition
 
-The canonical CPN API is navigable through semantic package paths such as `enablement.result.identity`, all initializers remain documentation-only, content identities use Project Koios typed-record serialization and Project Koios domains, semantic behavior remains unchanged, and the next field-vocabulary task can operate without another module-topology migration.
+The canonical CPN API is navigable through semantic package paths such as `enablement.result.identity`, all initializers remain documentation-only, shared base dataclasses own their common lexical fields, validation, domains, and semantic keys, content identities use Project Koios typed-record serialization and Project Koios domains, semantic behavior remains unchanged, and the next field-vocabulary task can operate without another module-topology migration.

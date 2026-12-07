@@ -34,15 +34,21 @@ The class model is backend-independent and contains only canonical values and pu
 classDiagram
     class CpnOwnerScopedIdentifier {
         <<abstract>>
+        +str value
         +identifier_domain()
+        +semantic_key()
     }
     class CpnContentIdentity {
         <<abstract>>
+        +str value
         +content_identity_domain()
+        +semantic_key()
     }
     class CpnSemanticsVersion {
         <<abstract>>
+        +str value
         +semantics_domain()
+        +semantic_key()
     }
     class CpnDefinitionIdentifier
     class CpnMarkingIdentifier

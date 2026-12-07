@@ -23,16 +23,7 @@ class CpnMarkingIdentifier(_CpnOwnerScopedIdentifier):
         ``value`` is empty.
     """
 
-    value: str
-
     @classmethod
     def identifier_domain(cls) -> str:
         """Return the marking identifier domain."""
         return "marking"
-
-    def __post_init__(self) -> None:
-        """Validate the exact built-in nonempty string boundary."""
-        if type(self.value) is not str:
-            raise TypeError("marking identifier value must be a string")
-        if not self.value:
-            raise ValueError("marking identifier value must not be empty")

@@ -22,16 +22,7 @@ class CpnPlaceIdentifier(_CpnOwnerScopedIdentifier):
         ``value`` is empty.
     """
 
-    value: str
-
     @classmethod
     def identifier_domain(cls) -> str:
         """Return the place identifier domain."""
         return "place"
-
-    def __post_init__(self) -> None:
-        """Validate the exact built-in nonempty string boundary."""
-        if type(self.value) is not str:
-            raise TypeError("place identifier value must be a string")
-        if not self.value:
-            raise ValueError("place identifier value must not be empty")

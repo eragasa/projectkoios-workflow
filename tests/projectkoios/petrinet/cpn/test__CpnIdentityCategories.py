@@ -1,4 +1,4 @@
-"""Nominal-category verification for canonical CPN identifiers and versions."""
+"""Shared semantic-category verification for CPN identifiers and versions."""
 
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ from projectkoios.petrinet.cpn.token.identifier import CpnTokenIdentifier
 pytestmark = pytest.mark.software_verification
 
 
-def test__identity_categories__are_abstract_nominal_boundaries() -> None:
+def test__identity_categories__are_abstract_semantic_boundaries() -> None:
     for category in (
         CpnOwnerScopedIdentifier,
         CpnContentIdentity,
@@ -74,6 +74,19 @@ def test__owner_scoped_identifiers__share_only_the_identifier_boundary() -> (
         CpnTokenIdentifier("token"),
     )
     assert all(isinstance(value, CpnOwnerScopedIdentifier) for value in values)
+    assert tuple(value.semantic_key() for value in values) == (
+        ("definition", "definition"),
+        ("marking", "marking"),
+        ("arc", "arc"),
+        ("color", "color"),
+        ("place", "place"),
+        ("transition", "transition"),
+        ("token", "token"),
+    )
+    assert all(
+        type(value).__post_init__ is CpnOwnerScopedIdentifier.__post_init__
+        for value in values
+    )
     assert not isinstance(
         CpnBindingVariableName("variable"), CpnOwnerScopedIdentifier
     )
@@ -88,6 +101,16 @@ def test__content_identities__share_the_digest_identity_boundary() -> None:
         CpnFiringResultContentIdentity(digest),
     )
     assert all(isinstance(value, CpnContentIdentity) for value in values)
+    assert tuple(value.semantic_key() for value in values) == (
+        ("enablement_result", digest),
+        ("selection_directive", digest),
+        ("selection_result", digest),
+        ("firing_result", digest),
+    )
+    assert all(
+        type(value).__post_init__ is CpnContentIdentity.__post_init__
+        for value in values
+    )
 
 
 def test__semantics_versions__share_the_version_boundary() -> None:
@@ -99,3 +122,14 @@ def test__semantics_versions__share_the_version_boundary() -> None:
         CpnTransitionFirerVersion("firing-v1"),
     )
     assert all(isinstance(value, CpnSemanticsVersion) for value in values)
+    assert tuple(value.semantic_key() for value in values) == (
+        ("expression_evaluator", "expression-v1"),
+        ("ordering_policy", "ordering-v1"),
+        ("transition_enabler", "enablement-v1"),
+        ("binding_selector", "selection-v1"),
+        ("transition_firer", "firing-v1"),
+    )
+    assert all(
+        type(value).__post_init__ is CpnSemanticsVersion.__post_init__
+        for value in values
+    )

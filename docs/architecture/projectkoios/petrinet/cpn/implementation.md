@@ -12,11 +12,11 @@ Every `__init__.py` is documentation-only. Callers import directly from the leaf
 
 | Semantic path | Owned declarations |
 | --- | --- |
-| `identifier.py` | nominal `CpnOwnerScopedIdentifier` boundary |
-| `content/identity.py` | nominal `CpnContentIdentity` boundary |
+| `identifier.py` | shared owner-scoped lexical field, validation, domain, and semantic-key behavior |
+| `content/identity.py` | shared lowercase SHA-256 field, validation, content domain, and semantic-key behavior |
 | `content/state.py`, `content/digest.py` | general typed CPN state construction and SHA-256 over the standard Project Koios typed-record JSON boundary |
 | `binding/state.py`, `token/state.py`, `value/state.py` | focused typed identity-state construction for canonical bindings, tokens, and values |
-| `semantics/version.py` | nominal `CpnSemanticsVersion` boundary |
+| `semantics/version.py` | shared exact-version field, validation, semantics domain, and semantic-key behavior |
 | `definition/identifier.py`, `marking/identifier.py`, `arc/identifier.py`, `color/identifier.py`, `place/identifier.py`, `transition/identifier.py`, `token/identifier.py` | owner-scoped identifiers |
 | `binding/variable/name.py` | transition-local `CpnBindingVariableName` |
 | `values.py`, `markings.py`, `expressions.py`, `definitions.py`, `validation.py` | immutable canonical records and structural validators retained by cohesive subject |
@@ -33,7 +33,7 @@ Imported CPN declarations use private aliases inside consuming modules. A declar
 
 ```mermaid
 flowchart TD
-    B[Nominal boundaries]
+    B[Shared semantic bases]
     I[Subject identifiers and names]
     R[Canonical records]
     V[Structural validation]

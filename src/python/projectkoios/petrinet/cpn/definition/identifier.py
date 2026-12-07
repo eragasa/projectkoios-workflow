@@ -23,16 +23,7 @@ class CpnDefinitionIdentifier(_CpnOwnerScopedIdentifier):
         ``value`` is empty.
     """
 
-    value: str
-
     @classmethod
     def identifier_domain(cls) -> str:
         """Return the net-definition identifier domain."""
         return "definition"
-
-    def __post_init__(self) -> None:
-        """Validate the exact built-in nonempty string boundary."""
-        if type(self.value) is not str:
-            raise TypeError("definition identifier value must be a string")
-        if not self.value:
-            raise ValueError("definition identifier value must not be empty")
