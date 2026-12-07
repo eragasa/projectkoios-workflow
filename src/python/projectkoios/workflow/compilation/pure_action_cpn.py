@@ -12,6 +12,9 @@ from projectkoios.petrinet.cpn.definition.identifier import (
 from projectkoios.petrinet.cpn.definitions import (
     CpnDefinition,
 )
+from projectkoios.petrinet.cpn.transition.identifier import (
+    CpnTransitionIdentifier,
+)
 from projectkoios.petrinet.cpn.validation import (
     CpnDefinitionValidator,
 )
@@ -239,23 +242,25 @@ class ExperimentalWorkflowPureActionCpnPlanFactory:
         if not validation.is_valid:
             raise ValueError("definition must pass structural validation")
         mapping = input_plan.execution_plan.output_mapping_descriptor
-        if (
-            definition.identity.value
-            != mapping.transition_binding.definition_identity.value
-        ):
+        expected_definition_identifier = CpnDefinitionIdentifier(
+            mapping.transition_binding.definition_identity.value
+        )
+        if definition.identifier != expected_definition_identifier:
             raise ValueError("definition identity differs from input plan")
+        expected_transition_identifier = CpnTransitionIdentifier(
+            mapping.transition_binding.transition_identity.value
+        )
         transitions = tuple(
             item
             for item in definition.transitions
-            if item.identity.value
-            == mapping.transition_binding.transition_identity.value
+            if item.identifier == expected_transition_identifier
         )
         if len(transitions) != 1:
             raise ValueError("definition does not contain the plan transition")
         encoder = ExperimentalWorkflowCpnDefinitionEncoder()
         return ExperimentalWorkflowPureActionCpnPlan(
             input_plan_identity=input_plan.identity,
-            definition_identity=definition.identity,
+            definition_identity=definition.identifier,
             definition_representation_profile_identity=(
                 encoder.profile_identity
             ),

@@ -35,4 +35,4 @@ def test_property__members__are_unique_and_complete() -> None:
     values = tuple(item.value for item in SUT)
     assert len(values) == len(set(values)) == 11
     assert "enablement_mismatch" in values
-    assert "token_identity_collision" in values
+    assert "token_identifier_collision" in values

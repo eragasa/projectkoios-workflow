@@ -30,7 +30,7 @@ def selection_definition(
     """Return one structurally valid definition with the requested policy."""
     base = valid_definition()
     return CpnDefinition(
-        base.identity,
+        base.identifier,
         base.colors,
         base.places,
         base.transitions,
@@ -48,14 +48,14 @@ def selection_enablement(
     definition = selection_definition(policy)
     tokens = tuple(
         CpnToken(
-            definition.colors[0].identity,
+            definition.colors[0].identifier,
             CpnValue(CpnValueKind.INTEGER, value),
         )
         for value in values
     )
     marking = CpnMarking(
         CpnMarkingIdentifier("marking"),
-        definition.identity,
-        (CpnPlaceMarking(definition.places[0].identity, tokens),),
+        definition.identifier,
+        (CpnPlaceMarking(definition.places[0].identifier, tokens),),
     )
     return definition, CpnTransitionEnabler().execute(definition, marking)

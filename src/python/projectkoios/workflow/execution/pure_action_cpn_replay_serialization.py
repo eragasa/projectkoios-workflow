@@ -15,7 +15,7 @@ from projectkoios.petrinet.cpn.firing.result.identity import (
 )
 from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
-    CpnBindingAssignment,
+    CpnBindingVariable,
 )
 from projectkoios.petrinet.cpn.selection.directive.identity import (
     CpnSelectionDirectiveContentIdentity,
@@ -264,11 +264,11 @@ def _binding_state(value: CpnBinding) -> dict[str, object]:
         "assignments": [
             {
                 "value": value_state(item.value),
-                "variable_identity": item.variable_identity.value,
+                "variable_identity": item.name.value,
             }
-            for item in binding.assignments
+            for item in binding.variables
         ],
-        "transition_identity": binding.transition_identity.value,
+        "transition_identity": binding.transition_identifier.value,
     }
 
 
@@ -281,18 +281,18 @@ def _binding_from_state(value: object) -> CpnBinding:
     for item in assignments_value:
         assignment = closed_object(item, {"value", "variable_identity"})
         assignments.append(
-            CpnBindingAssignment(
-                variable_identity=CpnBindingVariableName(
+            CpnBindingVariable(
+                name=CpnBindingVariableName(
                     exact_text(assignment["variable_identity"])
                 ),
                 value=value_from_state(assignment["value"]),
             )
         )
     return CpnBinding(
-        transition_identity=CpnTransitionIdentifier(
+        transition_identifier=CpnTransitionIdentifier(
             exact_text(state["transition_identity"])
         ),
-        assignments=tuple(assignments),
+        variables=tuple(assignments),
     )
 
 

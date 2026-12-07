@@ -89,19 +89,19 @@ class ExperimentalWorkflowCpnMarkingEncoder:
             state_places.append(
                 {
                     "place_identity": _bounded(
-                        place.place_identity.value, "marking place identity"
+                        place.place_identifier.value, "marking place identity"
                     ),
                     "tokens": [
                         {
                             "color_identity": _bounded(
-                                token.color_identity.value,
+                                token.color_identifier.value,
                                 "token color identity",
                             ),
                             "token_identity": (
                                 None
-                                if token.token_identity is None
+                                if token.token_identifier is None
                                 else _bounded(
-                                    token.token_identity.value,
+                                    token.token_identifier.value,
                                     "token identity",
                                 )
                             ),
@@ -115,11 +115,11 @@ class ExperimentalWorkflowCpnMarkingEncoder:
             {
                 "marking": {
                     "definition_identity": _bounded(
-                        marking.definition_identity.value,
+                        marking.definition_identifier.value,
                         "marking definition identity",
                     ),
                     "identity": _bounded(
-                        marking.identity.value, "marking identity"
+                        marking.identifier.value, "marking identity"
                     ),
                     "places": state_places,
                 },
@@ -225,8 +225,8 @@ def _marking_from_state(value: object) -> CpnMarking:
             raise ValueError("marking tokens exceed their count bound")
         places.append(place)
     return CpnMarking(
-        identity=CpnMarkingIdentifier(_text(state["identity"])),
-        definition_identity=CpnDefinitionIdentifier(
+        identifier=CpnMarkingIdentifier(_text(state["identity"])),
+        definition_identifier=CpnDefinitionIdentifier(
             _text(state["definition_identity"])
         ),
         places=tuple(places),
@@ -243,7 +243,7 @@ def _place_from_state(value: object) -> tuple[CpnPlaceMarking, int]:
     tokens = tuple(_token_from_state(item) for item in represented_tokens)
     return (
         CpnPlaceMarking(
-            place_identity=CpnPlaceIdentifier(_text(state["place_identity"])),
+            place_identifier=CpnPlaceIdentifier(_text(state["place_identity"])),
             tokens=tokens,
         ),
         len(tokens),
@@ -254,9 +254,9 @@ def _token_from_state(value: object) -> CpnToken:
     state = _object(value, {"color_identity", "token_identity", "value"})
     represented_identity = state["token_identity"]
     return CpnToken(
-        color_identity=CpnColorIdentifier(_text(state["color_identity"])),
+        color_identifier=CpnColorIdentifier(_text(state["color_identity"])),
         value=_value_from_state(state["value"]),
-        token_identity=(
+        token_identifier=(
             None
             if represented_identity is None
             else CpnTokenIdentifier(_text(represented_identity))

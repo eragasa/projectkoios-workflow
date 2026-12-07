@@ -38,43 +38,43 @@ class SnakesOccurrenceOrigin(StrEnum):
 class SnakesTokenOccurrence:
     """One operation-local, nonpersistent SNAKES token occurrence."""
 
-    place_identity: str
+    place_identifier: str
     occurrence_key: str
     origin: SnakesOccurrenceOrigin
-    color_identity: str
+    color_identifier: str
     value_kind: str
     value: None | bool | int | float | str | tuple[str, ...]
-    token_identity: str | None
+    token_identifier: str | None
 
     @classmethod
     def from_canonical(
         cls,
-        place_identity: str,
+        place_identifier: str,
         occurrence_key: str,
         token: CpnToken,
     ) -> SnakesTokenOccurrence:
         """Wrap one canonical occurrence without changing semantics."""
         return cls(
-            place_identity,
+            place_identifier,
             occurrence_key,
             SnakesOccurrenceOrigin.PREDECESSOR,
-            token.color_identity.value,
+            token.color_identifier.value,
             token.value.kind.value,
             token.value.value,
             None
-            if token.token_identity is None
-            else token.token_identity.value,
+            if token.token_identifier is None
+            else token.token_identifier.value,
         )
 
     def to_canonical(self) -> CpnToken:
         """Convert this private wrapper back to one canonical token."""
         identity = (
             None
-            if self.token_identity is None
-            else CpnTokenIdentifier(self.token_identity)
+            if self.token_identifier is None
+            else CpnTokenIdentifier(self.token_identifier)
         )
         return CpnToken(
-            CpnColorIdentifier(self.color_identity),
+            CpnColorIdentifier(self.color_identifier),
             CpnValue(CpnValueKind(self.value_kind), self.value),
             identity,
         )
@@ -84,10 +84,10 @@ class SnakesTokenOccurrence:
 class InputDemand:
     """Translation coordinates for one canonical input-pattern demand."""
 
-    variable_identity: CpnBindingVariableName
+    variable_name: CpnBindingVariableName
     snake_variable: str
-    arc_identity: CpnArcIdentifier
-    place_identity: CpnPlaceIdentifier
+    arc_identifier: CpnArcIdentifier
+    place_identifier: CpnPlaceIdentifier
     pattern_index: int
     mode: CpnInputMode
     allowed_colors: tuple[str, ...]
@@ -97,8 +97,8 @@ class InputDemand:
 class InhibitorDemand:
     """Translation coordinates for one canonical inhibitor pattern."""
 
-    arc_identity: CpnArcIdentifier
-    place_identity: CpnPlaceIdentifier
+    arc_identifier: CpnArcIdentifier
+    place_identifier: CpnPlaceIdentifier
     pattern_index: int
     allowed_colors: tuple[str, ...]
 
@@ -107,8 +107,8 @@ class InhibitorDemand:
 class OutputCoordinate:
     """Translation coordinates for one generated output occurrence."""
 
-    arc_identity: CpnArcIdentifier
-    place_identity: CpnPlaceIdentifier
+    arc_identifier: CpnArcIdentifier
+    place_identifier: CpnPlaceIdentifier
     template_index: int
     occurrence_key: str
 
@@ -117,7 +117,7 @@ class OutputCoordinate:
 class TransitionDemands:
     """Immutable translation coordinates for one exact transition."""
 
-    transition_identity: str
+    transition_identifier: str
     inputs: tuple[InputDemand, ...]
     inhibitors: tuple[InhibitorDemand, ...]
     outputs: tuple[OutputCoordinate, ...]
@@ -130,12 +130,12 @@ class ConstructedSnakesNet:
     net: Any
     transition_demands: tuple[TransitionDemands, ...]
 
-    def translation_for(self, transition_identity: str) -> TransitionDemands:
+    def translation_for(self, transition_identifier: str) -> TransitionDemands:
         """Return coordinates for one exact transition identity."""
         return next(
             item
             for item in self.transition_demands
-            if item.transition_identity == transition_identity
+            if item.transition_identifier == transition_identifier
         )
 
 
@@ -162,20 +162,20 @@ OUTPUT_CONSTRUCTOR_NAME = "_projectkoios_make_output_occurrence"
 
 
 def make_output_occurrence(
-    place_identity: str,
+    place_identifier: str,
     occurrence_key: str,
-    color_identity: str,
+    color_identifier: str,
     value_kind: str,
     value: None | bool | int | float | str | tuple[str, ...],
-    token_identity: str | None,
+    token_identifier: str | None,
 ) -> SnakesTokenOccurrence:
     """Construct an output wrapper for adapter-generated expressions only."""
     return SnakesTokenOccurrence(
-        place_identity,
+        place_identifier,
         occurrence_key,
         SnakesOccurrenceOrigin.PRODUCED,
-        color_identity,
+        color_identifier,
         value_kind,
         value,
-        token_identity,
+        token_identifier,
     )

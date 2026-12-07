@@ -74,15 +74,15 @@ def marking(definition: CpnDefinition, values: tuple[int, ...]) -> CpnMarking:
 
     Acceptance: The helper returns the exact requested anonymous integer multiset.
     """
-    color = definition.colors[0].identity
+    color = definition.colors[0].identifier
     tokens = tuple(
         CpnToken(color, CpnValue(CpnValueKind.INTEGER, value))
         for value in values
     )
     return CpnMarking(
         CpnMarkingIdentifier("marking"),
-        definition.identity,
-        (CpnPlaceMarking(definition.places[0].identity, tokens),),
+        definition.identifier,
+        (CpnPlaceMarking(definition.places[0].identifier, tokens),),
     )
 
 
@@ -105,18 +105,17 @@ def test_method__execute__enumeration__orders_and_deduplicates_value_bindings() 
     assert changed.identity != result.identity
     assert result.enabled_bindings is not None
     assert tuple(
-        binding.assignments[0].value.value
-        for binding in result.enabled_bindings
+        binding.variables[0].value.value for binding in result.enabled_bindings
     ) == (1, 2)
-    assert result.definition_identity == definition.identity
-    assert result.marking_identity == CpnMarkingIdentifier("marking")
-    assert result.expression_evaluator_identity.value == (
+    assert result.definition_identifier == definition.identifier
+    assert result.marking_identifier == CpnMarkingIdentifier("marking")
+    assert result.expression_evaluator_version.value == (
         "colored-petri-net-expression-evaluator-v1"
     )
-    assert result.ordering_policy_identity.value == (
+    assert result.ordering_policy_version.value == (
         "colored-petri-net-enablement-order-v1"
     )
-    assert result.transition_enabler_identity.value == (
+    assert result.transition_enabler_version.value == (
         "colored-petri-net-transition-enabler-v1"
     )
 
@@ -137,18 +136,18 @@ def test_method__execute__multiset_capacity__uses_separate_reservations() -> (
         for name in ("consume", "read_one", "read_two")
     )
     transition = CpnTransitionDefinition(
-        base.transitions[0].identity,
+        base.transitions[0].identifier,
         (consume, read_one, read_two),
         (),
         CpnGuardExpression(CpnGuardOperator.TRUE),
     )
-    color = base.colors[0].identity
-    place = base.places[0].identity
+    color = base.colors[0].identifier
+    place = base.places[0].identifier
     arcs = (
         CpnArcDefinition(
             CpnArcIdentifier("consume"),
             place,
-            transition.identity,
+            transition.identifier,
             CpnInputInscription(
                 CpnInputMode.CONSUME,
                 (CpnTokenPattern(consume, (color,)),),
@@ -157,7 +156,7 @@ def test_method__execute__multiset_capacity__uses_separate_reservations() -> (
         CpnArcDefinition(
             CpnArcIdentifier("read"),
             place,
-            transition.identity,
+            transition.identifier,
             CpnInputInscription(
                 CpnInputMode.READ,
                 (
@@ -168,12 +167,12 @@ def test_method__execute__multiset_capacity__uses_separate_reservations() -> (
         ),
     )
     definition = CpnDefinition(
-        base.identity,
+        base.identifier,
         base.colors,
         base.places,
         (transition,),
         arcs,
-        (transition.identity,),
+        (transition.identifier,),
     )
     one = SUT().execute(definition, marking(definition, (1,)))
     two = SUT().execute(definition, marking(definition, (1, 1)))
@@ -181,7 +180,7 @@ def test_method__execute__multiset_capacity__uses_separate_reservations() -> (
     assert two.enabled_bindings is not None
     assert len(two.enabled_bindings) == 1
     assert tuple(
-        item.value.value for item in two.enabled_bindings[0].assignments
+        item.value.value for item in two.enabled_bindings[0].variables
     ) == (
         1,
         1,
@@ -199,27 +198,27 @@ def test_method__execute__inhibitor__requires_absence_without_binding() -> None:
     base = valid_definition()
     transition = replace(
         base.transitions[0],
-        input_variable_identities=(),
-        external_output_variable_identities=(),
+        input_variable_names=(),
+        external_output_variable_names=(),
     )
     inhibitor = replace(
         base.arcs[0],
         input_inscription=CpnInputInscription(
             CpnInputMode.INHIBIT,
-            (CpnInhibitorPattern((base.colors[0].identity,)),),
+            (CpnInhibitorPattern((base.colors[0].identifier,)),),
         ),
     )
     definition = replace(
         base,
         transitions=(transition,),
         arcs=(inhibitor,),
-        transition_priority=(transition.identity,),
+        transition_priority=(transition.identifier,),
     )
     empty = SUT().execute(definition, marking(definition, ()))
     occupied = SUT().execute(definition, marking(definition, (1,)))
     assert empty.enabled_bindings is not None
     assert len(empty.enabled_bindings) == 1
-    assert empty.enabled_bindings[0].assignments == ()
+    assert empty.enabled_bindings[0].variables == ()
     assert occupied.enabled_bindings == ()
 
 
@@ -234,7 +233,7 @@ def test_method__execute__failures__retains_validation_and_version_state() -> (
     """
     definition = valid_definition()
     invalid_marking = CpnMarking(
-        CpnMarkingIdentifier("marking"), definition.identity, ()
+        CpnMarkingIdentifier("marking"), definition.identifier, ()
     )
     invalid = SUT().execute(definition, invalid_marking)
     assert invalid.enabled_bindings is None
@@ -245,7 +244,7 @@ def test_method__execute__failures__retains_validation_and_version_state() -> (
     unsupported = SUT().execute(
         definition,
         marking(definition, (1,)),
-        ordering_policy_identity=CpnOrderingPolicyVersion("unknown"),
+        ordering_policy_version=CpnOrderingPolicyVersion("unknown"),
     )
     assert unsupported.failure is not None
     assert unsupported.failure.code is (
@@ -294,7 +293,7 @@ def test_method__execute__arguments__rejects_wrong_nominal_types() -> None:
         SUT().execute(
             definition,
             state,
-            expression_evaluator_identity=CpnOrderingPolicyVersion("x"),  # type: ignore[arg-type]
+            expression_evaluator_version=CpnOrderingPolicyVersion("x"),  # type: ignore[arg-type]
         )
     with pytest.raises(TypeError):
 

@@ -33,7 +33,7 @@ from projectkoios.petrinet.cpn.expressions import (
 )
 from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
-    CpnBindingAssignment,
+    CpnBindingVariable,
 )
 from projectkoios.petrinet.cpn.binding.variable.name import (
     CpnBindingVariableName,
@@ -74,7 +74,7 @@ def binding() -> CpnBinding:
     return CpnBinding(
         CpnTransitionIdentifier("transition"),
         (
-            CpnBindingAssignment(
+            CpnBindingVariable(
                 CpnBindingVariableName("x"),
                 CpnValue(CpnValueKind.INTEGER, 2),
             ),
@@ -107,7 +107,7 @@ def test_method__evaluate_value__resolves_literal_and_bound_variable() -> None:
     literal = expression("value", CpnValueKind.STRING)
     variable = CpnValueExpression(
         CpnValueExpressionKind.VARIABLE,
-        variable_identity=CpnBindingVariableName("x"),
+        variable_name=CpnBindingVariableName("x"),
     )
     assert evaluator.evaluate_value(literal, binding()) is literal.literal
     assert evaluator.evaluate_value(variable, binding()).value == 2
@@ -122,7 +122,7 @@ def test_method__evaluate_value__rejects_absent_variable() -> None:
     """
     variable = CpnValueExpression(
         CpnValueExpressionKind.VARIABLE,
-        variable_identity=CpnBindingVariableName("missing"),
+        variable_name=CpnBindingVariableName("missing"),
     )
     with pytest.raises(KeyError):
         SUT().evaluate_value(variable, binding())

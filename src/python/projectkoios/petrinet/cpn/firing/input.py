@@ -22,7 +22,7 @@ class CpnFiringInput:
     """Exact immutable derivation inputs for one pure firing attempt."""
 
     definition: _CpnDefinition
-    transition_identity: _CpnTransitionIdentifier
+    transition_identifier: _CpnTransitionIdentifier
     predecessor_marking: _CpnMarking
     enablement_result: _CpnEnablementResult
     selection_result: _CpnSelectionResult
@@ -34,7 +34,7 @@ class CpnFiringInput:
         """Validate exact public nominal argument types only."""
         expected = (
             ("definition", _CpnDefinition),
-            ("transition_identity", _CpnTransitionIdentifier),
+            ("transition_identifier", _CpnTransitionIdentifier),
             ("predecessor_marking", _CpnMarking),
             ("enablement_result", _CpnEnablementResult),
             ("selection_result", _CpnSelectionResult),

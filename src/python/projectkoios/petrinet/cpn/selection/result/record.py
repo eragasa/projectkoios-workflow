@@ -48,8 +48,8 @@ class CpnSelectionResult:
     """One identity-bound selected, empty, no-match, or failure outcome."""
 
     enablement_result_identity: _CpnEnablementResultContentIdentity
-    selector_identity: _CpnBindingSelectorVersion
-    ordering_policy_identity: _CpnOrderingPolicyVersion
+    selector_version: _CpnBindingSelectorVersion
+    ordering_policy_version: _CpnOrderingPolicyVersion
     outcome: CpnSelectionOutcomeKind
     selected_binding: _CpnBinding | None = None
     directive: _CpnSelectionDirective | None = None
@@ -63,8 +63,8 @@ class CpnSelectionResult:
                 "enablement_result_identity",
                 _CpnEnablementResultContentIdentity,
             ),
-            ("selector_identity", _CpnBindingSelectorVersion),
-            ("ordering_policy_identity", _CpnOrderingPolicyVersion),
+            ("selector_version", _CpnBindingSelectorVersion),
+            ("ordering_policy_version", _CpnOrderingPolicyVersion),
             ("outcome", CpnSelectionOutcomeKind),
         )
         for name, nominal_type in expected:
@@ -132,8 +132,8 @@ class CpnSelectionResult:
                         "projectkoios.petrinet.cpn.selection-result-identity-v1"
                     ),
                     "enablement_result": self.enablement_result_identity.value,
-                    "selector": self.selector_identity.value,
-                    "ordering": self.ordering_policy_identity.value,
+                    "selector": self.selector_version.value,
+                    "ordering": self.ordering_policy_version.value,
                     "outcome": self.outcome.value,
                     "binding": (
                         None

@@ -252,9 +252,9 @@ def _transition(
     variable: CpnBindingVariableName = _EXTERNAL_VARIABLE,
 ) -> CpnTransitionDefinition:
     return CpnTransitionDefinition(
-        identity=CpnTransitionIdentifier("fixture.transition"),
-        input_variable_identities=(),
-        external_output_variable_identities=(variable,),
+        identifier=CpnTransitionIdentifier("fixture.transition"),
+        input_variable_names=(),
+        external_output_variable_names=(variable,),
         guard=CpnGuardExpression(CpnGuardOperator.TRUE),
     )
 
@@ -334,14 +334,14 @@ def test_mapper_maps_string_and_retains_separate_evidence() -> None:
 
     mapped = _execute(mapping, request, result)
 
-    assignment = mapped.external_output_binding.assignments[0]
+    assignment = mapped.external_output_binding.variables[0]
     assert mapped.mapping_identity == mapping.identity
     assert mapped.request_identity == request.identity
     assert mapped.result_identity == result.identity
-    assert mapped.external_output_binding.transition_identity.value == (
+    assert mapped.external_output_binding.transition_identifier.value == (
         "fixture.transition"
     )
-    assert assignment.variable_identity == _EXTERNAL_VARIABLE
+    assert assignment.name == _EXTERNAL_VARIABLE
     assert assignment.value.kind is CpnValueKind.STRING
     assert assignment.value.value == _OWNER_IDENTITY_TEXT
     assert mapped.source_output == result.outputs[0]

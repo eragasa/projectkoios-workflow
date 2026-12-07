@@ -29,12 +29,12 @@ class CpnEnablementResult:
     """Closed complete success or failure for one definition and marking."""
 
     identity: _CpnEnablementResultContentIdentity
-    definition_identity: _CpnDefinitionIdentifier
+    definition_identifier: _CpnDefinitionIdentifier
     selection_policy: _CpnSelectionPolicy
-    marking_identity: _CpnMarkingIdentifier
-    expression_evaluator_identity: _CpnExpressionEvaluatorVersion
-    ordering_policy_identity: _CpnOrderingPolicyVersion
-    transition_enabler_identity: _CpnTransitionEnablerVersion
+    marking_identifier: _CpnMarkingIdentifier
+    expression_evaluator_version: _CpnExpressionEvaluatorVersion
+    ordering_policy_version: _CpnOrderingPolicyVersion
+    transition_enabler_version: _CpnTransitionEnablerVersion
     enabled_bindings: tuple[_CpnBinding, ...] | None = None
     failure: _CpnEnablementFailure | None = None
 
@@ -42,15 +42,15 @@ class CpnEnablementResult:
         """Enforce exact nominal identities and one closed outcome variant."""
         expected = (
             ("identity", _CpnEnablementResultContentIdentity),
-            ("definition_identity", _CpnDefinitionIdentifier),
+            ("definition_identifier", _CpnDefinitionIdentifier),
             ("selection_policy", _CpnSelectionPolicy),
-            ("marking_identity", _CpnMarkingIdentifier),
+            ("marking_identifier", _CpnMarkingIdentifier),
             (
-                "expression_evaluator_identity",
+                "expression_evaluator_version",
                 _CpnExpressionEvaluatorVersion,
             ),
-            ("ordering_policy_identity", _CpnOrderingPolicyVersion),
-            ("transition_enabler_identity", _CpnTransitionEnablerVersion),
+            ("ordering_policy_version", _CpnOrderingPolicyVersion),
+            ("transition_enabler_version", _CpnTransitionEnablerVersion),
         )
         for name, nominal_type in expected:
             if type(getattr(self, name)) is not nominal_type:
@@ -76,8 +76,13 @@ class CpnEnablementResult:
             set(self.enabled_bindings)
         ) != len(self.enabled_bindings):
             raise ValueError("enabled_bindings must be unique")
-        if self.failure is not None and self.failure.identity != self.identity:
-            raise ValueError("failure identity must bind this result identity")
+        if (
+            self.failure is not None
+            and self.failure.result_identity != self.identity
+        ):
+            raise ValueError(
+                "failure result_identity must bind this result identity"
+            )
 
     @property
     def is_success(self) -> bool:

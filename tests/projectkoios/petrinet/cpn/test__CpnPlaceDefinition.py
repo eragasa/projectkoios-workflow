@@ -43,8 +43,8 @@ def test_constructor__allowed_colors__canonicalizes_unique_nonempty_set() -> (
     a = CpnColorIdentifier("a")
     b = CpnColorIdentifier("b")
     place = SUT(CpnPlaceIdentifier("place"), (b, a))
-    assert place.allowed_color_identities == (a, b)
+    assert place.allowed_color_identifiers == (a, b)
     with pytest.raises(ValueError):
-        SUT(place.identity, ())
+        SUT(place.identifier, ())
     with pytest.raises(ValueError):
-        SUT(place.identity, (a, a))
+        SUT(place.identifier, (a, a))

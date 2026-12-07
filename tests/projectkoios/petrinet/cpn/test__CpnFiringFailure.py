@@ -46,7 +46,7 @@ def test_constructor__structured_failure__retains_code_and_diagnostic() -> None:
         replace(
             firing_input,
             external_output_binding=CpnBinding(
-                firing_input.transition_identity, ()
+                firing_input.transition_identifier, ()
             ),
         )
     )

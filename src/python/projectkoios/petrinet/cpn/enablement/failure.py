@@ -24,7 +24,7 @@ class CpnEnablementFailureCode(StrEnum):
 class CpnEnablementFailure:
     """One structured failure with no enabled-binding payload."""
 
-    identity: _CpnEnablementResultContentIdentity
+    result_identity: _CpnEnablementResultContentIdentity
     code: CpnEnablementFailureCode
     operation_phase: str
     expected_condition: str
@@ -39,9 +39,12 @@ class CpnEnablementFailure:
 
     def __post_init__(self) -> None:
         """Validate immutable closed failure state."""
-        if type(self.identity) is not _CpnEnablementResultContentIdentity:
+        if (
+            type(self.result_identity)
+            is not _CpnEnablementResultContentIdentity
+        ):
             raise TypeError(
-                "identity must be CpnEnablementResultContentIdentity"
+                "result_identity must be CpnEnablementResultContentIdentity"
             )
         if not isinstance(self.code, CpnEnablementFailureCode):
             raise TypeError("code must be CpnEnablementFailureCode")

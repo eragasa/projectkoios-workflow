@@ -52,12 +52,12 @@ def test_constructor__variants__admits_exact_literal_and_variable_forms() -> (
     literal_expression = SUT(CpnValueExpressionKind.LITERAL, literal)
     variable_expression = SUT(
         CpnValueExpressionKind.VARIABLE,
-        variable_identity=variable,
+        variable_name=variable,
     )
     assert literal_expression.literal is literal
-    assert literal_expression.variable_identity is None
+    assert literal_expression.variable_name is None
     assert variable_expression.literal is None
-    assert variable_expression.variable_identity is variable
+    assert variable_expression.variable_name is variable
 
 
 @pytest.mark.parametrize(

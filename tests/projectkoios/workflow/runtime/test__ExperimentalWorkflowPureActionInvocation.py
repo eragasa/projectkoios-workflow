@@ -38,7 +38,7 @@ def test_invocation_maps_only_current_correlated_owner_success() -> None:
     )
     assert type(outcome.result) is WorkflowFiringSucceeded
     assert outcome.mapped_result is not None
-    assignment = outcome.mapped_result.external_output_binding.assignments[0]
+    assignment = outcome.mapped_result.external_output_binding.variables[0]
     assert assignment.value.value == "fixture.owner.artifact-set:1"
     assert fixture.firer.calls == 1
 

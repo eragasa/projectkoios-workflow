@@ -81,7 +81,9 @@ def test_cpn_plan_closes_definition_bytes_and_execution_profile() -> None:
         places=(
             replace(
                 definition.places[0],
-                allowed_color_identities=(CpnColorIdentifier("unknown.color"),),
+                allowed_color_identifiers=(
+                    CpnColorIdentifier("unknown.color"),
+                ),
             ),
         ),
     )

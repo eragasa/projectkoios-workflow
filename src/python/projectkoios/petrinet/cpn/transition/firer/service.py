@@ -74,7 +74,7 @@ from projectkoios.petrinet.cpn.token.identifier import (
 )
 
 
-_FIRER_IDENTITY = _CpnTransitionFirerVersion(
+_FIRER_VERSION = _CpnTransitionFirerVersion(
     "colored-petri-net-transition-firer-v1"
 )
 
@@ -164,13 +164,14 @@ class CpnTransitionFirer:
             (
                 item
                 for item in definition.transitions
-                if item.identity == binding.transition_identity
+                if item.identifier == binding.transition_identifier
             ),
             None,
         )
         if (
             transition is None
-            or firing_input.transition_identity != binding.transition_identity
+            or firing_input.transition_identifier
+            != binding.transition_identifier
         ):
             return self._failure(
                 firing_input,
@@ -181,9 +182,9 @@ class CpnTransitionFirer:
             )
         external = firing_input.external_output_binding
         if (
-            external.transition_identity != transition.identity
-            or tuple(item.variable_identity for item in external.assignments)
-            != transition.external_output_variable_identities
+            external.transition_identifier != transition.identifier
+            or tuple(item.name for item in external.variables)
+            != transition.external_output_variable_names
         ):
             return self._failure(
                 firing_input,
@@ -204,14 +205,14 @@ class CpnTransitionFirer:
             )
         consumed, read, inhibitors = occurrences
         combined = _CpnBinding(
-            transition.identity, binding.assignments + external.assignments
+            transition.identifier, binding.variables + external.variables
         )
         produced: list[_CpnProducedToken] = []
         evaluator = _CpnExpressionEvaluator()
         try:
             for arc in definition.arcs:
                 if (
-                    arc.transition_identity != transition.identity
+                    arc.transition_identifier != transition.identifier
                     or arc.output_inscription is None
                 ):
                     continue
@@ -222,9 +223,9 @@ class CpnTransitionFirer:
                         template.value_expression, combined
                     )
                     identity = None
-                    if template.token_identity_expression is not None:
+                    if template.token_identifier_expression is not None:
                         identity_value = evaluator.evaluate_value(
-                            template.token_identity_expression, combined
+                            template.token_identifier_expression, combined
                         )
                         if identity_value.kind is not _CpnValueKind.STRING:
                             raise TypeError(
@@ -232,10 +233,12 @@ class CpnTransitionFirer:
                             )
                         assert type(identity_value.value) is str
                         identity = _CpnTokenIdentifier(identity_value.value)
-                    token = _CpnToken(template.color_identity, value, identity)
+                    token = _CpnToken(
+                        template.color_identifier, value, identity
+                    )
                     produced.append(
                         _CpnProducedToken(
-                            arc.identity, arc.place_identity, index, token
+                            arc.identifier, arc.place_identifier, index, token
                         )
                     )
         except (KeyError, TypeError, ValueError) as exc:
@@ -247,56 +250,58 @@ class CpnTransitionFirer:
                 f"{type(exc).__name__}: {exc}",
             )
         consumed_coordinates = {
-            (item.place_identity, item.occurrence_ordinal) for item in consumed
+            (item.place_identifier, item.occurrence_ordinal)
+            for item in consumed
         }
         retained_identities = {
-            token.token_identity
+            token.token_identifier
             for place in marking.places
             for index, token in enumerate(place.tokens)
-            if (place.place_identity, index) not in consumed_coordinates
-            and token.token_identity is not None
+            if (place.place_identifier, index) not in consumed_coordinates
+            and token.token_identifier is not None
         }
         produced_identities = tuple(
-            item.token.token_identity
+            item.token.token_identifier
             for item in produced
-            if item.token.token_identity is not None
+            if item.token.token_identifier is not None
         )
         if len(set(produced_identities)) != len(produced_identities) or (
             retained_identities & set(produced_identities)
         ):
             return self._failure(
                 firing_input,
-                _CpnFiringFailureCode.TOKEN_IDENTITY_COLLISION,
+                _CpnFiringFailureCode.TOKEN_IDENTIFIER_COLLISION,
                 "produced_identity_validation",
                 "new unique identities or identities released by consumption",
                 "produced identity is duplicate or collides with a retained token",
             )
         produced_by_place: dict[_CpnPlaceIdentifier, list[_CpnToken]] = {}
         for item in produced:
-            produced_by_place.setdefault(item.place_identity, []).append(
+            produced_by_place.setdefault(item.place_identifier, []).append(
                 item.token
             )
         successor_places = tuple(
             _CpnPlaceMarking(
-                place.place_identity,
+                place.place_identifier,
                 tuple(
                     token
                     for index, token in enumerate(place.tokens)
-                    if (place.place_identity, index) not in consumed_coordinates
+                    if (place.place_identifier, index)
+                    not in consumed_coordinates
                 )
-                + tuple(produced_by_place.get(place.place_identity, ())),
+                + tuple(produced_by_place.get(place.place_identifier, ())),
             )
             for place in marking.places
         )
-        successor_identity = _CpnMarkingIdentifier(
+        successor_identifier = _CpnMarkingIdentifier(
             content_digest(
                 {
                     "domain": "projectkoios.petrinet.cpn.successor-marking-v1",
-                    "definition": definition.identity.value,
-                    "predecessor": marking.identity.value,
+                    "definition": definition.identifier.value,
+                    "predecessor": marking.identifier.value,
                     "places": [
                         {
-                            "place": place.place_identity.value,
+                            "place": place.place_identifier.value,
                             "tokens": [
                                 _token_state(token) for token in place.tokens
                             ],
@@ -307,7 +312,7 @@ class CpnTransitionFirer:
             )
         )
         successor = _CpnMarking(
-            successor_identity, definition.identity, successor_places
+            successor_identifier, definition.identifier, successor_places
         )
         if not _CpnMarkingValidator().execute(definition, successor).is_valid:
             return self._failure(
@@ -318,7 +323,7 @@ class CpnTransitionFirer:
                 "produced tokens make the successor invalid",
             )
         audit = _CpnFiringAudit(
-            consumed, read, inhibitors, tuple(produced), _FIRER_IDENTITY
+            consumed, read, inhibitors, tuple(produced), _FIRER_VERSION
         )
         result_identity = _CpnFiringResultContentIdentity(
             content_digest(
@@ -326,7 +331,7 @@ class CpnTransitionFirer:
                     "domain": "projectkoios.petrinet.cpn.firing-result-v1",
                     "enablement": firing_input.enablement_result.identity.value,
                     "selection": firing_input.selection_result.identity.value,
-                    "transition": firing_input.transition_identity.value,
+                    "transition": firing_input.transition_identifier.value,
                     "selected_binding": _binding_state(
                         firing_input.selected_binding
                     ),
@@ -338,7 +343,7 @@ class CpnTransitionFirer:
                         if firing_input.directive_identity is None
                         else firing_input.directive_identity.value
                     ),
-                    "successor": successor.identity.value,
+                    "successor": successor.identifier.value,
                     "consumed": [
                         self._occurrence_state(item) for item in consumed
                     ],
@@ -349,7 +354,7 @@ class CpnTransitionFirer:
                     "produced": tuple(
                         self._produced_state(item) for item in produced
                     ),
-                    "firer": _FIRER_IDENTITY.value,
+                    "firer": _FIRER_VERSION.value,
                 }
             )
         )
@@ -375,10 +380,10 @@ class CpnTransitionFirer:
         | None
     ):
         """Return the least feasible occurrence assignment for one value binding."""
-        values = {
-            item.variable_identity: item.value for item in binding.assignments
+        values = {item.name: item.value for item in binding.variables}
+        by_place = {
+            item.place_identifier: item.tokens for item in marking.places
         }
-        by_place = {item.place_identity: item.tokens for item in marking.places}
         demands: list[
             tuple[
                 _CpnArcDefinition,
@@ -391,21 +396,22 @@ class CpnTransitionFirer:
         inhibitors: list[_CpnInhibitorEvaluation] = []
         for arc in definition.arcs:
             if (
-                arc.transition_identity != binding.transition_identity
+                arc.transition_identifier != binding.transition_identifier
                 or arc.input_inscription is None
             ):
                 continue
             inscription = arc.input_inscription
-            tokens = by_place[arc.place_identity]
+            tokens = by_place[arc.place_identifier]
             if inscription.mode is _CpnInputMode.INHIBIT:
                 for index, pattern in enumerate(inscription.patterns):
                     count = sum(
-                        token.color_identity in pattern.allowed_color_identities
+                        token.color_identifier
+                        in pattern.allowed_color_identifiers
                         for token in tokens
                     )
                     inhibitors.append(
                         _CpnInhibitorEvaluation(
-                            arc.identity, arc.place_identity, index, count
+                            arc.identifier, arc.place_identifier, index, count
                         )
                     )
                     if count:
@@ -413,14 +419,14 @@ class CpnTransitionFirer:
                 continue
             for index, pattern in enumerate(inscription.patterns):
                 assert type(pattern) is _CpnTokenPattern
-                expected = values[pattern.variable_identity]
+                expected = values[pattern.variable_name]
                 demands.append((arc, inscription.mode, index, pattern))
                 candidates.append(
                     tuple(
                         (ordinal, token)
                         for ordinal, token in enumerate(tokens)
-                        if token.color_identity
-                        in pattern.allowed_color_identities
+                        if token.color_identifier
+                        in pattern.allowed_color_identifiers
                         and token.value == expected
                     )
                 )
@@ -434,13 +440,13 @@ class CpnTransitionFirer:
             for (arc, mode, index, _), (ordinal, token) in zip(
                 demands, selected, strict=True
             ):
-                key = (arc.place_identity, mode, ordinal)
+                key = (arc.place_identifier, mode, ordinal)
                 if key in reserved:
                     feasible = False
                     break
                 reserved.add(key)
                 occurrence = _CpnTokenOccurrence(
-                    arc.identity, arc.place_identity, index, ordinal, token
+                    arc.identifier, arc.place_identifier, index, ordinal, token
                 )
                 (consumed if mode is _CpnInputMode.CONSUME else read).append(
                     occurrence
@@ -455,8 +461,8 @@ class CpnTransitionFirer:
     ) -> dict[str, SerializableValue]:
         """Return canonical identity state for one occurrence audit."""
         return {
-            "arc": item.arc_identity.value,
-            "place": item.place_identity.value,
+            "arc": item.arc_identifier.value,
+            "place": item.place_identifier.value,
             "pattern": item.pattern_index,
             "ordinal": item.occurrence_ordinal,
             "token": _token_state(item.token),
@@ -468,8 +474,8 @@ class CpnTransitionFirer:
     ) -> dict[str, SerializableValue]:
         """Return typed identity state for one inhibitor audit."""
         return {
-            "arc": item.arc_identity.value,
-            "place": item.place_identity.value,
+            "arc": item.arc_identifier.value,
+            "place": item.place_identifier.value,
             "pattern": item.pattern_index,
             "matching_count": item.matching_count,
         }
@@ -480,8 +486,8 @@ class CpnTransitionFirer:
     ) -> dict[str, SerializableValue]:
         """Return typed identity state for one produced-token audit."""
         return {
-            "arc": item.arc_identity.value,
-            "place": item.place_identity.value,
+            "arc": item.arc_identifier.value,
+            "place": item.place_identifier.value,
             "index": item.template_index,
             "token": _token_state(item.token),
         }
@@ -501,11 +507,11 @@ class CpnTransitionFirer:
                 {
                     "domain": "projectkoios.petrinet.cpn.firing-result-v1",
                     "firing_input": _represented_state(firing_input),
-                    "definition": firing_input.definition.identity.value,
-                    "predecessor": firing_input.predecessor_marking.identity.value,
+                    "definition": firing_input.definition.identifier.value,
+                    "predecessor": firing_input.predecessor_marking.identifier.value,
                     "enablement": firing_input.enablement_result.identity.value,
                     "selection": firing_input.selection_result.identity.value,
-                    "transition": firing_input.transition_identity.value,
+                    "transition": firing_input.transition_identifier.value,
                     "selected_binding": _binding_state(
                         firing_input.selected_binding
                     ),
@@ -525,12 +531,12 @@ class CpnTransitionFirer:
                         (
                             item.path,
                             item.code.value,
-                            item.related_identities,
+                            item.related_identifiers,
                             item.message,
                         )
                         for item in issues
                     ],
-                    "firer": _FIRER_IDENTITY.value,
+                    "firer": _FIRER_VERSION.value,
                 }
             )
         )

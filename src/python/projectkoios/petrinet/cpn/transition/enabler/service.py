@@ -42,7 +42,7 @@ from projectkoios.petrinet.cpn.expressions import (
 )
 from projectkoios.petrinet.cpn.markings import (
     CpnBinding as _CpnBinding,
-    CpnBindingAssignment as _CpnBindingAssignment,
+    CpnBindingVariable as _CpnBindingVariable,
     CpnMarking as _CpnMarking,
 )
 from ...validation import (
@@ -57,13 +57,13 @@ from ...values import (
 )
 
 
-_EXPRESSION_EVALUATOR_IDENTITY = _CpnExpressionEvaluatorVersion(
+_EXPRESSION_EVALUATOR_VERSION = _CpnExpressionEvaluatorVersion(
     "colored-petri-net-expression-evaluator-v1"
 )
-_ORDERING_POLICY_IDENTITY = _CpnOrderingPolicyVersion(
+_ORDERING_POLICY_VERSION = _CpnOrderingPolicyVersion(
     "colored-petri-net-enablement-order-v1"
 )
-_TRANSITION_ENABLER_IDENTITY = _CpnTransitionEnablerVersion(
+_TRANSITION_ENABLER_VERSION = _CpnTransitionEnablerVersion(
     "colored-petri-net-transition-enabler-v1"
 )
 
@@ -83,9 +83,9 @@ def _identity_value(value: _CpnValue) -> SerializableValue:
 def _result_identity(
     definition: _CpnDefinition,
     marking: _CpnMarking,
-    expression_identity: _CpnExpressionEvaluatorVersion,
-    ordering_identity: _CpnOrderingPolicyVersion,
-    enabler_identity: _CpnTransitionEnablerVersion,
+    expression_evaluator_version: _CpnExpressionEvaluatorVersion,
+    ordering_policy_version: _CpnOrderingPolicyVersion,
+    transition_enabler_version: _CpnTransitionEnablerVersion,
     bindings: tuple[_CpnBinding, ...] | None,
     failure: tuple[SerializableValue, ...] | None,
 ) -> _CpnEnablementResultContentIdentity:
@@ -94,14 +94,14 @@ def _result_identity(
     if bindings is not None:
         encoded_bindings = tuple(
             {
-                "transition": binding.transition_identity.value,
+                "transition": binding.transition_identifier.value,
                 "assignments": tuple(
                     {
-                        "variable": assignment.variable_identity.value,
+                        "variable": assignment.name.value,
                         "kind": assignment.value.kind.value,
                         "value": _identity_value(assignment.value),
                     }
-                    for assignment in binding.assignments
+                    for assignment in binding.variables
                 ),
             }
             for binding in bindings
@@ -111,9 +111,9 @@ def _result_identity(
         "definition": _represented_state(definition),
         "selection_policy": definition.selection_policy.value,
         "marking": _represented_state(marking),
-        "expression": expression_identity.value,
-        "ordering": ordering_identity.value,
-        "enabler": enabler_identity.value,
+        "expression": expression_evaluator_version.value,
+        "ordering": ordering_policy_version.value,
+        "enabler": transition_enabler_version.value,
         "bindings": encoded_bindings,
         "failure": failure,
     }
@@ -131,11 +131,11 @@ class CpnTransitionEnabler:
         self,
         definition: _CpnDefinition,
         marking: _CpnMarking,
-        expression_evaluator_identity: _CpnExpressionEvaluatorVersion = (
-            _EXPRESSION_EVALUATOR_IDENTITY
+        expression_evaluator_version: _CpnExpressionEvaluatorVersion = (
+            _EXPRESSION_EVALUATOR_VERSION
         ),
-        ordering_policy_identity: _CpnOrderingPolicyVersion = (
-            _ORDERING_POLICY_IDENTITY
+        ordering_policy_version: _CpnOrderingPolicyVersion = (
+            _ORDERING_POLICY_VERSION
         ),
     ) -> _CpnEnablementResult:
         """Return complete deterministic enablement or one structured failure.
@@ -148,14 +148,14 @@ class CpnTransitionEnabler:
             (definition, _CpnDefinition, "definition"),
             (marking, _CpnMarking, "marking"),
             (
-                expression_evaluator_identity,
+                expression_evaluator_version,
                 _CpnExpressionEvaluatorVersion,
-                "expression_evaluator_identity",
+                "expression_evaluator_version",
             ),
             (
-                ordering_policy_identity,
+                ordering_policy_version,
                 _CpnOrderingPolicyVersion,
-                "ordering_policy_identity",
+                "ordering_policy_version",
             ),
         )
         for value, nominal_type, name in expected:
@@ -164,9 +164,9 @@ class CpnTransitionEnabler:
         common = (
             definition,
             marking,
-            expression_evaluator_identity,
-            ordering_policy_identity,
-            _TRANSITION_ENABLER_IDENTITY,
+            expression_evaluator_version,
+            ordering_policy_version,
+            _TRANSITION_ENABLER_VERSION,
         )
         definition_validation = _CpnDefinitionValidator().execute(definition)
         if not definition_validation.is_valid:
@@ -190,21 +190,21 @@ class CpnTransitionEnabler:
                 "enablement was not evaluated",
                 marking_validation.issues,
             )
-        if expression_evaluator_identity != _EXPRESSION_EVALUATOR_IDENTITY:
+        if expression_evaluator_version != _EXPRESSION_EVALUATOR_VERSION:
             return self._unsupported(
                 common,
                 _CpnEnablementFailureCode.UNSUPPORTED_EXPRESSION_EVALUATOR,
                 "expression_evaluator_resolution",
-                _EXPRESSION_EVALUATOR_IDENTITY.value,
-                expression_evaluator_identity.value,
+                _EXPRESSION_EVALUATOR_VERSION.value,
+                expression_evaluator_version.value,
             )
-        if ordering_policy_identity != _ORDERING_POLICY_IDENTITY:
+        if ordering_policy_version != _ORDERING_POLICY_VERSION:
             return self._unsupported(
                 common,
                 _CpnEnablementFailureCode.UNSUPPORTED_ORDERING_POLICY,
                 "ordering_policy_resolution",
-                _ORDERING_POLICY_IDENTITY.value,
-                ordering_policy_identity.value,
+                _ORDERING_POLICY_VERSION.value,
+                ordering_policy_version.value,
             )
 
         priority = {
@@ -213,14 +213,14 @@ class CpnTransitionEnabler:
         }
         enabled: set[_CpnBinding] = set()
         by_place = {
-            place.place_identity: place.tokens for place in marking.places
+            place.place_identifier: place.tokens for place in marking.places
         }
         evaluator = _CpnExpressionEvaluator()
         for transition in definition.transitions:
             arcs = tuple(
                 arc
                 for arc in definition.arcs
-                if arc.transition_identity == transition.identity
+                if arc.transition_identifier == transition.identifier
                 and arc.input_inscription is not None
             )
             inhibited = False
@@ -229,12 +229,12 @@ class CpnTransitionEnabler:
             for arc in arcs:
                 inscription = arc.input_inscription
                 assert inscription is not None
-                tokens = by_place[arc.place_identity]
+                tokens = by_place[arc.place_identifier]
                 if inscription.mode is _CpnInputMode.INHIBIT:
                     for pattern in inscription.patterns:
                         if any(
-                            token.color_identity
-                            in pattern.allowed_color_identities
+                            token.color_identifier
+                            in pattern.allowed_color_identifiers
                             for token in tokens
                         ):
                             inhibited = True
@@ -245,14 +245,14 @@ class CpnTransitionEnabler:
                 for pattern in inscription.patterns:
                     assert type(pattern) is _CpnTokenPattern
                     demands.append(
-                        (arc.place_identity, inscription.mode, pattern)
+                        (arc.place_identifier, inscription.mode, pattern)
                     )
                     candidates.append(
                         tuple(
                             (index, token)
                             for index, token in enumerate(tokens)
-                            if token.color_identity
-                            in pattern.allowed_color_identities
+                            if token.color_identifier
+                            in pattern.allowed_color_identifiers
                         )
                     )
             if inhibited or any(not items for items in candidates):
@@ -270,14 +270,14 @@ class CpnTransitionEnabler:
                         feasible = False
                         break
                     reserved.add(key)
-                    values[pattern.variable_identity] = token.value
+                    values[pattern.variable_name] = token.value
                 if not feasible:
                     continue
                 binding = _CpnBinding(
-                    transition.identity,
+                    transition.identifier,
                     tuple(
-                        _CpnBindingAssignment(variable, values[variable])
-                        for variable in transition.input_variable_identities
+                        _CpnBindingVariable(variable, values[variable])
+                        for variable in transition.input_variable_names
                     ),
                 )
                 try:
@@ -290,7 +290,7 @@ class CpnTransitionEnabler:
                         _CpnEnablementFailureCode.GUARD_EVALUATION_FAILED,
                         "guard_evaluation",
                         "a total well-typed guard for every feasible binding",
-                        f"guard failed for transition {transition.identity.value}",
+                        f"guard failed for transition {transition.identifier.value}",
                         f"{type(exc).__name__}: {exc}",
                     )
                 if guard_value:
@@ -299,22 +299,20 @@ class CpnTransitionEnabler:
             sorted(
                 enabled,
                 key=lambda binding: (
-                    priority[binding.transition_identity],
-                    tuple(
-                        _value_key(item.value) for item in binding.assignments
-                    ),
+                    priority[binding.transition_identifier],
+                    tuple(_value_key(item.value) for item in binding.variables),
                 ),
             )
         )
         identity = _result_identity(*common, ordered, None)
         return _CpnEnablementResult(
             identity,
-            definition.identity,
+            definition.identifier,
             definition.selection_policy,
-            marking.identity,
-            expression_evaluator_identity,
-            ordering_policy_identity,
-            _TRANSITION_ENABLER_IDENTITY,
+            marking.identifier,
+            expression_evaluator_version,
+            ordering_policy_version,
+            _TRANSITION_ENABLER_VERSION,
             enabled_bindings=ordered,
         )
 
@@ -339,7 +337,7 @@ class CpnTransitionEnabler:
             (
                 issue.path,
                 issue.code.value,
-                issue.related_identities,
+                issue.related_identifiers,
                 issue.message,
             )
             for issue in issues
@@ -365,18 +363,18 @@ class CpnTransitionEnabler:
         (
             definition,
             marking,
-            expression_identity,
-            ordering_identity,
-            enabler_identity,
+            expression_evaluator_version,
+            ordering_policy_version,
+            transition_enabler_version,
         ) = common
         return _CpnEnablementResult(
             result_identity,
-            definition.identity,
+            definition.identifier,
             definition.selection_policy,
-            marking.identity,
-            expression_identity,
-            ordering_identity,
-            enabler_identity,
+            marking.identifier,
+            expression_evaluator_version,
+            ordering_policy_version,
+            transition_enabler_version,
             failure=failure,
         )
 

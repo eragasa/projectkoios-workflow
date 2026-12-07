@@ -45,7 +45,7 @@ def test_constructor__allowed_colors__canonicalizes_unique_nonempty_set() -> (
     variable = CpnBindingVariableName("x")
     a = CpnColorIdentifier("a")
     b = CpnColorIdentifier("b")
-    assert SUT(variable, (b, a)).allowed_color_identities == (a, b)
+    assert SUT(variable, (b, a)).allowed_color_identifiers == (a, b)
     with pytest.raises(ValueError):
         SUT(variable, ())
     with pytest.raises(ValueError):

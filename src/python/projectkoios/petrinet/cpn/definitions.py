@@ -2,7 +2,7 @@
 
 Definitions compose nominal colors, places, transitions, arcs, closed guards,
 and inscriptions without embedding a marking, Workflow payload policy, effects,
-persistence, or a wire version. Intrinsic collection identity and total-priority
+persistence, or a wire version. Intrinsic collection identifier and total-priority
 invariants are enforced here; graph references, admitted values, variable
 completeness, and definition/marking compatibility belong to the structural
 validator.
@@ -35,7 +35,7 @@ class CpnSelectionPolicy(StrEnum):
     """Definition-owned permission for binding selection.
 
     ``DETERMINISTIC_ONLY`` permits only canonical default selection.
-    ``DIRECTED_ALLOWED`` additionally permits an explicit identity-bound directive.
+    ``DIRECTED_ALLOWED`` additionally permits an explicit identifier-bound directive.
     """
 
     DETERMINISTIC_ONLY = "deterministic_only"
@@ -48,11 +48,11 @@ class CpnColorDefinition:
 
     Parameters
     ----------
-    identity
-        Nominal color identity.
+    identifier
+        Nominal color identifier.
     allowed_value_kinds
         Nonempty unique admitted generic kinds, stored in canonical enum-value
-        order. Workflow payload-type identities do not belong to this record.
+        order. Workflow payload-type identifiers do not belong to this record.
 
     Raises
     ------
@@ -67,13 +67,13 @@ class CpnColorDefinition:
     ``NONE`` kind rather than an empty admitted set.
     """
 
-    identity: _CpnColorIdentifier
+    identifier: _CpnColorIdentifier
     allowed_value_kinds: tuple[_CpnValueKind, ...]
 
     def __post_init__(self) -> None:
         """Validate and canonicalize the owned admitted-kind set."""
-        if type(self.identity) is not _CpnColorIdentifier:
-            raise TypeError("identity must be CpnColorIdentifier")
+        if type(self.identifier) is not _CpnColorIdentifier:
+            raise TypeError("identifier must be CpnColorIdentifier")
         if type(self.allowed_value_kinds) is not tuple or any(
             not isinstance(kind, _CpnValueKind)
             for kind in self.allowed_value_kinds
@@ -100,10 +100,10 @@ class CpnPlaceDefinition:
 
     Parameters
     ----------
-    identity
-        Nominal place identity.
-    allowed_color_identities
-        Nonempty unique admitted colors in canonical identity order.
+    identifier
+        Nominal place identifier.
+    allowed_color_identifiers
+        Nonempty unique admitted colors in canonical identifier order.
 
     Raises
     ------
@@ -113,32 +113,32 @@ class CpnPlaceDefinition:
         The admitted color set is empty or contains duplicates.
     """
 
-    identity: _CpnPlaceIdentifier
-    allowed_color_identities: tuple[_CpnColorIdentifier, ...]
+    identifier: _CpnPlaceIdentifier
+    allowed_color_identifiers: tuple[_CpnColorIdentifier, ...]
 
     def __post_init__(self) -> None:
         """Validate and canonicalize the owned admitted-color set."""
-        if type(self.identity) is not _CpnPlaceIdentifier:
-            raise TypeError("identity must be CpnPlaceIdentifier")
-        if type(self.allowed_color_identities) is not tuple or any(
+        if type(self.identifier) is not _CpnPlaceIdentifier:
+            raise TypeError("identifier must be CpnPlaceIdentifier")
+        if type(self.allowed_color_identifiers) is not tuple or any(
             type(color) is not _CpnColorIdentifier
-            for color in self.allowed_color_identities
+            for color in self.allowed_color_identifiers
         ):
             raise TypeError(
-                "allowed_color_identities must be a tuple of CpnColorIdentifier"
+                "allowed_color_identifiers must be a tuple of CpnColorIdentifier"
             )
-        if not self.allowed_color_identities:
-            raise ValueError("allowed_color_identities must not be empty")
-        if len(set(self.allowed_color_identities)) != len(
-            self.allowed_color_identities
+        if not self.allowed_color_identifiers:
+            raise ValueError("allowed_color_identifiers must not be empty")
+        if len(set(self.allowed_color_identifiers)) != len(
+            self.allowed_color_identifiers
         ):
-            raise ValueError("allowed_color_identities must be unique")
+            raise ValueError("allowed_color_identifiers must be unique")
         object.__setattr__(
             self,
-            "allowed_color_identities",
+            "allowed_color_identifiers",
             tuple(
                 sorted(
-                    self.allowed_color_identities, key=lambda item: item.value
+                    self.allowed_color_identifiers, key=lambda item: item.value
                 )
             ),
         )
@@ -150,11 +150,11 @@ class CpnTransitionDefinition:
 
     Parameters
     ----------
-    identity
-        Nominal transition identity.
-    input_variable_identities
+    identifier
+        Nominal transition identifier.
+    input_variable_names
         Unique variables in exact definition-declared input-binding order.
-    external_output_variable_identities
+    external_output_variable_names
         Unique variables supplied only through the future explicit external-output
         binding. The two collections are disjoint.
     guard
@@ -165,21 +165,21 @@ class CpnTransitionDefinition:
     TypeError
         A field has the wrong nominal type or variable collection is mutable.
     ValueError
-        A binding variable identity occurs more than once.
+        A binding variable identifier occurs more than once.
     """
 
-    identity: _CpnTransitionIdentifier
-    input_variable_identities: tuple[_CpnBindingVariableName, ...]
-    external_output_variable_identities: tuple[_CpnBindingVariableName, ...]
+    identifier: _CpnTransitionIdentifier
+    input_variable_names: tuple[_CpnBindingVariableName, ...]
+    external_output_variable_names: tuple[_CpnBindingVariableName, ...]
     guard: _CpnGuardExpression
 
     def __post_init__(self) -> None:
         """Validate intrinsic transition fields while preserving variable order."""
-        if type(self.identity) is not _CpnTransitionIdentifier:
-            raise TypeError("identity must be CpnTransitionIdentifier")
+        if type(self.identifier) is not _CpnTransitionIdentifier:
+            raise TypeError("identifier must be CpnTransitionIdentifier")
         for field_name in (
-            "input_variable_identities",
-            "external_output_variable_identities",
+            "input_variable_names",
+            "external_output_variable_names",
         ):
             variables = getattr(self, field_name)
             if type(variables) is not tuple or any(
@@ -190,8 +190,8 @@ class CpnTransitionDefinition:
                 )
             if len(set(variables)) != len(variables):
                 raise ValueError(f"{field_name} must be unique")
-        if set(self.input_variable_identities) & set(
-            self.external_output_variable_identities
+        if set(self.input_variable_names) & set(
+            self.external_output_variable_names
         ):
             raise ValueError(
                 "input and external-output variables must be disjoint"
@@ -206,12 +206,12 @@ class CpnArcDefinition:
 
     Parameters
     ----------
-    identity
-        Nominal arc identity.
-    place_identity
-        Referenced nominal place identity.
-    transition_identity
-        Referenced nominal transition identity.
+    identifier
+        Nominal arc identifier.
+    place_identifier
+        Referenced nominal place identifier.
+    transition_identifier
+        Referenced nominal transition identifier.
     input_inscription
         Input demand for a place-to-transition arc, mutually exclusive with output.
     output_inscription
@@ -230,21 +230,21 @@ class CpnArcDefinition:
     as independent state.
     """
 
-    identity: _CpnArcIdentifier
-    place_identity: _CpnPlaceIdentifier
-    transition_identity: _CpnTransitionIdentifier
+    identifier: _CpnArcIdentifier
+    place_identifier: _CpnPlaceIdentifier
+    transition_identifier: _CpnTransitionIdentifier
     input_inscription: _CpnInputInscription | None = None
     output_inscription: _CpnOutputInscription | None = None
 
     def __post_init__(self) -> None:
         """Validate nominal references and exact inscription discrimination."""
-        if type(self.identity) is not _CpnArcIdentifier:
-            raise TypeError("identity must be CpnArcIdentifier")
-        if type(self.place_identity) is not _CpnPlaceIdentifier:
-            raise TypeError("place_identity must be CpnPlaceIdentifier")
-        if type(self.transition_identity) is not _CpnTransitionIdentifier:
+        if type(self.identifier) is not _CpnArcIdentifier:
+            raise TypeError("identifier must be CpnArcIdentifier")
+        if type(self.place_identifier) is not _CpnPlaceIdentifier:
+            raise TypeError("place_identifier must be CpnPlaceIdentifier")
+        if type(self.transition_identifier) is not _CpnTransitionIdentifier:
             raise TypeError(
-                "transition_identity must be CpnTransitionIdentifier"
+                "transition_identifier must be CpnTransitionIdentifier"
             )
         if self.input_inscription is not None and (
             type(self.input_inscription) is not _CpnInputInscription
@@ -272,12 +272,12 @@ class CpnDefinition:
 
     Parameters
     ----------
-    identity
-        Nominal identity of this exact definition.
+    identifier
+        Nominal identifier of this exact definition.
     colors, places, transitions, arcs
-        Unique definition components stored in canonical nominal-identity order.
+        Unique definition components stored in canonical nominal-identifier order.
     transition_priority
-        Exact permutation of every transition identity from highest to lowest
+        Exact permutation of every transition identifier from highest to lowest
         definition-owned selection priority.
 
     Raises
@@ -285,8 +285,8 @@ class CpnDefinition:
     TypeError
         A field has the wrong nominal type or a collection is mutable.
     ValueError
-        Component identities are duplicated or priority is not an exact transition
-        identity permutation.
+        Component identifiers are duplicated or priority is not an exact transition
+        identifier permutation.
 
     Notes
     -----
@@ -295,7 +295,7 @@ class CpnDefinition:
     and semantic compatibility belong to ``CpnDefinitionValidator``.
     """
 
-    identity: _CpnDefinitionIdentifier
+    identifier: _CpnDefinitionIdentifier
     colors: tuple[CpnColorDefinition, ...]
     places: tuple[CpnPlaceDefinition, ...]
     transitions: tuple[CpnTransitionDefinition, ...]
@@ -305,8 +305,8 @@ class CpnDefinition:
 
     def __post_init__(self) -> None:
         """Validate intrinsic collections, canonicalize them, and close priority."""
-        if type(self.identity) is not _CpnDefinitionIdentifier:
-            raise TypeError("identity must be CpnDefinitionIdentifier")
+        if type(self.identifier) is not _CpnDefinitionIdentifier:
+            raise TypeError("identifier must be CpnDefinitionIdentifier")
         collections = (
             ("colors", CpnColorDefinition),
             ("places", CpnPlaceDefinition),
@@ -321,13 +321,13 @@ class CpnDefinition:
                 raise TypeError(
                     f"{field_name} must be a tuple of {member_type.__name__}"
                 )
-            identities = tuple(value.identity for value in values)
-            if len(set(identities)) != len(identities):
-                raise ValueError(f"{field_name} identities must be unique")
+            identifiers = tuple(value.identifier for value in values)
+            if len(set(identifiers)) != len(identifiers):
+                raise ValueError(f"{field_name} identifiers must be unique")
             object.__setattr__(
                 self,
                 field_name,
-                tuple(sorted(values, key=lambda value: value.identity.value)),
+                tuple(sorted(values, key=lambda value: value.identifier.value)),
             )
         if not isinstance(self.selection_policy, CpnSelectionPolicy):
             raise TypeError("selection_policy must be CpnSelectionPolicy")
@@ -338,11 +338,11 @@ class CpnDefinition:
             raise TypeError(
                 "transition_priority must be a tuple of CpnTransitionIdentifier"
             )
-        transition_ids = tuple(item.identity for item in self.transitions)
+        transition_ids = tuple(item.identifier for item in self.transitions)
         if len(set(self.transition_priority)) != len(self.transition_priority):
-            raise ValueError("transition_priority identities must be unique")
+            raise ValueError("transition_priority identifiers must be unique")
         if set(self.transition_priority) != set(transition_ids):
             raise ValueError(
-                "transition_priority must contain every transition identity "
+                "transition_priority must contain every transition identifier "
                 "exactly once"
             )

@@ -1,4 +1,4 @@
-r"""Software verification of ``CpnBindingAssignment``.
+r"""Software verification of ``CpnBindingVariable``.
 
 Evidence profile: routine
 
@@ -23,7 +23,7 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-from projectkoios.petrinet.cpn.markings import CpnBindingAssignment
+from projectkoios.petrinet.cpn.markings import CpnBindingVariable
 from projectkoios.petrinet.cpn.binding.variable.name import (
     CpnBindingVariableName,
 )
@@ -34,7 +34,7 @@ from projectkoios.petrinet.cpn.values import (
 
 pytestmark = pytest.mark.software_verification
 
-SUT = CpnBindingAssignment
+SUT = CpnBindingVariable
 
 
 def test_constructor__fields__preserves_nominal_variable_and_value() -> None:
@@ -48,7 +48,7 @@ def test_constructor__fields__preserves_nominal_variable_and_value() -> None:
     variable = CpnBindingVariableName("x")
     value = CpnValue(CpnValueKind.INTEGER, 1)
     assignment = SUT(variable, value)
-    assert assignment.variable_identity is variable
+    assert assignment.name is variable
     assert assignment.value is value
 
 
@@ -74,7 +74,7 @@ def test_constructor__immutability__produces_frozen_record() -> None:
     [
         pytest.param(
             ("x", CpnValue(CpnValueKind.INTEGER, 1)),
-            id="lexical_variable_identity",
+            id="lexical_variable_name",
         ),
         pytest.param(
             (CpnBindingVariableName("x"), 1),

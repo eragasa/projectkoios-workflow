@@ -5,7 +5,7 @@
 ```mermaid
 classDiagram
     class CpnDefinition {
-        +identity
+        +identifier: CpnDefinitionIdentifier
         +colors
         +places
         +transitions
@@ -14,23 +14,23 @@ classDiagram
         +selection_policy
     }
     class CpnColorDefinition {
-        +identity
+        +identifier: CpnColorIdentifier
         +allowed_value_kinds
     }
     class CpnPlaceDefinition {
-        +identity
-        +allowed_color_identities
+        +identifier: CpnPlaceIdentifier
+        +allowed_color_identifiers
     }
     class CpnTransitionDefinition {
-        +identity
-        +input_variable_identities
-        +external_output_variable_identities
+        +identifier: CpnTransitionIdentifier
+        +input_variable_names
+        +external_output_variable_names
         +guard
     }
     class CpnArcDefinition {
-        +identity
-        +place_identity
-        +transition_identity
+        +identifier: CpnArcIdentifier
+        +place_identifier: CpnPlaceIdentifier
+        +transition_identifier: CpnTransitionIdentifier
         +input_inscription
         +output_inscription
     }

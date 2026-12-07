@@ -52,5 +52,10 @@ class CpnFiringResult:
         )
         if not valid:
             raise ValueError("firing fields do not match the outcome variant")
-        if self.failure is not None and self.failure.identity != self.identity:
-            raise ValueError("failure identity must bind this result identity")
+        if (
+            self.failure is not None
+            and self.failure.result_identity != self.identity
+        ):
+            raise ValueError(
+                "failure result_identity must bind this result identity"
+            )

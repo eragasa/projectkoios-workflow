@@ -26,7 +26,7 @@ import pytest
 
 from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
-    CpnBindingAssignment,
+    CpnBindingVariable,
 )
 from projectkoios.petrinet.cpn.binding.variable.name import (
     CpnBindingVariableName,
@@ -44,14 +44,14 @@ pytestmark = pytest.mark.software_verification
 SUT = CpnBinding
 
 
-def make_assignment(variable: str, value: int) -> CpnBindingAssignment:
+def make_assignment(variable: str, value: int) -> CpnBindingVariable:
     """Evidence ID: Owns no identifier; supports binding evidence.
 
     Requirement: Binding tests need explicit variable/value assignments.
 
     Acceptance: The helper returns the corresponding public assignment.
     """
-    return CpnBindingAssignment(
+    return CpnBindingVariable(
         CpnBindingVariableName(variable),
         CpnValue(CpnValueKind.INTEGER, value),
     )
@@ -70,7 +70,7 @@ def test_constructor__assignment_order__preserves_definition_owned_order() -> (
     z = make_assignment("z", 1)
     a = make_assignment("a", 2)
     binding = SUT(CpnTransitionIdentifier("transition"), (z, a))
-    assert binding.assignments == (z, a)
+    assert binding.variables == (z, a)
 
 
 def test_constructor__immutability__produces_frozen_record() -> None:
@@ -82,10 +82,10 @@ def test_constructor__immutability__produces_frozen_record() -> None:
     """
     binding = SUT(CpnTransitionIdentifier("transition"), ())
     with pytest.raises(FrozenInstanceError):
-        binding.assignments = ()  # type: ignore[misc]
+        binding.variables = ()  # type: ignore[misc]
 
 
-def test_constructor__variable_identity__rejects_duplicates() -> None:
+def test_constructor__variable_name__rejects_duplicates() -> None:
     """Evidence ID: SV-PETRINET-036
 
     Requirement: One variable appears at most once in a complete transition binding.
@@ -102,7 +102,7 @@ def test_constructor__variable_identity__rejects_duplicates() -> None:
 @pytest.mark.parametrize(
     "arguments",
     [
-        pytest.param(("transition", ()), id="lexical_transition_identity"),
+        pytest.param(("transition", ()), id="lexical_transition_identifier"),
         pytest.param(
             (CpnTransitionIdentifier("transition"), []),
             id="mutable_assignments",

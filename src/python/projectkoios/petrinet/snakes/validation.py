@@ -132,9 +132,9 @@ class SnakesExpressionCompiler:
         if expression.kind is CpnValueExpressionKind.LITERAL:
             assert expression.literal is not None
             return frozenset((expression.literal.kind,))
-        assert expression.variable_identity is not None
+        assert expression.variable_name is not None
         try:
-            return variable_kinds[expression.variable_identity]
+            return variable_kinds[expression.variable_name]
         except KeyError as exc:
             raise SnakesUnsupportedProfileError(
                 "expression variable is not bound by an input pattern"
@@ -199,9 +199,9 @@ class SnakesExpressionCompiler:
         role: str,
     ) -> str:
         """Resolve one definition-owned variable to a generated safe name."""
-        assert expression.variable_identity is not None
+        assert expression.variable_name is not None
         try:
-            return variable_sources[expression.variable_identity]
+            return variable_sources[expression.variable_name]
         except KeyError as exc:
             raise SnakesUnsupportedProfileError(
                 f"{role} variable is not bound by an input pattern"
@@ -246,7 +246,7 @@ class SnakesProfileValidator:
     def _reject_external_outputs(definition: CpnDefinition) -> None:
         """Reject the deferred result-admission surface."""
         if any(
-            transition.external_output_variable_identities
+            transition.external_output_variable_names
             for transition in definition.transitions
         ):
             raise SnakesUnsupportedProfileError(
@@ -260,7 +260,7 @@ class SnakesProfileValidator:
         for arc in definition.arcs:
             if arc.input_inscription is None:
                 continue
-            pair = (arc.place_identity, arc.transition_identity)
+            pair = (arc.place_identifier, arc.transition_identifier)
             modes_by_pair.setdefault(pair, set()).add(
                 arc.input_inscription.mode
             )
@@ -275,14 +275,14 @@ class SnakesProfileValidator:
     def _validate_expressions(self, definition: CpnDefinition) -> None:
         """Validate static kind closure for guards and output identities."""
         colors = {
-            item.identity: item.allowed_value_kinds
+            item.identifier: item.allowed_value_kinds
             for item in definition.colors
         }
         for transition in definition.transitions:
             variable_kinds: VariableKinds = {}
             for arc in definition.arcs:
                 if (
-                    arc.transition_identity != transition.identity
+                    arc.transition_identifier != transition.identifier
                     or arc.input_inscription is None
                     or arc.input_inscription.mode is CpnInputMode.INHIBIT
                 ):
@@ -294,11 +294,11 @@ class SnakesProfileValidator:
                         )
                     admitted = frozenset(
                         kind
-                        for color in pattern.allowed_color_identities
+                        for color in pattern.allowed_color_identifiers
                         for kind in colors[color]
                     )
-                    previous = variable_kinds.get(pattern.variable_identity)
-                    variable_kinds[pattern.variable_identity] = (
+                    previous = variable_kinds.get(pattern.variable_name)
+                    variable_kinds[pattern.variable_name] = (
                         admitted if previous is None else previous & admitted
                     )
             if any(not kinds for kinds in variable_kinds.values()):
@@ -307,24 +307,24 @@ class SnakesProfileValidator:
                 )
             self._compiler.validate_guard(transition.guard, variable_kinds)
             self._validate_output_identities(
-                definition, transition.identity, variable_kinds
+                definition, transition.identifier, variable_kinds
             )
 
     def _validate_output_identities(
         self,
         definition: CpnDefinition,
-        transition_identity: object,
+        transition_identifier: object,
         variable_kinds: VariableKinds,
     ) -> None:
         """Require optional produced-token identities to be strings."""
         for arc in definition.arcs:
             if (
-                arc.transition_identity != transition_identity
+                arc.transition_identifier != transition_identifier
                 or arc.output_inscription is None
             ):
                 continue
             for template in arc.output_inscription.templates:
-                expression = template.token_identity_expression
+                expression = template.token_identifier_expression
                 if expression is not None and self._compiler.value_kind_options(
                     expression, variable_kinds
                 ) != frozenset((CpnValueKind.STRING,)):

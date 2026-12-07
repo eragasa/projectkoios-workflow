@@ -32,7 +32,7 @@ from ...enablement.result.record import (
 )
 
 
-_SELECTOR_IDENTITY = _CpnBindingSelectorVersion(
+_SELECTOR_VERSION = _CpnBindingSelectorVersion(
     "colored-petri-net-binding-selector-v1"
 )
 
@@ -66,11 +66,11 @@ class CpnBindingSelector:
             _CpnOrderingPolicyVersion,
         ] = (
             enablement.identity,
-            _SELECTOR_IDENTITY,
-            enablement.ordering_policy_identity,
+            _SELECTOR_VERSION,
+            enablement.ordering_policy_version,
         )
         if (
-            definition.identity != enablement.definition_identity
+            definition.identifier != enablement.definition_identifier
             or definition.selection_policy is not enablement.selection_policy
         ):
             return _CpnSelectionResult(

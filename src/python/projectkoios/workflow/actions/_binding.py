@@ -12,7 +12,7 @@ from projectkoios.petrinet.cpn.binding.variable.name import (
 )
 from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
-    CpnBindingAssignment,
+    CpnBindingVariable,
 )
 from projectkoios.petrinet.cpn.transition.identifier import (
     CpnTransitionIdentifier,
@@ -55,19 +55,19 @@ class ExperimentalWorkflowSelectedBindingEncoder:
         validated = _reconstruct_binding(value)
         if validated != value:
             raise ValueError("selected binding differs after validation")
-        if len(value.assignments) > _MAX_ASSIGNMENTS:
+        if len(value.variables) > _MAX_ASSIGNMENTS:
             raise ValueError("selected binding exceeds 256 assignments")
         document = {
             "assignments": [
                 {
                     "kind": assignment.value.kind.value,
                     "value": _value_state(assignment.value),
-                    "variable_identity": assignment.variable_identity.value,
+                    "variable_identity": assignment.name.value,
                 }
-                for assignment in value.assignments
+                for assignment in value.variables
             ],
             "schema_identity": _BINDING_SCHEMA,
-            "transition_identity": value.transition_identity.value,
+            "transition_identity": value.transition_identifier.value,
         }
         payload = json.dumps(
             document,
@@ -91,33 +91,31 @@ def _reconstruct_binding(
     if type(value) is not CpnBinding:
         raise TypeError("value must be CpnBinding")
     _validate_identity_text(
-        value.transition_identity.value,
+        value.transition_identifier.value,
         "transition identity",
     )
-    assignments: list[CpnBindingAssignment] = []
-    for index, assignment in enumerate(value.assignments):
-        if type(assignment) is not CpnBindingAssignment:
+    assignments: list[CpnBindingVariable] = []
+    for index, assignment in enumerate(value.variables):
+        if type(assignment) is not CpnBindingVariable:
             raise TypeError(
                 f"selected binding assignment {index} has the wrong type"
             )
         _validate_identity_text(
-            assignment.variable_identity.value,
+            assignment.name.value,
             f"assignment {index} variable identity",
         )
         validated_value = _reconstruct_value(assignment.value, index)
         assignments.append(
-            CpnBindingAssignment(
-                variable_identity=CpnBindingVariableName(
-                    assignment.variable_identity.value
-                ),
+            CpnBindingVariable(
+                name=CpnBindingVariableName(assignment.name.value),
                 value=validated_value,
             )
         )
     return CpnBinding(
-        transition_identity=CpnTransitionIdentifier(
-            value.transition_identity.value
+        transition_identifier=CpnTransitionIdentifier(
+            value.transition_identifier.value
         ),
-        assignments=tuple(assignments),
+        variables=tuple(assignments),
     )
 
 

@@ -526,8 +526,10 @@ def _reconstruct_mapped_result(
         request_identity=value.request_identity,
         result_identity=value.result_identity,
         external_output_binding=CpnBinding(
-            transition_identity=value.external_output_binding.transition_identity,
-            assignments=value.external_output_binding.assignments,
+            transition_identifier=(
+                value.external_output_binding.transition_identifier
+            ),
+            variables=value.external_output_binding.variables,
         ),
         source_output=value.source_output,
         evidence=value.evidence,

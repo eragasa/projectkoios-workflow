@@ -43,6 +43,9 @@ from projectkoios.petrinet.cpn.binding.variable.name import (
     CpnBindingVariableName,
 )
 from projectkoios.petrinet.cpn.place.identifier import CpnPlaceIdentifier
+from projectkoios.petrinet.cpn.transition.identifier import (
+    CpnTransitionIdentifier,
+)
 from projectkoios.petrinet.cpn.validation import (
     CpnDefinitionValidator,
     CpnValidationIssueCode,
@@ -65,7 +68,7 @@ def issue_signatures(
     Acceptance: The helper projects no less than path, code, identities, and message.
     """
     return tuple(
-        (item.path, item.code, item.related_identities, item.message)
+        (item.path, item.code, item.related_identifiers, item.message)
         for item in result.issues
     )
 
@@ -91,7 +94,7 @@ def test_method__execute__returns_exact_ordered_relationship_findings() -> None:
     """
     base = valid_definition()
     transition = CpnTransitionDefinition(
-        base.transitions[0].identity,
+        base.transitions[0].identifier,
         (CpnBindingVariableName("input"),),
         (CpnBindingVariableName("output"),),
         CpnGuardExpression(
@@ -102,14 +105,14 @@ def test_method__execute__returns_exact_ordered_relationship_findings() -> None:
     )
     duplicate = CpnArcDefinition(
         CpnArcIdentifier("input-2"),
-        base.arcs[0].place_identity,
-        transition.identity,
+        base.arcs[0].place_identifier,
+        transition.identifier,
         base.arcs[0].input_inscription,
     )
     output = CpnArcDefinition(
         CpnArcIdentifier("output"),
-        base.places[0].identity,
-        transition.identity,
+        base.places[0].identifier,
+        transition.identifier,
         output_inscription=CpnOutputInscription(
             (
                 CpnTokenTemplate(
@@ -119,12 +122,12 @@ def test_method__execute__returns_exact_ordered_relationship_findings() -> None:
         ),
     )
     definition = CpnDefinition(
-        base.identity,
+        base.identifier,
         base.colors,
         base.places,
         (transition,),
         (base.arcs[0], duplicate, output),
-        (transition.identity,),
+        (transition.identifier,),
     )
     assert issue_signatures(SUT().execute(definition)) == (
         (
@@ -165,8 +168,8 @@ def test_method__execute__rejects_external_output_as_input_binder() -> None:
     base = valid_definition()
     transition = base.transitions[0]
     pattern = CpnTokenPattern(
-        transition.external_output_variable_identities[0],
-        (base.colors[0].identity,),
+        transition.external_output_variable_names[0],
+        (base.colors[0].identifier,),
     )
     input_arc = replace(
         base.arcs[0],
@@ -200,7 +203,7 @@ def test_method__execute__suppresses_cascades_from_unknown_references() -> None:
     """
     base = valid_definition()
     invalid_input = replace(
-        base.arcs[0], place_identity=CpnPlaceIdentifier("unknown-place")
+        base.arcs[0], place_identifier=CpnPlaceIdentifier("unknown-place")
     )
     definition = replace(base, arcs=(invalid_input, base.arcs[1]))
     assert issue_signatures(SUT().execute(definition)) == (
@@ -229,7 +232,7 @@ def test_method__execute__retains_repeated_and_nominal_findings() -> None:
     spellings remain repeated related identities without raising.
     """
     base = valid_definition()
-    external = base.transitions[0].external_output_variable_identities[0]
+    external = base.transitions[0].external_output_variable_names[0]
     comparison = CpnGuardExpression(
         CpnGuardOperator.EQUAL,
         left=variable(external.value),
@@ -253,8 +256,8 @@ def test_method__execute__retains_repeated_and_nominal_findings() -> None:
     same = "same"
     unknown_transition_arc = replace(
         base.arcs[0],
-        identity=CpnArcIdentifier(same),
-        transition_identity=base.transitions[0].identity.__class__(same),
+        identifier=CpnArcIdentifier(same),
+        transition_identifier=CpnTransitionIdentifier(same),
     )
     nominal_result = SUT().execute(
         replace(base, arcs=(unknown_transition_arc,))

@@ -30,7 +30,9 @@ pytestmark = pytest.mark.software_verification
 SUT = CpnValidationIssue
 
 
-def test_constructor__finding_state__canonicalizes_related_identities() -> None:
+def test_constructor__finding_state__canonicalizes_related_identifiers() -> (
+    None
+):
     """Evidence ID: SV-PETRINET-083
 
     Requirement: Findings have nonempty paths/messages and canonically ordered lexical
@@ -45,8 +47,8 @@ def test_constructor__finding_state__canonicalizes_related_identities() -> None:
         ("b", "a"),
         "message",
     )
-    assert issue.related_identities == ("a", "b")
+    assert issue.related_identifiers == ("a", "b")
     repeated = SUT(issue.code, ("path",), ("a", "a"), "message")
-    assert repeated.related_identities == ("a", "a")
+    assert repeated.related_identifiers == ("a", "a")
     with pytest.raises(ValueError):
         SUT(issue.code, (), ("a",), "message")

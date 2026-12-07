@@ -9,7 +9,7 @@ from projectkoios.petrinet.cpn.definitions import (
 )
 from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
-    CpnBindingAssignment,
+    CpnBindingVariable,
 )
 from projectkoios.petrinet.cpn.transition.identifier import (
     CpnTransitionIdentifier,
@@ -135,9 +135,9 @@ class ExperimentalWorkflowAsciiOutputMapper:
             raise ValueError("request definition identity differs from mapping")
         if request.context.transition_identity != binding.transition_identity:
             raise ValueError("request transition identity differs from mapping")
-        if transition.identity.value != binding.transition_identity.value:
+        if transition.identifier.value != binding.transition_identity.value:
             raise ValueError("CPN transition identity differs from mapping")
-        if transition.external_output_variable_identities != (
+        if transition.external_output_variable_names != (
             mapping.external_variable_identity,
         ):
             raise ValueError(
@@ -176,12 +176,12 @@ class ExperimentalWorkflowAsciiOutputMapper:
             mapping.output_contract.maximum_byte_length,
         )
         external_output_binding = CpnBinding(
-            transition_identity=CpnTransitionIdentifier(
+            transition_identifier=CpnTransitionIdentifier(
                 binding.transition_identity.value
             ),
-            assignments=(
-                CpnBindingAssignment(
-                    variable_identity=mapping.external_variable_identity,
+            variables=(
+                CpnBindingVariable(
+                    name=mapping.external_variable_identity,
                     value=CpnValue(
                         kind=CpnValueKind.STRING,
                         value=identity_text,

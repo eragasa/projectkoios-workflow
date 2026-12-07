@@ -70,7 +70,7 @@ _EXPECTED_BY_MODULE = {
     "marking.identifier": ("CpnMarkingIdentifier",),
     "markings": (
         "CpnBinding",
-        "CpnBindingAssignment",
+        "CpnBindingVariable",
         "CpnMarking",
         "CpnPlaceMarking",
     ),

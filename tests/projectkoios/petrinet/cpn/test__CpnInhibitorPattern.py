@@ -40,7 +40,7 @@ def test_constructor__allowed_colors__is_nonbinding_canonical_set() -> None:
     a = CpnColorIdentifier("a")
     b = CpnColorIdentifier("b")
     pattern = SUT((b, a))
-    assert pattern.allowed_color_identities == (a, b)
-    assert not hasattr(pattern, "variable_identity")
+    assert pattern.allowed_color_identifiers == (a, b)
+    assert not hasattr(pattern, "variable_name")
     with pytest.raises(ValueError):
         SUT(())

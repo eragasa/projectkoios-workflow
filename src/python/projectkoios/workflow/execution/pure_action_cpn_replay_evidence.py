@@ -89,9 +89,10 @@ class ExperimentalWorkflowPureActionCpnReplayEvidence:
         predecessor = marking_decoder.decode(bundle.predecessor_marking_bytes)
         successor = marking_decoder.decode(bundle.successor_marking_bytes)
         if (
-            predecessor.identity.value
-            != self.predecessor_marking_identity.value
-            or successor.identity.value != self.successor_marking_identity.value
+            WorkflowMarkingIdentity(predecessor.identifier.value)
+            != self.predecessor_marking_identity
+            or WorkflowMarkingIdentity(successor.identifier.value)
+            != self.successor_marking_identity
         ):
             raise ValueError("marking identities differ from canonical bundle")
         object.__setattr__(
@@ -165,13 +166,14 @@ def experimental_cpn_replay_evidence(
     marking_decoder = ExperimentalWorkflowCpnMarkingDecoder()
     predecessor = marking_decoder.decode(bundle.predecessor_marking_bytes)
     successor = marking_decoder.decode(bundle.successor_marking_bytes)
+    predecessor_identity = WorkflowMarkingIdentity(predecessor.identifier.value)
+    successor_identity = WorkflowMarkingIdentity(successor.identifier.value)
     if (
         bundle.cpn_plan_identity != record.cpn_plan_identity
         or bundle.expected_firing_result_identity.value
         != record.cpn_firing_result_identity
-        or predecessor.identity.value
-        != record.predecessor_marking_identity.value
-        or successor.identity.value != record.successor_marking_identity.value
+        or predecessor_identity != record.predecessor_marking_identity
+        or successor_identity != record.successor_marking_identity
     ):
         raise ValueError("replay bundle differs from compact commit")
     return ExperimentalWorkflowPureActionCpnReplayEvidence(

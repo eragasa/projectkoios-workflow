@@ -45,6 +45,6 @@ def test_property__members__matches_exact_values() -> None:
         "unbound_binding_variable",
         "duplicate_binding_variable",
         "external_output_variable_in_guard",
-        "definition_identity_mismatch",
+        "definition_identifier_mismatch",
         "place_set_mismatch",
     )

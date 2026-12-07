@@ -9,12 +9,12 @@ from ..value.state import value_state
 def binding_state(binding: _CpnBinding) -> dict[str, SerializableValue]:
     """Return deterministic typed state for one binding."""
     return {
-        "transition": binding.transition_identity.value,
+        "transition": binding.transition_identifier.value,
         "assignments": tuple(
             {
-                "variable": assignment.variable_identity.value,
+                "variable": assignment.name.value,
                 **value_state(assignment.value),
             }
-            for assignment in binding.assignments
+            for assignment in binding.variables
         ),
     }

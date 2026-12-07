@@ -11,7 +11,7 @@ from projectkoios.petrinet.cpn.transition.enabler.service import (
 from projectkoios.petrinet.cpn.firing.input import CpnFiringInput
 from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
-    CpnBindingAssignment,
+    CpnBindingVariable,
     CpnMarking,
     CpnPlaceMarking,
 )
@@ -32,13 +32,13 @@ from projectkoios.petrinet.cpn.values import (
 def predecessor(definition: CpnDefinition) -> CpnMarking:
     """Return the exact one-token predecessor used by selection enablement."""
     token = CpnToken(
-        definition.colors[0].identity,
+        definition.colors[0].identifier,
         CpnValue(CpnValueKind.INTEGER, 1),
     )
     return CpnMarking(
         CpnMarkingIdentifier("marking"),
-        definition.identity,
-        (CpnPlaceMarking(definition.places[0].identity, (token,)),),
+        definition.identifier,
+        (CpnPlaceMarking(definition.places[0].identifier, (token,)),),
     )
 
 
@@ -54,11 +54,11 @@ def firing_input_for(
     assert selection.selected_binding is not None
     transition = definition.transitions[0]
     external = CpnBinding(
-        transition.identity,
+        transition.identifier,
         tuple(
-            CpnBindingAssignment(variable, value)
+            CpnBindingVariable(variable, value)
             for variable, value in zip(
-                transition.external_output_variable_identities,
+                transition.external_output_variable_names,
                 external_values,
                 strict=True,
             )
@@ -66,7 +66,7 @@ def firing_input_for(
     )
     return CpnFiringInput(
         definition,
-        transition.identity,
+        transition.identifier,
         marking,
         enablement,
         selection,

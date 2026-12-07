@@ -7,6 +7,9 @@ from enum import StrEnum
 from string import hexdigits
 from typing import final
 
+from projectkoios.petrinet.cpn.definition.identifier import (
+    CpnDefinitionIdentifier,
+)
 from projectkoios.petrinet.cpn.definitions import (
     CpnDefinition,
 )
@@ -15,11 +18,15 @@ from projectkoios.petrinet.cpn.firing.result.record import (
     CpnFiringOutcomeKind,
     CpnFiringResult,
 )
+from projectkoios.petrinet.cpn.marking.identifier import CpnMarkingIdentifier
 from projectkoios.petrinet.cpn.markings import (
     CpnMarking,
 )
 from projectkoios.petrinet.cpn.transition.firer.service import (
     CpnTransitionFirer,
+)
+from projectkoios.petrinet.cpn.transition.identifier import (
+    CpnTransitionIdentifier,
 )
 from projectkoios.workflow.compilation import (
     ExperimentalWorkflowCpnDefinitionEncoder,
@@ -239,7 +246,7 @@ class ExperimentalWorkflowPureActionFiringService:
         try:
             firing_input = CpnFiringInput(
                 definition=definition,
-                transition_identity=selected_binding.transition_identity,
+                transition_identifier=selected_binding.transition_identifier,
                 predecessor_marking=predecessor_marking,
                 enablement_result=evidence.enablement_result,
                 selection_result=evidence.selection_result,
@@ -346,7 +353,7 @@ def _validate_correlations(
         reservation.cpn_plan_identity != cpn_plan.identity
         or cpn_plan.input_plan_identity
         != admitted.input_bindings.input_plan.identity
-        or cpn_plan.definition_identity != definition.identity
+        or cpn_plan.definition_identity != definition.identifier
         or cpn_plan.definition_representation_profile_identity
         != encoder.profile_identity
         or cpn_plan.definition_bytes != encoder.encode(definition)
@@ -364,18 +371,30 @@ def _validate_correlations(
         or invocation.mapped_result.mapping_descriptor != mapping
     ):
         raise ValueError("invocation differs from retained execution state")
+    expected_definition_identifier = CpnDefinitionIdentifier(
+        context.definition_identity.value
+    )
+    expected_marking_identifier = CpnMarkingIdentifier(
+        context.predecessor_marking_identity.value
+    )
+    expected_transition_identifier = CpnTransitionIdentifier(
+        context.transition_identity.value
+    )
+    mapped_transition_identifier = CpnTransitionIdentifier(
+        mapping.transition_binding.transition_identity.value
+    )
     if (
-        definition.identity != evidence.enablement_result.definition_identity
-        or definition.identity.value != context.definition_identity.value
-        or predecessor_marking.identity
-        != evidence.enablement_result.marking_identity
-        or predecessor_marking.identity.value
-        != context.predecessor_marking_identity.value
-        or predecessor_marking.definition_identity != definition.identity
-        or selected_binding.transition_identity.value
-        != context.transition_identity.value
-        or selected_binding.transition_identity.value
-        != mapping.transition_binding.transition_identity.value
+        definition.identifier
+        != evidence.enablement_result.definition_identifier
+        or definition.identifier != expected_definition_identifier
+        or predecessor_marking.identifier
+        != evidence.enablement_result.marking_identifier
+        or predecessor_marking.identifier != expected_marking_identifier
+        or predecessor_marking.definition_identifier != definition.identifier
+        or selected_binding.transition_identifier
+        != expected_transition_identifier
+        or selected_binding.transition_identifier
+        != mapped_transition_identifier
         or reservation.predecessor_marking_identity
         != context.predecessor_marking_identity
         or reservation.predecessor_revision != context.predecessor_revision

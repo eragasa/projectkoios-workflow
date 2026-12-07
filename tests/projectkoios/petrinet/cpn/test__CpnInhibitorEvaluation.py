@@ -34,6 +34,6 @@ def test_constructor__matching_count__requires_nonnegative_integer() -> None:
     Acceptance: Zero is accepted and negative count rejected.
     """
     arc = valid_firing_input().definition.arcs[0]
-    assert SUT(arc.identity, arc.place_identity, 0, 0).matching_count == 0
+    assert SUT(arc.identifier, arc.place_identifier, 0, 0).matching_count == 0
     with pytest.raises(ValueError):
-        SUT(arc.identity, arc.place_identity, 0, -1)
+        SUT(arc.identifier, arc.place_identifier, 0, -1)

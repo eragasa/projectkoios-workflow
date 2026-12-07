@@ -91,11 +91,9 @@ class CpnExpressionEvaluator:
         if expression.kind is _CpnValueExpressionKind.LITERAL:
             assert expression.literal is not None
             return expression.literal
-        assert expression.variable_identity is not None
-        assignments = {
-            item.variable_identity: item.value for item in binding.assignments
-        }
-        return assignments[expression.variable_identity]
+        assert expression.variable_name is not None
+        assignments = {item.name: item.value for item in binding.variables}
+        return assignments[expression.variable_name]
 
     def evaluate_guard(
         self,

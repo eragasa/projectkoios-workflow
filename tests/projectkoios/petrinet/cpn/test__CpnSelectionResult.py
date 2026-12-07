@@ -44,7 +44,7 @@ def test_constructor__selected_variant__derives_stable_identity() -> None:
     arguments = (
         enablement.identity,
         CpnBindingSelectorVersion("selector"),
-        enablement.ordering_policy_identity,
+        enablement.ordering_policy_version,
         CpnSelectionOutcomeKind.SELECTED,
     )
     first = SUT(*arguments, selected_binding=enablement.enabled_bindings[0])
@@ -67,7 +67,7 @@ def test_constructor__empty_variant__rejects_selected_binding() -> None:
         SUT(
             enablement.identity,
             CpnBindingSelectorVersion("selector"),
-            enablement.ordering_policy_identity,
+            enablement.ordering_policy_version,
             CpnSelectionOutcomeKind.EMPTY,
             selected_binding=enablement.enabled_bindings[0],
         )

@@ -61,13 +61,13 @@ def test_method__execute__accepts_anonymous_multiplicity() -> None:
     """
     definition = valid_definition()
     token = CpnToken(
-        definition.colors[0].identity,
+        definition.colors[0].identifier,
         CpnValue(CpnValueKind.INTEGER, 1),
     )
     marking = CpnMarking(
         CpnMarkingIdentifier("marking"),
-        definition.identity,
-        (CpnPlaceMarking(definition.places[0].identity, (token, token)),),
+        definition.identifier,
+        (CpnPlaceMarking(definition.places[0].identifier, (token, token)),),
     )
     assert SUT().execute(definition, marking).issues == ()
 
@@ -82,7 +82,7 @@ def test_method__execute__returns_exact_ordered_relationship_findings() -> None:
     """
     definition = valid_definition()
     wrong_kind = CpnToken(
-        definition.colors[0].identity,
+        definition.colors[0].identifier,
         CpnValue(CpnValueKind.STRING, "wrong"),
     )
     unknown = CpnToken(
@@ -93,17 +93,17 @@ def test_method__execute__returns_exact_ordered_relationship_findings() -> None:
         CpnMarkingIdentifier("marking"),
         CpnDefinitionIdentifier("other-definition"),
         (
-            CpnPlaceMarking(definition.places[0].identity, (wrong_kind,)),
+            CpnPlaceMarking(definition.places[0].identifier, (wrong_kind,)),
             CpnPlaceMarking(CpnPlaceIdentifier("extra"), (unknown,)),
         ),
     )
     assert tuple(
-        (item.path, item.code, item.related_identities, item.message)
+        (item.path, item.code, item.related_identifiers, item.message)
         for item in SUT().execute(definition, marking).issues
     ) == (
         (
-            ("marking", "definition_identity"),
-            CpnValidationIssueCode.DEFINITION_IDENTITY_MISMATCH,
+            ("marking", "definition_identifier"),
+            CpnValidationIssueCode.DEFINITION_IDENTIFIER_MISMATCH,
             ("definition", "other-definition"),
             "marking and supplied definition identities differ",
         ),
@@ -144,23 +144,23 @@ def test_method__execute__retains_equal_nominal_spellings() -> None:
         CpnColorIdentifier("admitted"), (CpnValueKind.NONE,)
     )
     same_place = CpnPlaceDefinition(
-        CpnPlaceIdentifier("same"), (admitted.identity,)
+        CpnPlaceIdentifier("same"), (admitted.identifier,)
     )
     definition = replace(
         base, colors=(same_color, admitted), places=(same_place,)
     )
     token = CpnToken(
-        same_color.identity,
+        same_color.identifier,
         CpnValue(CpnValueKind.NONE, None),
     )
     marking = CpnMarking(
         CpnMarkingIdentifier("marking"),
-        definition.identity,
-        (CpnPlaceMarking(same_place.identity, (token,)),),
+        definition.identifier,
+        (CpnPlaceMarking(same_place.identifier, (token,)),),
     )
     result = SUT().execute(definition, marking)
     assert tuple(
-        (item.path, item.code, item.related_identities, item.message)
+        (item.path, item.code, item.related_identifiers, item.message)
         for item in result.issues
     ) == (
         (
@@ -181,7 +181,7 @@ def test_method__execute__rejects_wrong_nominal_types() -> None:
     """
     definition = valid_definition()
     marking = CpnMarking(
-        CpnMarkingIdentifier("marking"), definition.identity, ()
+        CpnMarkingIdentifier("marking"), definition.identifier, ()
     )
     with pytest.raises(TypeError):
         SUT().execute("definition", marking)  # type: ignore[arg-type]

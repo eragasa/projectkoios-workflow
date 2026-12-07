@@ -5,6 +5,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import final
 
+from projectkoios.petrinet.cpn.definition.identifier import (
+    CpnDefinitionIdentifier,
+)
+from projectkoios.petrinet.cpn.marking.identifier import CpnMarkingIdentifier
+from projectkoios.petrinet.cpn.transition.identifier import (
+    CpnTransitionIdentifier,
+)
 from projectkoios.workflow_sdk.firing import (
     WorkflowFirerDescriptor,
     WorkflowFiringRequest,
@@ -166,20 +173,25 @@ class ExperimentalWorkflowFiringRequestFactory:
             raise ValueError(
                 "transition binding output roles differ from descriptor"
             )
+        enablement = selected_binding_evidence.enablement_result
         selected_binding = selected_binding_evidence.selected_binding
-        if (
-            selected_binding_evidence.enablement_result.definition_identity.value
-            != binding.definition_identity.value
-        ):
-            raise ValueError("selected CPN evidence has the wrong definition")
-        if selected_binding.transition_identity.value != (
+        expected_definition_identifier = CpnDefinitionIdentifier(
+            binding.definition_identity.value
+        )
+        expected_transition_identifier = CpnTransitionIdentifier(
             binding.transition_identity.value
+        )
+        expected_marking_identifier = CpnMarkingIdentifier(
+            coordinates.predecessor_marking_identity.value
+        )
+        if enablement.definition_identifier != expected_definition_identifier:
+            raise ValueError("selected CPN evidence has the wrong definition")
+        if (
+            selected_binding.transition_identifier
+            != expected_transition_identifier
         ):
             raise ValueError("selected CPN binding has the wrong transition")
-        if (
-            selected_binding_evidence.enablement_result.marking_identity.value
-            != coordinates.predecessor_marking_identity.value
-        ):
+        if enablement.marking_identifier != expected_marking_identifier:
             raise ValueError(
                 "selected CPN evidence has the wrong predecessor marking"
             )

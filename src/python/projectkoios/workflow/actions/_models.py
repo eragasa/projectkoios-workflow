@@ -247,16 +247,16 @@ class ExperimentalWorkflowMappedActionResult:
             "mapped evidence",
         )
         binding = self.external_output_binding
-        if binding.transition_identity.value != (
+        if binding.transition_identifier.value != (
             mapping.transition_binding.transition_identity.value
         ):
             raise ValueError("mapped binding transition differs from mapping")
-        if len(binding.assignments) != 1:
+        if len(binding.variables) != 1:
             raise ValueError(
                 "mapped binding must contain exactly one assignment"
             )
-        assignment = binding.assignments[0]
-        if assignment.variable_identity != mapping.external_variable_identity:
+        assignment = binding.variables[0]
+        if assignment.name != mapping.external_variable_identity:
             raise ValueError("mapped binding variable differs from mapping")
         if assignment.value.kind is not mapping.external_value_kind:
             raise ValueError("mapped binding value kind differs from mapping")
@@ -313,12 +313,12 @@ def _mapped_result_sha256(value: ExperimentalWorkflowMappedActionResult) -> str:
         {
             "kind": assignment.value.kind.value,
             "value": assignment.value.value,
-            "variable": assignment.variable_identity.value,
+            "variable": assignment.name.value,
         }
-        for assignment in value.external_output_binding.assignments
+        for assignment in value.external_output_binding.variables
     ]
     transition_identity = (
-        value.external_output_binding.transition_identity.value
+        value.external_output_binding.transition_identifier.value
     )
     state = {
         "contract": "projectkoios.workflow.experimental-mapped-action-result:1",

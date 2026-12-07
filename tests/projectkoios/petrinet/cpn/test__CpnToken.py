@@ -64,18 +64,22 @@ def test_constructor__fields__preserves_anonymous_and_identified_tokens() -> (
     anonymous = SUT(color, value)
     identified = SUT(color, value, identity)
     assert anonymous == SUT(color, value, None)
-    assert anonymous.token_identity is None
-    assert identified.token_identity is identity
-    assert identified.color_identity is color
+    assert anonymous.token_identifier is None
+    assert identified.token_identifier is identity
+    assert identified.color_identifier is color
     assert identified.value is value
 
 
 @pytest.mark.parametrize(
     "changes",
     [
-        pytest.param({"color_identity": "color"}, id="lexical_color_identity"),
+        pytest.param(
+            {"color_identifier": "color"}, id="lexical_color_identifier"
+        ),
         pytest.param({"value": "available"}, id="untagged_value"),
-        pytest.param({"token_identity": "token"}, id="lexical_token_identity"),
+        pytest.param(
+            {"token_identifier": "token"}, id="lexical_token_identifier"
+        ),
     ],
 )
 def test_constructor__nominal_types__rejects_equal_looking_values(
@@ -88,9 +92,9 @@ def test_constructor__nominal_types__rejects_equal_looking_values(
     Acceptance: Every named equal-looking non-nominal input raises ``TypeError``.
     """
     arguments: dict[str, object] = {
-        "color_identity": CpnColorIdentifier("color.available"),
+        "color_identifier": CpnColorIdentifier("color.available"),
         "value": make_value(),
-        "token_identity": None,
+        "token_identifier": None,
     }
     arguments.update(changes)
     with pytest.raises(TypeError):
@@ -107,9 +111,9 @@ def test_constructor__field_inventory__omits_multiplicity() -> None:
     value, and optional identity.
     """
     assert tuple(field.name for field in fields(SUT)) == (
-        "color_identity",
+        "color_identifier",
         "value",
-        "token_identity",
+        "token_identifier",
     )
 
 
@@ -122,4 +126,4 @@ def test_constructor__immutability__produces_frozen_record() -> None:
     """
     token = SUT(CpnColorIdentifier("color.available"), make_value())
     with pytest.raises(FrozenInstanceError):
-        token.token_identity = CpnTokenIdentifier("token.2")  # type: ignore[misc]
+        token.token_identifier = CpnTokenIdentifier("token.2")  # type: ignore[misc]

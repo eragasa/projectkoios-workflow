@@ -9,9 +9,11 @@ from ..values import CpnToken as _CpnToken
 def token_state(token: _CpnToken) -> dict[str, SerializableValue]:
     """Return deterministic typed state for one token."""
     return {
-        "color": token.color_identity.value,
+        "color": token.color_identifier.value,
         **value_state(token.value),
         "identity": (
-            None if token.token_identity is None else token.token_identity.value
+            None
+            if token.token_identifier is None
+            else token.token_identifier.value
         ),
     }

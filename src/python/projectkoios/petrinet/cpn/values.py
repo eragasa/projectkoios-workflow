@@ -128,11 +128,11 @@ class CpnToken:
 
     Parameters
     ----------
-    color_identity
+    color_identifier
         Nominal identity of the token's color.
     value
         Generic immutable value carried by the token.
-    token_identity
+    token_identifier
         Optional nominal identity used when individual correlation matters.
         ``None`` denotes an indistinguishable token value whose multiplicity is
         represented solely by its containing marking.
@@ -151,17 +151,19 @@ class CpnToken:
     package.
     """
 
-    color_identity: _CpnColorIdentifier
+    color_identifier: _CpnColorIdentifier
     value: CpnValue
-    token_identity: _CpnTokenIdentifier | None = None
+    token_identifier: _CpnTokenIdentifier | None = None
 
     def __post_init__(self) -> None:
         """Validate nominal owner-local token components."""
-        if type(self.color_identity) is not _CpnColorIdentifier:
-            raise TypeError("color_identity must be CpnColorIdentifier")
+        if type(self.color_identifier) is not _CpnColorIdentifier:
+            raise TypeError("color_identifier must be CpnColorIdentifier")
         if type(self.value) is not CpnValue:
             raise TypeError("value must be CpnValue")
-        if self.token_identity is not None and (
-            type(self.token_identity) is not _CpnTokenIdentifier
+        if self.token_identifier is not None and (
+            type(self.token_identifier) is not _CpnTokenIdentifier
         ):
-            raise TypeError("token_identity must be CpnTokenIdentifier or None")
+            raise TypeError(
+                "token_identifier must be CpnTokenIdentifier or None"
+            )

@@ -56,7 +56,7 @@ class CpnValidationIssueCode(StrEnum):
         A declared input variable has multiple valid consume/read binders.
     EXTERNAL_OUTPUT_VARIABLE_IN_GUARD
         A guard references a variable reserved for external output.
-    DEFINITION_IDENTITY_MISMATCH
+    DEFINITION_IDENTIFIER_MISMATCH
         A marking identifies a different definition from the supplied definition.
     PLACE_SET_MISMATCH
         A marking does not contain exactly the definition's place set.
@@ -71,7 +71,7 @@ class CpnValidationIssueCode(StrEnum):
     UNBOUND_BINDING_VARIABLE = "unbound_binding_variable"
     DUPLICATE_BINDING_VARIABLE = "duplicate_binding_variable"
     EXTERNAL_OUTPUT_VARIABLE_IN_GUARD = "external_output_variable_in_guard"
-    DEFINITION_IDENTITY_MISMATCH = "definition_identity_mismatch"
+    DEFINITION_IDENTIFIER_MISMATCH = "definition_identifier_mismatch"
     PLACE_SET_MISMATCH = "place_set_mismatch"
 
 
@@ -85,7 +85,7 @@ class CpnValidationIssue:
         Stable v2 semantic issue code.
     path
         Nonempty exact structural path from the validated root.
-    related_identities
+    related_identifiers
         Nonempty lexical identities stored canonically. Repeated lexical values are
         retained when distinct nominal identity classes share the same spelling.
     message
@@ -101,14 +101,14 @@ class CpnValidationIssue:
 
     code: CpnValidationIssueCode
     path: tuple[str, ...]
-    related_identities: tuple[str, ...]
+    related_identifiers: tuple[str, ...]
     message: str
 
     def __post_init__(self) -> None:
         """Validate immutable issue state and canonicalize related identities."""
         if not isinstance(self.code, CpnValidationIssueCode):
             raise TypeError("code must be CpnValidationIssueCode")
-        for field_name in ("path", "related_identities"):
+        for field_name in ("path", "related_identifiers"):
             values = getattr(self, field_name)
             if type(values) is not tuple or any(
                 type(item) is not str for item in values
@@ -121,7 +121,7 @@ class CpnValidationIssue:
         if not self.message:
             raise ValueError("message must not be empty")
         object.__setattr__(
-            self, "related_identities", tuple(sorted(self.related_identities))
+            self, "related_identifiers", tuple(sorted(self.related_identifiers))
         )
 
 
@@ -159,7 +159,7 @@ class CpnValidationResult:
                     key=lambda issue: (
                         issue.path,
                         issue.code.value,
-                        issue.related_identities,
+                        issue.related_identifiers,
                         issue.message,
                     ),
                 )
@@ -187,8 +187,8 @@ def _value_variables(
 ) -> tuple[_CpnBindingVariableName, ...]:
     """Return the variable referenced by one closed value expression, if any."""
     if expression.kind is _CpnValueExpressionKind.VARIABLE:
-        assert expression.variable_identity is not None
-        return (expression.variable_identity,)
+        assert expression.variable_name is not None
+        return (expression.variable_name,)
     return ()
 
 
@@ -239,39 +239,39 @@ class CpnDefinitionValidator:
         if type(definition) is not _CpnDefinition:
             raise TypeError("definition must be CpnDefinition")
         issues: list[CpnValidationIssue] = []
-        colors = {item.identity: item for item in definition.colors}
-        places = {item.identity: item for item in definition.places}
-        transitions = {item.identity: item for item in definition.transitions}
+        colors = {item.identifier: item for item in definition.colors}
+        places = {item.identifier: item for item in definition.places}
+        transitions = {item.identifier: item for item in definition.transitions}
 
         for place_definition in definition.places:
-            for color_identity in place_definition.allowed_color_identities:
-                if color_identity not in colors:
+            for color_identifier in place_definition.allowed_color_identifiers:
+                if color_identifier not in colors:
                     issues.append(
                         _issue(
                             CpnValidationIssueCode.UNKNOWN_COLOR,
                             (
                                 "places",
-                                place_definition.identity.value,
+                                place_definition.identifier.value,
                                 "allowed_colors",
                             ),
                             (
-                                place_definition.identity.value,
-                                color_identity.value,
+                                place_definition.identifier.value,
+                                color_identifier.value,
                             ),
                             "place admits an unknown color",
                         )
                     )
 
         for arc in definition.arcs:
-            arc_path = ("arcs", arc.identity.value)
-            place = places.get(arc.place_identity)
-            transition = transitions.get(arc.transition_identity)
+            arc_path = ("arcs", arc.identifier.value)
+            place = places.get(arc.place_identifier)
+            transition = transitions.get(arc.transition_identifier)
             if place is None:
                 issues.append(
                     _issue(
                         CpnValidationIssueCode.UNKNOWN_PLACE,
                         arc_path + ("place",),
-                        (arc.identity.value, arc.place_identity.value),
+                        (arc.identifier.value, arc.place_identifier.value),
                         "arc references an unknown place",
                     )
                 )
@@ -280,7 +280,7 @@ class CpnDefinitionValidator:
                     _issue(
                         CpnValidationIssueCode.UNKNOWN_TRANSITION,
                         arc_path + ("transition",),
-                        (arc.identity.value, arc.transition_identity.value),
+                        (arc.identifier.value, arc.transition_identifier.value),
                         "arc references an unknown transition",
                     )
                 )
@@ -295,18 +295,20 @@ class CpnDefinitionValidator:
                     )
 
         for transition in definition.transitions:
-            input_variables = set(transition.input_variable_identities)
-            external_variables = set(
-                transition.external_output_variable_identities
-            )
+            input_variables = set(transition.input_variable_names)
+            external_variables = set(transition.external_output_variable_names)
             guard_variables = _guard_variables(transition.guard)
             for variable in guard_variables:
                 if variable in external_variables:
                     issues.append(
                         _issue(
                             CpnValidationIssueCode.EXTERNAL_OUTPUT_VARIABLE_IN_GUARD,
-                            ("transitions", transition.identity.value, "guard"),
-                            (transition.identity.value, variable.value),
+                            (
+                                "transitions",
+                                transition.identifier.value,
+                                "guard",
+                            ),
+                            (transition.identifier.value, variable.value),
                             "guard references an external-output variable",
                         )
                     )
@@ -314,21 +316,25 @@ class CpnDefinitionValidator:
                     issues.append(
                         _issue(
                             CpnValidationIssueCode.UNDECLARED_BINDING_VARIABLE,
-                            ("transitions", transition.identity.value, "guard"),
-                            (transition.identity.value, variable.value),
+                            (
+                                "transitions",
+                                transition.identifier.value,
+                                "guard",
+                            ),
+                            (transition.identifier.value, variable.value),
                             "guard references an undeclared input variable",
                         )
                     )
             binders = tuple(
-                pattern.variable_identity
+                pattern.variable_name
                 for arc in definition.arcs
-                if arc.transition_identity == transition.identity
-                and arc.place_identity in places
+                if arc.transition_identifier == transition.identifier
+                and arc.place_identifier in places
                 and arc.input_inscription is not None
                 for pattern in arc.input_inscription.patterns
                 if type(pattern) is _CpnTokenPattern
             )
-            for variable in transition.input_variable_identities:
+            for variable in transition.input_variable_names:
                 count = binders.count(variable)
                 if count == 0:
                     issues.append(
@@ -336,10 +342,10 @@ class CpnDefinitionValidator:
                             CpnValidationIssueCode.UNBOUND_BINDING_VARIABLE,
                             (
                                 "transitions",
-                                transition.identity.value,
+                                transition.identifier.value,
                                 "variables",
                             ),
-                            (transition.identity.value, variable.value),
+                            (transition.identifier.value, variable.value),
                             "declared input variable has no binding pattern",
                         )
                     )
@@ -349,10 +355,10 @@ class CpnDefinitionValidator:
                             CpnValidationIssueCode.DUPLICATE_BINDING_VARIABLE,
                             (
                                 "transitions",
-                                transition.identity.value,
+                                transition.identifier.value,
                                 "variables",
                             ),
-                            (transition.identity.value, variable.value),
+                            (transition.identifier.value, variable.value),
                             "declared input variable has multiple binding patterns",
                         )
                     )
@@ -369,42 +375,42 @@ class CpnDefinitionValidator:
         """Append structural findings for one input arc."""
         assert arc.input_inscription is not None
         assert transition is not None
-        declared = set(transition.input_variable_identities)
+        declared = set(transition.input_variable_names)
         for index, pattern in enumerate(arc.input_inscription.patterns):
-            path = ("arcs", arc.identity.value, "input_patterns", str(index))
-            admitted = pattern.allowed_color_identities
-            for color_identity in admitted:
-                if color_identity not in colors:
+            path = ("arcs", arc.identifier.value, "input_patterns", str(index))
+            admitted = pattern.allowed_color_identifiers
+            for color_identifier in admitted:
+                if color_identifier not in colors:
                     issues.append(
                         _issue(
                             CpnValidationIssueCode.UNKNOWN_COLOR,
                             path + ("colors",),
-                            (arc.identity.value, color_identity.value),
+                            (arc.identifier.value, color_identifier.value),
                             "input pattern references an unknown color",
                         )
                     )
                 elif (
                     place is not None
-                    and color_identity not in place.allowed_color_identities
+                    and color_identifier not in place.allowed_color_identifiers
                 ):
                     issues.append(
                         _issue(
                             CpnValidationIssueCode.COLOR_NOT_ALLOWED,
                             path + ("colors",),
-                            (place.identity.value, color_identity.value),
+                            (place.identifier.value, color_identifier.value),
                             "input pattern color is not admitted by the place",
                         )
                     )
             if type(pattern) is _CpnTokenPattern and (
-                pattern.variable_identity not in declared
+                pattern.variable_name not in declared
             ):
                 issues.append(
                     _issue(
                         CpnValidationIssueCode.UNDECLARED_BINDING_VARIABLE,
                         path + ("variable",),
                         (
-                            arc.transition_identity.value,
-                            pattern.variable_identity.value,
+                            arc.transition_identifier.value,
+                            pattern.variable_name.value,
                         ),
                         "input pattern binds an undeclared variable",
                     )
@@ -421,37 +427,45 @@ class CpnDefinitionValidator:
         """Append structural findings for one output arc."""
         assert arc.output_inscription is not None
         assert transition is not None
-        declared = set(transition.input_variable_identities) | set(
-            transition.external_output_variable_identities
+        declared = set(transition.input_variable_names) | set(
+            transition.external_output_variable_names
         )
         for index, template in enumerate(arc.output_inscription.templates):
-            path = ("arcs", arc.identity.value, "output_templates", str(index))
-            if template.color_identity not in colors:
+            path = (
+                "arcs",
+                arc.identifier.value,
+                "output_templates",
+                str(index),
+            )
+            if template.color_identifier not in colors:
                 issues.append(
                     _issue(
                         CpnValidationIssueCode.UNKNOWN_COLOR,
                         path + ("color",),
-                        (arc.identity.value, template.color_identity.value),
+                        (arc.identifier.value, template.color_identifier.value),
                         "output template references an unknown color",
                     )
                 )
             elif (
                 place is not None
-                and template.color_identity
-                not in place.allowed_color_identities
+                and template.color_identifier
+                not in place.allowed_color_identifiers
             ):
                 issues.append(
                     _issue(
                         CpnValidationIssueCode.COLOR_NOT_ALLOWED,
                         path + ("color",),
-                        (place.identity.value, template.color_identity.value),
+                        (
+                            place.identifier.value,
+                            template.color_identifier.value,
+                        ),
                         "output template color is not admitted by the place",
                     )
                 )
             expressions = (template.value_expression,) + (
                 ()
-                if template.token_identity_expression is None
-                else (template.token_identity_expression,)
+                if template.token_identifier_expression is None
+                else (template.token_identifier_expression,)
             )
             for expression in expressions:
                 for variable in _value_variables(expression):
@@ -460,7 +474,10 @@ class CpnDefinitionValidator:
                             _issue(
                                 CpnValidationIssueCode.UNDECLARED_BINDING_VARIABLE,
                                 path + ("variable",),
-                                (arc.transition_identity.value, variable.value),
+                                (
+                                    arc.transition_identifier.value,
+                                    variable.value,
+                                ),
                                 "output template references an undeclared variable",
                             )
                         )
@@ -498,21 +515,21 @@ class CpnMarkingValidator:
         if type(marking) is not _CpnMarking:
             raise TypeError("marking must be CpnMarking")
         issues: list[CpnValidationIssue] = []
-        places = {item.identity: item for item in definition.places}
-        colors = {item.identity: item for item in definition.colors}
-        if marking.definition_identity != definition.identity:
+        places = {item.identifier: item for item in definition.places}
+        colors = {item.identifier: item for item in definition.colors}
+        if marking.definition_identifier != definition.identifier:
             issues.append(
                 _issue(
-                    CpnValidationIssueCode.DEFINITION_IDENTITY_MISMATCH,
-                    ("marking", "definition_identity"),
+                    CpnValidationIssueCode.DEFINITION_IDENTIFIER_MISMATCH,
+                    ("marking", "definition_identifier"),
                     (
-                        marking.definition_identity.value,
-                        definition.identity.value,
+                        marking.definition_identifier.value,
+                        definition.identifier.value,
                     ),
                     "marking and supplied definition identities differ",
                 )
             )
-        marking_places = {item.place_identity for item in marking.places}
+        marking_places = {item.place_identifier for item in marking.places}
         definition_places = set(places)
         if marking_places != definition_places:
             issues.append(
@@ -527,36 +544,39 @@ class CpnMarkingValidator:
                 )
             )
         for place_marking in marking.places:
-            place = places.get(place_marking.place_identity)
+            place = places.get(place_marking.place_identifier)
             for index, token in enumerate(place_marking.tokens):
                 path = (
                     "marking",
                     "places",
-                    place_marking.place_identity.value,
+                    place_marking.place_identifier.value,
                     "tokens",
                     str(index),
                 )
-                color = colors.get(token.color_identity)
+                color = colors.get(token.color_identifier)
                 if color is None:
                     issues.append(
                         _issue(
                             CpnValidationIssueCode.UNKNOWN_COLOR,
                             path + ("color",),
-                            (token.color_identity.value,),
+                            (token.color_identifier.value,),
                             "token references an unknown color",
                         )
                     )
                     continue
                 if (
                     place is not None
-                    and token.color_identity
-                    not in place.allowed_color_identities
+                    and token.color_identifier
+                    not in place.allowed_color_identifiers
                 ):
                     issues.append(
                         _issue(
                             CpnValidationIssueCode.COLOR_NOT_ALLOWED,
                             path + ("color",),
-                            (place.identity.value, token.color_identity.value),
+                            (
+                                place.identifier.value,
+                                token.color_identifier.value,
+                            ),
                             "token color is not admitted by the place",
                         )
                     )
@@ -566,7 +586,7 @@ class CpnMarkingValidator:
                             CpnValidationIssueCode.VALUE_KIND_NOT_ALLOWED,
                             path + ("value_kind",),
                             (
-                                token.color_identity.value,
+                                token.color_identifier.value,
                                 token.value.kind.value,
                             ),
                             "token value kind is not admitted by its color",

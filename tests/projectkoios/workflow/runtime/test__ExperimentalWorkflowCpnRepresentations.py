@@ -91,7 +91,7 @@ def test_definition_codec_round_trips_closed_expression_variants() -> None:
     template = replace(
         output_arc.output_inscription.templates[0],
         value_expression=literal,
-        token_identity_expression=literal,
+        token_identifier_expression=literal,
     )
     output_arc = replace(
         output_arc,
@@ -101,12 +101,12 @@ def test_definition_codec_round_trips_closed_expression_variants() -> None:
         ),
     )
     inhibitor_arc = CpnArcDefinition(
-        identity=CpnArcIdentifier("fixture.inhibitor"),
-        place_identity=definition.places[0].identity,
-        transition_identity=transition.identity,
+        identifier=CpnArcIdentifier("fixture.inhibitor"),
+        place_identifier=definition.places[0].identifier,
+        transition_identifier=transition.identifier,
         input_inscription=CpnInputInscription(
             mode=CpnInputMode.INHIBIT,
-            patterns=(CpnInhibitorPattern((definition.colors[0].identity,)),),
+            patterns=(CpnInhibitorPattern((definition.colors[0].identifier,)),),
         ),
     )
     changed = replace(
@@ -154,11 +154,11 @@ def test_marking_codec_round_trips_every_closed_value_kind() -> None:
     definition, _, _ = _cpn_firing_fixture()
     color = CpnColorIdentifier("fixture.all-values")
     marking = CpnMarking(
-        identity=CpnMarkingIdentifier("fixture.all-values-marking"),
-        definition_identity=definition.identity,
+        identifier=CpnMarkingIdentifier("fixture.all-values-marking"),
+        definition_identifier=definition.identifier,
         places=(
             CpnPlaceMarking(
-                place_identity=CpnPlaceIdentifier("fixture.values"),
+                place_identifier=CpnPlaceIdentifier("fixture.values"),
                 tokens=(
                     CpnToken(
                         color,

@@ -36,6 +36,6 @@ def test_constructor__coordinates__rejects_negative_ordinal() -> None:
     firing_input = valid_firing_input()
     arc = firing_input.definition.arcs[0]
     token = firing_input.predecessor_marking.places[0].tokens[0]
-    assert SUT(arc.identity, arc.place_identity, 0, 0, token).token == token
+    assert SUT(arc.identifier, arc.place_identifier, 0, 0, token).token == token
     with pytest.raises(ValueError):
-        SUT(arc.identity, arc.place_identity, 0, -1, token)
+        SUT(arc.identifier, arc.place_identifier, 0, -1, token)

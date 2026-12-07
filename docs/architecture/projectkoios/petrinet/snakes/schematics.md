@@ -8,18 +8,23 @@ The package translates between canonical CPN values and the general SNAKES Petri
 classDiagram
     class CpnDefinition {
         <<canonical>>
-        +identity
+        +identifier: CpnDefinitionIdentifier
     }
     class CpnMarking {
         <<canonical>>
-        +identity
-        +definition_identity
+        +identifier: CpnMarkingIdentifier
+        +definition_identifier: CpnDefinitionIdentifier
         +places
     }
     class CpnBinding {
         <<canonical>>
-        +transition_identity
-        +assignments
+        +transition_identifier: CpnTransitionIdentifier
+        +variables
+    }
+    class CpnBindingVariable {
+        <<canonical>>
+        +name: CpnBindingVariableName
+        +value: CpnValue
     }
     class CpnFiringAudit {
         <<canonical>>
@@ -97,6 +102,7 @@ classDiagram
     SnakesProfileValidator --> CpnDefinition
     SnakesProfileValidator --> CpnMarking
     SnakesModeToCpnBindingConverter --> CpnBinding : produces
+    CpnBinding *-- CpnBindingVariable : ordered bound variables
     SnakesFiringToCpnConverter --> CpnFiringAudit : produces
     CpnFiringResult --> CpnFiringAudit : owns occurrence evidence
     SnakesNetTranslator --> PetriNet : owns temporarily

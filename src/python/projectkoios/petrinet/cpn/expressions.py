@@ -83,7 +83,7 @@ class CpnValueExpression:
         Exact expression discriminant.
     literal
         Tagged literal required only for ``LITERAL``.
-    variable_identity
+    variable_name
         Nominal binding variable required only for ``VARIABLE``.
 
     Raises
@@ -96,7 +96,7 @@ class CpnValueExpression:
 
     kind: CpnValueExpressionKind
     literal: _CpnValue | None = None
-    variable_identity: _CpnBindingVariableName | None = None
+    variable_name: _CpnBindingVariableName | None = None
 
     def __post_init__(self) -> None:
         """Enforce one exact closed expression variant."""
@@ -104,20 +104,20 @@ class CpnValueExpression:
             raise TypeError("kind must be CpnValueExpressionKind")
         if self.literal is not None and type(self.literal) is not _CpnValue:
             raise TypeError("literal must be CpnValue or None")
-        if self.variable_identity is not None and (
-            type(self.variable_identity) is not _CpnBindingVariableName
+        if self.variable_name is not None and (
+            type(self.variable_name) is not _CpnBindingVariableName
         ):
             raise TypeError(
-                "variable_identity must be CpnBindingVariableName or None"
+                "variable_name must be CpnBindingVariableName or None"
             )
         valid = (
             self.kind is CpnValueExpressionKind.LITERAL
             and self.literal is not None
-            and self.variable_identity is None
+            and self.variable_name is None
         ) or (
             self.kind is CpnValueExpressionKind.VARIABLE
             and self.literal is None
-            and self.variable_identity is not None
+            and self.variable_name is not None
         )
         if not valid:
             raise ValueError("expression fields do not match its kind")
@@ -206,9 +206,9 @@ class CpnTokenPattern:
 
     Parameters
     ----------
-    variable_identity
+    variable_name
         Nominal variable receiving a matched token's value.
-    allowed_color_identities
+    allowed_color_identifiers
         Nonempty unique color set stored in canonical identity order.
 
     Raises
@@ -219,32 +219,32 @@ class CpnTokenPattern:
         The admitted color set is empty or contains duplicates.
     """
 
-    variable_identity: _CpnBindingVariableName
-    allowed_color_identities: tuple[_CpnColorIdentifier, ...]
+    variable_name: _CpnBindingVariableName
+    allowed_color_identifiers: tuple[_CpnColorIdentifier, ...]
 
     def __post_init__(self) -> None:
         """Validate nominal fields and canonicalize the admitted color set."""
-        if type(self.variable_identity) is not _CpnBindingVariableName:
-            raise TypeError("variable_identity must be CpnBindingVariableName")
-        if type(self.allowed_color_identities) is not tuple or any(
+        if type(self.variable_name) is not _CpnBindingVariableName:
+            raise TypeError("variable_name must be CpnBindingVariableName")
+        if type(self.allowed_color_identifiers) is not tuple or any(
             type(item) is not _CpnColorIdentifier
-            for item in self.allowed_color_identities
+            for item in self.allowed_color_identifiers
         ):
             raise TypeError(
-                "allowed_color_identities must be a tuple of CpnColorIdentifier"
+                "allowed_color_identifiers must be a tuple of CpnColorIdentifier"
             )
-        if not self.allowed_color_identities:
-            raise ValueError("allowed_color_identities must not be empty")
-        if len(set(self.allowed_color_identities)) != len(
-            self.allowed_color_identities
+        if not self.allowed_color_identifiers:
+            raise ValueError("allowed_color_identifiers must not be empty")
+        if len(set(self.allowed_color_identifiers)) != len(
+            self.allowed_color_identifiers
         ):
-            raise ValueError("allowed_color_identities must be unique")
+            raise ValueError("allowed_color_identifiers must be unique")
         object.__setattr__(
             self,
-            "allowed_color_identities",
+            "allowed_color_identifiers",
             tuple(
                 sorted(
-                    self.allowed_color_identities, key=lambda item: item.value
+                    self.allowed_color_identifiers, key=lambda item: item.value
                 )
             ),
         )
@@ -256,7 +256,7 @@ class CpnInhibitorPattern:
 
     Parameters
     ----------
-    allowed_color_identities
+    allowed_color_identifiers
         Nonempty unique color set stored in canonical identity order.
 
     Raises
@@ -272,29 +272,29 @@ class CpnInhibitorPattern:
     introduce a bound variable.
     """
 
-    allowed_color_identities: tuple[_CpnColorIdentifier, ...]
+    allowed_color_identifiers: tuple[_CpnColorIdentifier, ...]
 
     def __post_init__(self) -> None:
         """Validate and canonicalize the nonbinding admitted color set."""
-        if type(self.allowed_color_identities) is not tuple or any(
+        if type(self.allowed_color_identifiers) is not tuple or any(
             type(item) is not _CpnColorIdentifier
-            for item in self.allowed_color_identities
+            for item in self.allowed_color_identifiers
         ):
             raise TypeError(
-                "allowed_color_identities must be a tuple of CpnColorIdentifier"
+                "allowed_color_identifiers must be a tuple of CpnColorIdentifier"
             )
-        if not self.allowed_color_identities:
-            raise ValueError("allowed_color_identities must not be empty")
-        if len(set(self.allowed_color_identities)) != len(
-            self.allowed_color_identities
+        if not self.allowed_color_identifiers:
+            raise ValueError("allowed_color_identifiers must not be empty")
+        if len(set(self.allowed_color_identifiers)) != len(
+            self.allowed_color_identifiers
         ):
-            raise ValueError("allowed_color_identities must be unique")
+            raise ValueError("allowed_color_identifiers must be unique")
         object.__setattr__(
             self,
-            "allowed_color_identities",
+            "allowed_color_identifiers",
             tuple(
                 sorted(
-                    self.allowed_color_identities, key=lambda item: item.value
+                    self.allowed_color_identifiers, key=lambda item: item.value
                 )
             ),
         )
@@ -350,11 +350,11 @@ class CpnTokenTemplate:
 
     Parameters
     ----------
-    color_identity
+    color_identifier
         Nominal color of the produced token.
     value_expression
         Expression producing its tagged value.
-    token_identity_expression
+    token_identifier_expression
         Optional expression that must evaluate to a string when firing requires an
         individually correlated output token. Validation occurs during firing.
 
@@ -364,21 +364,21 @@ class CpnTokenTemplate:
         A field has the wrong nominal expression or identity type.
     """
 
-    color_identity: _CpnColorIdentifier
+    color_identifier: _CpnColorIdentifier
     value_expression: CpnValueExpression
-    token_identity_expression: CpnValueExpression | None = None
+    token_identifier_expression: CpnValueExpression | None = None
 
     def __post_init__(self) -> None:
         """Validate exact nominal template components."""
-        if type(self.color_identity) is not _CpnColorIdentifier:
-            raise TypeError("color_identity must be CpnColorIdentifier")
+        if type(self.color_identifier) is not _CpnColorIdentifier:
+            raise TypeError("color_identifier must be CpnColorIdentifier")
         if type(self.value_expression) is not CpnValueExpression:
             raise TypeError("value_expression must be CpnValueExpression")
-        if self.token_identity_expression is not None and (
-            type(self.token_identity_expression) is not CpnValueExpression
+        if self.token_identifier_expression is not None and (
+            type(self.token_identifier_expression) is not CpnValueExpression
         ):
             raise TypeError(
-                "token_identity_expression must be CpnValueExpression or None"
+                "token_identifier_expression must be CpnValueExpression or None"
             )
 
 

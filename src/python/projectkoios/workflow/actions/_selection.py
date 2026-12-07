@@ -78,17 +78,17 @@ class ExperimentalWorkflowSelectedBindingEvidence:
             raise TypeError("selection_result must be CpnSelectionResult")
         enablement = CpnEnablementResult(
             identity=self.enablement_result.identity,
-            definition_identity=self.enablement_result.definition_identity,
+            definition_identifier=self.enablement_result.definition_identifier,
             selection_policy=self.enablement_result.selection_policy,
-            marking_identity=self.enablement_result.marking_identity,
-            expression_evaluator_identity=(
-                self.enablement_result.expression_evaluator_identity
+            marking_identifier=self.enablement_result.marking_identifier,
+            expression_evaluator_version=(
+                self.enablement_result.expression_evaluator_version
             ),
-            ordering_policy_identity=(
-                self.enablement_result.ordering_policy_identity
+            ordering_policy_version=(
+                self.enablement_result.ordering_policy_version
             ),
-            transition_enabler_identity=(
-                self.enablement_result.transition_enabler_identity
+            transition_enabler_version=(
+                self.enablement_result.transition_enabler_version
             ),
             enabled_bindings=self.enablement_result.enabled_bindings,
             failure=self.enablement_result.failure,
@@ -99,9 +99,9 @@ class ExperimentalWorkflowSelectedBindingEvidence:
             enablement_result_identity=(
                 self.selection_result.enablement_result_identity
             ),
-            selector_identity=self.selection_result.selector_identity,
-            ordering_policy_identity=(
-                self.selection_result.ordering_policy_identity
+            selector_version=self.selection_result.selector_version,
+            ordering_policy_version=(
+                self.selection_result.ordering_policy_version
             ),
             outcome=self.selection_result.outcome,
             selected_binding=self.selection_result.selected_binding,
@@ -126,8 +126,8 @@ class ExperimentalWorkflowSelectedBindingEvidence:
         if selection.enablement_result_identity != enablement.identity:
             raise ValueError("selection result differs from enablement result")
         if (
-            selection.ordering_policy_identity
-            != enablement.ordering_policy_identity
+            selection.ordering_policy_version
+            != enablement.ordering_policy_version
         ):
             raise ValueError(
                 "selection ordering differs from enablement ordering"
@@ -147,14 +147,16 @@ class ExperimentalWorkflowSelectedBindingEvidence:
                 encoder.profile_identity
             )
         )
-        predecessor_identity = enablement.marking_identity.value
-        transition_identity = selected_binding.transition_identity.value
+        predecessor_identity = enablement.marking_identifier.value
+        transition_identity = selected_binding.transition_identifier.value
         identity = ExperimentalWorkflowSelectedBindingEvidenceIdentity(
             _semantic_sha256(
                 {
                     "binding_byte_length": len(selected_binding_bytes),
                     "contract": _SELECTED_BINDING_EVIDENCE_CONTRACT,
-                    "definition_identity": enablement.definition_identity.value,
+                    "definition_identity": (
+                        enablement.definition_identifier.value
+                    ),
                     "enablement_result_identity": enablement.identity.value,
                     "predecessor_marking_identity": predecessor_identity,
                     "profile_identity": profile_identity.value,

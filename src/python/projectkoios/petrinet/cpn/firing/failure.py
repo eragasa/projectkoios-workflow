@@ -25,14 +25,14 @@ class CpnFiringFailureCode(StrEnum):
     )
     OUTPUT_EVALUATION_FAILED = "output_evaluation_failed"
     PRODUCED_TOKEN_INVALID = "produced_token_invalid"
-    TOKEN_IDENTITY_COLLISION = "token_identity_collision"
+    TOKEN_IDENTIFIER_COLLISION = "token_identifier_collision"
 
 
 @dataclass(frozen=True, slots=True)
 class CpnFiringFailure:
     """Structured pure-firing failure with no successor."""
 
-    identity: _CpnFiringResultContentIdentity
+    result_identity: _CpnFiringResultContentIdentity
     code: CpnFiringFailureCode
     operation_phase: str
     expected_condition: str
@@ -47,8 +47,10 @@ class CpnFiringFailure:
 
     def __post_init__(self) -> None:
         """Validate immutable structured failure state."""
-        if type(self.identity) is not _CpnFiringResultContentIdentity:
-            raise TypeError("identity must be CpnFiringResultContentIdentity")
+        if type(self.result_identity) is not _CpnFiringResultContentIdentity:
+            raise TypeError(
+                "result_identity must be CpnFiringResultContentIdentity"
+            )
         if not isinstance(self.code, CpnFiringFailureCode):
             raise TypeError("code must be CpnFiringFailureCode")
         for name in (

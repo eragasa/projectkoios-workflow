@@ -40,12 +40,12 @@ def _value_order_key(value: _CpnValue) -> tuple[str, object]:
 
 def _token_order_key(token: _CpnToken) -> tuple[object, ...]:
     """Return the contract's deterministic in-memory token ordering key."""
-    identity = token.token_identity
+    identifier = token.token_identifier
     return (
-        token.color_identity.value,
+        token.color_identifier.value,
         *_value_order_key(token.value),
-        identity is not None,
-        "" if identity is None else identity.value,
+        identifier is not None,
+        "" if identifier is None else identifier.value,
     )
 
 
@@ -55,8 +55,8 @@ class CpnPlaceMarking:
 
     Parameters
     ----------
-    place_identity
-        Nominal identity of the represented place.
+    place_identifier
+        Nominal identifier of the represented place.
     tokens
         Tuple-backed token multiset. Repeated equal anonymous tokens represent
         multiplicity and are retained. An individually identified token may occur
@@ -68,28 +68,28 @@ class CpnPlaceMarking:
     TypeError
         A field has the wrong nominal type or ``tokens`` is mutable.
     ValueError
-        One individual token identity occurs more than once.
+        One individual token identifier occurs more than once.
     """
 
-    place_identity: _CpnPlaceIdentifier
+    place_identifier: _CpnPlaceIdentifier
     tokens: tuple[_CpnToken, ...]
 
     def __post_init__(self) -> None:
         """Validate and canonicalize the owned semantic multiset."""
-        if type(self.place_identity) is not _CpnPlaceIdentifier:
-            raise TypeError("place_identity must be CpnPlaceIdentifier")
+        if type(self.place_identifier) is not _CpnPlaceIdentifier:
+            raise TypeError("place_identifier must be CpnPlaceIdentifier")
         if type(self.tokens) is not tuple or any(
             type(token) is not _CpnToken for token in self.tokens
         ):
             raise TypeError("tokens must be a tuple of CpnToken")
-        identities = tuple(
-            token.token_identity
+        identifiers = tuple(
+            token.token_identifier
             for token in self.tokens
-            if token.token_identity is not None
+            if token.token_identifier is not None
         )
-        if len(set(identities)) != len(identities):
+        if len(set(identifiers)) != len(identifiers):
             raise ValueError(
-                "identified token identities must be unique at a place"
+                "identified token identifiers must be unique at a place"
             )
         object.__setattr__(
             self, "tokens", tuple(sorted(self.tokens, key=_token_order_key))
@@ -102,20 +102,20 @@ class CpnMarking:
 
     Parameters
     ----------
-    identity
-        Nominal identity of this exact semantic marking.
-    definition_identity
+    identifier
+        Nominal identifier of this exact semantic marking.
+    definition_identifier
         Exact generic definition under which the marking is interpreted.
     places
         Unique place markings, including empty places when the definition requires
-        them, stored in canonical place-identity order.
+        them, stored in canonical place-identifier order.
 
     Raises
     ------
     TypeError
         A field has the wrong nominal type or ``places`` is mutable.
     ValueError
-        Place identities are duplicated or one individual token identity occurs in
+        Place identifiers are duplicated or one individual token identifier occurs in
         more than one place.
 
     Notes
@@ -124,54 +124,54 @@ class CpnMarking:
     later validator. Revision and wire-schema state are deliberately absent.
     """
 
-    identity: _CpnMarkingIdentifier
-    definition_identity: _CpnDefinitionIdentifier
+    identifier: _CpnMarkingIdentifier
+    definition_identifier: _CpnDefinitionIdentifier
     places: tuple[CpnPlaceMarking, ...]
 
     def __post_init__(self) -> None:
         """Validate complete owned state and canonicalize place order."""
-        if type(self.identity) is not _CpnMarkingIdentifier:
-            raise TypeError("identity must be CpnMarkingIdentifier")
-        if type(self.definition_identity) is not _CpnDefinitionIdentifier:
+        if type(self.identifier) is not _CpnMarkingIdentifier:
+            raise TypeError("identifier must be CpnMarkingIdentifier")
+        if type(self.definition_identifier) is not _CpnDefinitionIdentifier:
             raise TypeError(
-                "definition_identity must be CpnDefinitionIdentifier"
+                "definition_identifier must be CpnDefinitionIdentifier"
             )
         if type(self.places) is not tuple or any(
             type(place) is not CpnPlaceMarking for place in self.places
         ):
             raise TypeError("places must be a tuple of CpnPlaceMarking")
-        place_ids = tuple(place.place_identity for place in self.places)
+        place_ids = tuple(place.place_identifier for place in self.places)
         if len(set(place_ids)) != len(place_ids):
-            raise ValueError("place identities must be unique")
+            raise ValueError("place identifiers must be unique")
         token_ids = tuple(
-            token.token_identity
+            token.token_identifier
             for place in self.places
             for token in place.tokens
-            if token.token_identity is not None
+            if token.token_identifier is not None
         )
         if len(set(token_ids)) != len(token_ids):
             raise ValueError(
-                "identified token identities must be unique across the marking"
+                "identified token identifiers must be unique across the marking"
             )
         object.__setattr__(
             self,
             "places",
             tuple(
                 sorted(
-                    self.places, key=lambda place: place.place_identity.value
+                    self.places, key=lambda place: place.place_identifier.value
                 )
             ),
         )
 
 
 @dataclass(frozen=True, slots=True)
-class CpnBindingAssignment:
+class CpnBindingVariable:
     """Association of one definition-owned variable with one generic value.
 
     Parameters
     ----------
-    variable_identity
-        Nominal identity of the bound variable.
+    name
+        Transition-local name of the bound variable.
     value
         Exact immutable generic value assigned to the variable.
 
@@ -181,13 +181,13 @@ class CpnBindingAssignment:
         A field does not have its exact owner-local nominal type.
     """
 
-    variable_identity: _CpnBindingVariableName
+    name: _CpnBindingVariableName
     value: _CpnValue
 
     def __post_init__(self) -> None:
         """Validate exact nominal assignment components."""
-        if type(self.variable_identity) is not _CpnBindingVariableName:
-            raise TypeError("variable_identity must be CpnBindingVariableName")
+        if type(self.name) is not _CpnBindingVariableName:
+            raise TypeError("name must be CpnBindingVariableName")
         if type(self.value) is not _CpnValue:
             raise TypeError("value must be CpnValue")
 
@@ -198,36 +198,34 @@ class CpnBinding:
 
     Parameters
     ----------
-    transition_identity
-        Nominal identity of the transition for which values are bound.
-    assignments
-        Complete variable/value assignments in the owning definition's declared
-        variable order. This DataObject preserves that order and requires unique
-        variable identities; it does not infer or lexically reorder policy.
+    transition_identifier
+        Nominal identifier of the transition for which values are bound.
+    variables
+        Complete bound variables in the owning definition's declared variable
+        order. This DataObject preserves that order and requires unique names; it
+        does not infer or lexically reorder policy.
 
     Raises
     ------
     TypeError
-        A field has the wrong nominal type or ``assignments`` is mutable.
+        A field has the wrong nominal type or ``variables`` is mutable.
     ValueError
-        A variable identity occurs more than once.
+        A variable identifier occurs more than once.
     """
 
-    transition_identity: _CpnTransitionIdentifier
-    assignments: tuple[CpnBindingAssignment, ...]
+    transition_identifier: _CpnTransitionIdentifier
+    variables: tuple[CpnBindingVariable, ...]
 
     def __post_init__(self) -> None:
         """Validate the intrinsic ordered-binding structure."""
-        if type(self.transition_identity) is not _CpnTransitionIdentifier:
+        if type(self.transition_identifier) is not _CpnTransitionIdentifier:
             raise TypeError(
-                "transition_identity must be CpnTransitionIdentifier"
+                "transition_identifier must be CpnTransitionIdentifier"
             )
-        if type(self.assignments) is not tuple or any(
-            type(item) is not CpnBindingAssignment for item in self.assignments
+        if type(self.variables) is not tuple or any(
+            type(item) is not CpnBindingVariable for item in self.variables
         ):
-            raise TypeError(
-                "assignments must be a tuple of CpnBindingAssignment"
-            )
-        variables = tuple(item.variable_identity for item in self.assignments)
-        if len(set(variables)) != len(variables):
-            raise ValueError("binding variable identities must be unique")
+            raise TypeError("variables must be a tuple of CpnBindingVariable")
+        names = tuple(item.name for item in self.variables)
+        if len(set(names)) != len(names):
+            raise ValueError("binding variable names must be unique")

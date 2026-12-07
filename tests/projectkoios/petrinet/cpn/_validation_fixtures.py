@@ -48,7 +48,7 @@ def variable(name: str) -> CpnValueExpression:
     """Return one nominal variable expression."""
     return CpnValueExpression(
         CpnValueExpressionKind.VARIABLE,
-        variable_identity=CpnBindingVariableName(name),
+        variable_name=CpnBindingVariableName(name),
     )
 
 
@@ -58,7 +58,7 @@ def valid_definition() -> CpnDefinition:
         CpnColorIdentifier("number"),
         (CpnValueKind.INTEGER,),
     )
-    place = CpnPlaceDefinition(CpnPlaceIdentifier("place"), (color.identity,))
+    place = CpnPlaceDefinition(CpnPlaceIdentifier("place"), (color.identifier,))
     transition = CpnTransitionDefinition(
         CpnTransitionIdentifier("transition"),
         (CpnBindingVariableName("input"),),
@@ -67,24 +67,24 @@ def valid_definition() -> CpnDefinition:
     )
     input_arc = CpnArcDefinition(
         CpnArcIdentifier("input"),
-        place.identity,
-        transition.identity,
+        place.identifier,
+        transition.identifier,
         CpnInputInscription(
             CpnInputMode.CONSUME,
             (
                 CpnTokenPattern(
                     CpnBindingVariableName("input"),
-                    (color.identity,),
+                    (color.identifier,),
                 ),
             ),
         ),
     )
     output_arc = CpnArcDefinition(
         CpnArcIdentifier("output"),
-        place.identity,
-        transition.identity,
+        place.identifier,
+        transition.identifier,
         output_inscription=CpnOutputInscription(
-            (CpnTokenTemplate(color.identity, variable("output")),)
+            (CpnTokenTemplate(color.identifier, variable("output")),)
         ),
     )
     return CpnDefinition(
@@ -93,5 +93,5 @@ def valid_definition() -> CpnDefinition:
         (place,),
         (transition,),
         (input_arc, output_arc),
-        (transition.identity,),
+        (transition.identifier,),
     )

@@ -100,7 +100,7 @@ def test_constructor__immutability__produces_frozen_record() -> None:
         marking.places = ()  # type: ignore[misc]
 
 
-def test_constructor__place_identity__rejects_duplicate_places() -> None:
+def test_constructor__place_identifier__rejects_duplicate_places() -> None:
     """Evidence ID: SV-PETRINET-030
 
     Requirement: A complete marking contains at most one multiset for each place.
@@ -112,7 +112,9 @@ def test_constructor__place_identity__rejects_duplicate_places() -> None:
         make_marking(place, place)
 
 
-def test_constructor__token_identity__rejects_cross_place_duplication() -> None:
+def test_constructor__token_identifier__rejects_cross_place_duplication() -> (
+    None
+):
     """Evidence ID: SV-PETRINET-031
 
     Requirement: One individually correlated token cannot occupy multiple places in
@@ -132,11 +134,11 @@ def test_constructor__token_identity__rejects_cross_place_duplication() -> None:
     [
         pytest.param(
             ("marking", CpnDefinitionIdentifier("definition"), ()),
-            id="lexical_marking_identity",
+            id="lexical_marking_identifier",
         ),
         pytest.param(
             (CpnMarkingIdentifier("marking"), "definition", ()),
-            id="lexical_definition_identity",
+            id="lexical_definition_identifier",
         ),
         pytest.param(
             (

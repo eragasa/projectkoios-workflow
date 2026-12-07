@@ -15,6 +15,7 @@ from projectkoios.petrinet.cpn.firing.result.identity import (
     CpnFiringResultContentIdentity,
 )
 from projectkoios.petrinet.cpn.firing.result.record import CpnFiringOutcomeKind
+from projectkoios.petrinet.cpn.marking.identifier import CpnMarkingIdentifier
 from projectkoios.workflow.actions import (
     ExperimentalWorkflowMappedActionResultIdentity,
 )
@@ -423,10 +424,13 @@ def _construct_commit(
         raise ValueError("firing is not a current successful candidate")
     firing_input = firing.firing_result.firing_input
     context = invocation.request.context
+    expected_predecessor_identifier = CpnMarkingIdentifier(
+        context.predecessor_marking_identity.value
+    )
     if (
         invocation.request != authorized.admitted_inputs.request
-        or firing_input.predecessor_marking.identity.value
-        != context.predecessor_marking_identity.value
+        or firing_input.predecessor_marking.identifier
+        != expected_predecessor_identifier
         or reservation.predecessor_marking_identity
         != context.predecessor_marking_identity
         or reservation.predecessor_revision != context.predecessor_revision
@@ -449,7 +453,7 @@ def _construct_commit(
         predecessor_marking_identity=context.predecessor_marking_identity,
         predecessor_revision=context.predecessor_revision,
         successor_marking_identity=WorkflowMarkingIdentity(
-            successor.identity.value
+            successor.identifier.value
         ),
         successor_revision=context.predecessor_revision + 1,
     )

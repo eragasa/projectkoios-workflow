@@ -110,21 +110,21 @@ class SnakesExecutionEngine:
         canonical = CpnTransitionFirer().execute(firing_input)
         self._conformance_oracle.require_canonical_firing_success(canonical)
         selected = self._firing_converter.select_mode(
-            firing_input.transition_identity.value,
+            firing_input.transition_identifier.value,
             firing_input.selected_binding,
             constructed,
             enumerated,
         )
         self._firing_converter.prepare_fire(
-            firing_input.transition_identity.value,
+            firing_input.transition_identifier.value,
             selected,
             constructed,
         )
-        constructed.net.transition(firing_input.transition_identity.value).fire(
-            selected.substitution
-        )
+        constructed.net.transition(
+            firing_input.transition_identifier.value
+        ).fire(selected.substitution)
         observed_audit = self._firing_converter.convert_audit(
-            firing_input.transition_identity.value,
+            firing_input.transition_identifier.value,
             canonical,
             selected,
             constructed,

@@ -133,7 +133,7 @@ def test_constructor__identified_tokens__rejects_duplicate_identity() -> None:
 @pytest.mark.parametrize(
     "arguments",
     [
-        pytest.param(("ready", ()), id="lexical_place_identity"),
+        pytest.param(("ready", ()), id="lexical_place_identifier"),
         pytest.param(
             (CpnPlaceIdentifier("ready"), []),
             id="mutable_token_collection",

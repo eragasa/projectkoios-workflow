@@ -39,13 +39,13 @@ def test_constructor__fields__preserves_complete_derivation() -> None:
         == firing_input.selected_binding
     )
     assert (
-        firing_input.enablement_result.definition_identity
-        == firing_input.definition.identity
+        firing_input.enablement_result.definition_identifier
+        == firing_input.definition.identifier
     )
     with pytest.raises(TypeError):
         SUT(
             "definition",  # type: ignore[arg-type]
-            firing_input.transition_identity,
+            firing_input.transition_identifier,
             firing_input.predecessor_marking,
             firing_input.enablement_result,
             firing_input.selection_result,

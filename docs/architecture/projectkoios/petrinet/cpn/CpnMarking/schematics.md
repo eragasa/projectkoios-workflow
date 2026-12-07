@@ -5,22 +5,31 @@
 ```mermaid
 classDiagram
     class CpnMarking {
-        +identity
-        +definition_identity
+        +identifier: CpnMarkingIdentifier
+        +definition_identifier: CpnDefinitionIdentifier
         +places
     }
     class CpnPlaceMarking {
-        +place_identity
+        +place_identifier: CpnPlaceIdentifier
         +tokens
     }
     class CpnToken {
-        +color_identity
+        +color_identifier: CpnColorIdentifier
         +value
-        +token_identity
+        +token_identifier: CpnTokenIdentifier?
+    }
+    class CpnBinding {
+        +transition_identifier: CpnTransitionIdentifier
+        +variables
+    }
+    class CpnBindingVariable {
+        +name: CpnBindingVariableName
+        +value: CpnValue
     }
 
     CpnMarking *-- CpnPlaceMarking
     CpnPlaceMarking *-- CpnToken : repeated anonymous tokens preserve multiplicity
+    CpnBinding *-- CpnBindingVariable : ordered bound variables
 ```
 
 ```mermaid

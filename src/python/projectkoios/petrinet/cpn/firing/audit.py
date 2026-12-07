@@ -15,8 +15,8 @@ from ..values import CpnToken as _CpnToken
 class CpnTokenOccurrence:
     """One exact predecessor token occurrence used by an input inscription."""
 
-    arc_identity: _CpnArcIdentifier
-    place_identity: _CpnPlaceIdentifier
+    arc_identifier: _CpnArcIdentifier
+    place_identifier: _CpnPlaceIdentifier
     pattern_index: int
     occurrence_ordinal: int
     token: _CpnToken
@@ -24,8 +24,8 @@ class CpnTokenOccurrence:
     def __post_init__(self) -> None:
         """Validate exact nominal occurrence coordinates."""
         expected = (
-            (self.arc_identity, _CpnArcIdentifier, "arc_identity"),
-            (self.place_identity, _CpnPlaceIdentifier, "place_identity"),
+            (self.arc_identifier, _CpnArcIdentifier, "arc_identifier"),
+            (self.place_identifier, _CpnPlaceIdentifier, "place_identifier"),
             (self.token, _CpnToken, "token"),
         )
         for value, nominal_type, name in expected:
@@ -43,17 +43,17 @@ class CpnTokenOccurrence:
 class CpnInhibitorEvaluation:
     """One audited nonbinding inhibitor absence evaluation."""
 
-    arc_identity: _CpnArcIdentifier
-    place_identity: _CpnPlaceIdentifier
+    arc_identifier: _CpnArcIdentifier
+    place_identifier: _CpnPlaceIdentifier
     pattern_index: int
     matching_count: int
 
     def __post_init__(self) -> None:
         """Validate exact nonnegative inhibitor audit coordinates."""
-        if type(self.arc_identity) is not _CpnArcIdentifier:
-            raise TypeError("arc_identity must be CpnArcIdentifier")
-        if type(self.place_identity) is not _CpnPlaceIdentifier:
-            raise TypeError("place_identity must be CpnPlaceIdentifier")
+        if type(self.arc_identifier) is not _CpnArcIdentifier:
+            raise TypeError("arc_identifier must be CpnArcIdentifier")
+        if type(self.place_identifier) is not _CpnPlaceIdentifier:
+            raise TypeError("place_identifier must be CpnPlaceIdentifier")
         for name in ("pattern_index", "matching_count"):
             value = getattr(self, name)
             if type(value) is not int:
@@ -66,17 +66,17 @@ class CpnInhibitorEvaluation:
 class CpnProducedToken:
     """One exact produced token and destination output coordinate."""
 
-    arc_identity: _CpnArcIdentifier
-    place_identity: _CpnPlaceIdentifier
+    arc_identifier: _CpnArcIdentifier
+    place_identifier: _CpnPlaceIdentifier
     template_index: int
     token: _CpnToken
 
     def __post_init__(self) -> None:
         """Validate exact produced-token audit state."""
-        if type(self.arc_identity) is not _CpnArcIdentifier:
-            raise TypeError("arc_identity must be CpnArcIdentifier")
-        if type(self.place_identity) is not _CpnPlaceIdentifier:
-            raise TypeError("place_identity must be CpnPlaceIdentifier")
+        if type(self.arc_identifier) is not _CpnArcIdentifier:
+            raise TypeError("arc_identifier must be CpnArcIdentifier")
+        if type(self.place_identifier) is not _CpnPlaceIdentifier:
+            raise TypeError("place_identifier must be CpnPlaceIdentifier")
         if type(self.template_index) is not int:
             raise TypeError("template_index must be an integer")
         if self.template_index < 0:
@@ -93,7 +93,7 @@ class CpnFiringAudit:
     read_occurrences: tuple[CpnTokenOccurrence, ...]
     inhibitor_evaluations: tuple[CpnInhibitorEvaluation, ...]
     produced_tokens: tuple[CpnProducedToken, ...]
-    firer_identity: _CpnTransitionFirerVersion
+    firer_version: _CpnTransitionFirerVersion
 
     def __post_init__(self) -> None:
         """Validate exact immutable audit collections."""
@@ -111,5 +111,5 @@ class CpnFiringAudit:
                 raise TypeError(
                     f"{name} must be a tuple of {member_type.__name__}"
                 )
-        if type(self.firer_identity) is not _CpnTransitionFirerVersion:
-            raise TypeError("firer_identity must be CpnTransitionFirerVersion")
+        if type(self.firer_version) is not _CpnTransitionFirerVersion:
+            raise TypeError("firer_version must be CpnTransitionFirerVersion")

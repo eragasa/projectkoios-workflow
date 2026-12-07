@@ -85,10 +85,10 @@ def test_constructor__components__canonicalizes_without_reordering_priority() ->
         (),
         (b, a),
         (),
-        (b.identity, a.identity),
+        (b.identifier, a.identifier),
     )
     assert definition.transitions == (a, b)
-    assert definition.transition_priority == (b.identity, a.identity)
+    assert definition.transition_priority == (b.identifier, a.identifier)
     assert definition.selection_policy is (
         CpnSelectionPolicy.DETERMINISTIC_ONLY
     )
@@ -108,7 +108,7 @@ def test_constructor__selection_policy__requires_closed_enum() -> None:
         (),
         (item,),
         (),
-        (item.identity,),
+        (item.identifier,),
     )
     assert (
         SUT(*args, CpnSelectionPolicy.DIRECTED_ALLOWED).selection_policy
@@ -129,11 +129,11 @@ def test_constructor__priority__requires_total_exact_permutation() -> None:
     b = transition("b")
     args = (CpnDefinitionIdentifier("definition"), (), (), (a, b), ())
     with pytest.raises(ValueError):
-        SUT(*args, (a.identity,))
+        SUT(*args, (a.identifier,))
     with pytest.raises(ValueError):
-        SUT(*args, (a.identity, a.identity))
+        SUT(*args, (a.identifier, a.identifier))
     with pytest.raises(ValueError):
-        SUT(*args, (a.identity, CpnTransitionIdentifier("extra")))
+        SUT(*args, (a.identifier, CpnTransitionIdentifier("extra")))
 
 
 def test_constructor__component_identities__rejects_duplicates() -> None:
@@ -146,7 +146,7 @@ def test_constructor__component_identities__rejects_duplicates() -> None:
     item = transition("transition")
     identity = CpnDefinitionIdentifier("definition")
     with pytest.raises(ValueError):
-        SUT(identity, (), (), (item, item), (), (item.identity,))
+        SUT(identity, (), (), (item, item), (), (item.identifier,))
     pattern = CpnTokenPattern(
         CpnBindingVariableName("x"),
         (CpnColorIdentifier("color"),),
@@ -154,8 +154,8 @@ def test_constructor__component_identities__rejects_duplicates() -> None:
     arc = CpnArcDefinition(
         CpnArcIdentifier("arc"),
         CpnPlaceIdentifier("place"),
-        item.identity,
+        item.identifier,
         CpnInputInscription(CpnInputMode.CONSUME, (pattern,)),
     )
     with pytest.raises(ValueError):
-        SUT(identity, (), (), (item,), (arc, arc), (item.identity,))
+        SUT(identity, (), (), (item,), (arc, arc), (item.identifier,))

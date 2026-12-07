@@ -210,11 +210,11 @@ def _parse_canonical_payload(value: bytes) -> dict[str, object]:
 
 def _inspect_definition_representation(
     value: bytes,
-    definition_identity: CpnDefinitionIdentifier,
+    definition_identifier: CpnDefinitionIdentifier,
 ) -> tuple[int, str]:
     """Validate canonical representation bytes and return length and digest."""
     definition = ExperimentalWorkflowCpnDefinitionDecoder().decode(value)
-    if definition.identity != definition_identity:
+    if definition.identifier != definition_identifier:
         raise ValueError("definition_bytes differ from retained metadata")
     if not CpnDefinitionValidator().execute(definition).is_valid:
         raise ValueError("definition_bytes contain an invalid CPN definition")
@@ -224,17 +224,17 @@ def _inspect_definition_representation(
 def _definition_state(
     definition: CpnDefinition,
 ) -> dict[str, object]:
-    _validate_text(definition.identity.value, "definition identity")
+    _validate_text(definition.identifier.value, "definition identity")
     _validate_count(definition.colors, "colors")
     _validate_count(definition.places, "places")
     _validate_count(definition.transitions, "transitions")
     _validate_count(definition.arcs, "arcs")
     return {
-        "identity": definition.identity.value,
+        "identity": definition.identifier.value,
         "selection_policy": definition.selection_policy.value,
         "colors": [
             {
-                "identity": _bounded(item.identity.value, "color identity"),
+                "identity": _bounded(item.identifier.value, "color identity"),
                 "allowed_value_kinds": [
                     kind.value for kind in item.allowed_value_kinds
                 ],
@@ -243,10 +243,10 @@ def _definition_state(
         ],
         "places": [
             {
-                "identity": _bounded(item.identity.value, "place identity"),
+                "identity": _bounded(item.identifier.value, "place identity"),
                 "allowed_color_identities": [
                     _bounded(value.value, "place color identity")
-                    for value in item.allowed_color_identities
+                    for value in item.allowed_color_identifiers
                 ],
             }
             for item in definition.places
@@ -254,15 +254,15 @@ def _definition_state(
         "transitions": [
             {
                 "identity": _bounded(
-                    item.identity.value, "transition identity"
+                    item.identifier.value, "transition identity"
                 ),
                 "input_variable_identities": [
                     _bounded(value.value, "input variable identity")
-                    for value in item.input_variable_identities
+                    for value in item.input_variable_names
                 ],
                 "external_output_variable_identities": [
                     _bounded(value.value, "external variable identity")
-                    for value in item.external_output_variable_identities
+                    for value in item.external_output_variable_names
                 ],
                 "guard": _guard_state(item.guard, 0),
             }
@@ -291,7 +291,7 @@ def _arc_state(arc: CpnArcDefinition) -> dict[str, object]:
                 "templates": [
                     {
                         "color_identity": _bounded(
-                            item.color_identity.value,
+                            item.color_identifier.value,
                             "template color identity",
                         ),
                         "value_expression": _value_expression_state(
@@ -299,9 +299,9 @@ def _arc_state(arc: CpnArcDefinition) -> dict[str, object]:
                         ),
                         "token_identity_expression": (
                             None
-                            if item.token_identity_expression is None
+                            if item.token_identifier_expression is None
                             else _value_expression_state(
-                                item.token_identity_expression
+                                item.token_identifier_expression
                             )
                         ),
                     }
@@ -310,12 +310,12 @@ def _arc_state(arc: CpnArcDefinition) -> dict[str, object]:
             },
         }
     return {
-        "identity": _bounded(arc.identity.value, "arc identity"),
+        "identity": _bounded(arc.identifier.value, "arc identity"),
         "place_identity": _bounded(
-            arc.place_identity.value, "arc place identity"
+            arc.place_identifier.value, "arc place identity"
         ),
         "transition_identity": _bounded(
-            arc.transition_identity.value,
+            arc.transition_identifier.value,
             "arc transition identity",
         ),
         "inscription": inscription,
@@ -331,12 +331,12 @@ def _input_state(value: CpnInputInscription) -> dict[str, object]:
                 {
                     "kind": "token",
                     "variable_identity": _bounded(
-                        pattern.variable_identity.value,
+                        pattern.variable_name.value,
                         "pattern variable identity",
                     ),
                     "allowed_color_identities": [
                         _bounded(item.value, "pattern color identity")
-                        for item in pattern.allowed_color_identities
+                        for item in pattern.allowed_color_identifiers
                     ],
                 }
             )
@@ -346,7 +346,7 @@ def _input_state(value: CpnInputInscription) -> dict[str, object]:
                     "kind": "inhibitor",
                     "allowed_color_identities": [
                         _bounded(item.value, "inhibitor color identity")
-                        for item in pattern.allowed_color_identities
+                        for item in pattern.allowed_color_identifiers
                     ],
                 }
             )
@@ -385,11 +385,11 @@ def _value_expression_state(
             "kind": value.kind.value,
             "literal": _value_state(value.literal),
         }
-    assert value.variable_identity is not None
+    assert value.variable_name is not None
     return {
         "kind": value.kind.value,
         "variable_identity": _bounded(
-            value.variable_identity.value,
+            value.variable_name.value,
             "expression variable identity",
         ),
     }
@@ -424,7 +424,7 @@ def _definition_from_state(value: object) -> CpnDefinition:
     _bounded_count(arcs, "arcs")
     _bounded_count(priorities, "transition priorities")
     return CpnDefinition(
-        identity=CpnDefinitionIdentifier(_text(state["identity"])),
+        identifier=CpnDefinitionIdentifier(_text(state["identity"])),
         colors=colors,
         places=places,
         transitions=transitions,
@@ -442,7 +442,7 @@ def _color_from_state(value: object) -> CpnColorDefinition:
     )
     _bounded_count(kinds, "allowed value kinds")
     return CpnColorDefinition(
-        identity=CpnColorIdentifier(_text(state["identity"])),
+        identifier=CpnColorIdentifier(_text(state["identity"])),
         allowed_value_kinds=kinds,
     )
 
@@ -455,8 +455,8 @@ def _place_from_state(value: object) -> CpnPlaceDefinition:
     )
     _bounded_count(colors, "allowed color identities")
     return CpnPlaceDefinition(
-        identity=CpnPlaceIdentifier(_text(state["identity"])),
-        allowed_color_identities=colors,
+        identifier=CpnPlaceIdentifier(_text(state["identity"])),
+        allowed_color_identifiers=colors,
     )
 
 
@@ -483,9 +483,9 @@ def _transition_from_state(
     _bounded_count(inputs, "input variables")
     _bounded_count(outputs, "external output variables")
     return CpnTransitionDefinition(
-        identity=CpnTransitionIdentifier(_text(state["identity"])),
-        input_variable_identities=inputs,
-        external_output_variable_identities=outputs,
+        identifier=CpnTransitionIdentifier(_text(state["identity"])),
+        input_variable_names=inputs,
+        external_output_variable_names=outputs,
         guard=_guard_from_state(state["guard"], 0),
     )
 
@@ -498,15 +498,15 @@ def _arc_from_state(value: object) -> CpnArcDefinition:
     inscription = _object(state["inscription"], {"kind", "value"})
     kind = _text(inscription["kind"])
     identity = CpnArcIdentifier(_text(state["identity"]))
-    place_identity = CpnPlaceIdentifier(_text(state["place_identity"]))
-    transition_identity = CpnTransitionIdentifier(
+    place_identifier = CpnPlaceIdentifier(_text(state["place_identity"]))
+    transition_identifier = CpnTransitionIdentifier(
         _text(state["transition_identity"])
     )
     if kind == "input":
         return CpnArcDefinition(
-            identity=identity,
-            place_identity=place_identity,
-            transition_identity=transition_identity,
+            identifier=identity,
+            place_identifier=place_identifier,
+            transition_identifier=transition_identifier,
             input_inscription=_input_from_state(inscription["value"]),
         )
     if kind == "output":
@@ -516,9 +516,9 @@ def _arc_from_state(value: object) -> CpnArcDefinition:
         )
         _bounded_count(templates, "output templates")
         return CpnArcDefinition(
-            identity=identity,
-            place_identity=place_identity,
-            transition_identity=transition_identity,
+            identifier=identity,
+            place_identifier=place_identifier,
+            transition_identifier=transition_identifier,
             output_inscription=CpnOutputInscription(templates),
         )
     raise ValueError("arc inscription kind is unsupported")
@@ -549,15 +549,15 @@ def _pattern_from_state(
         )
         colors = _color_identities(state["allowed_color_identities"])
         return CpnTokenPattern(
-            variable_identity=CpnBindingVariableName(
+            variable_name=CpnBindingVariableName(
                 _text(state["variable_identity"])
             ),
-            allowed_color_identities=colors,
+            allowed_color_identifiers=colors,
         )
     if kind == "inhibitor":
         state = _object(value, {"kind", "allowed_color_identities"})
         return CpnInhibitorPattern(
-            allowed_color_identities=_color_identities(
+            allowed_color_identifiers=_color_identities(
                 state["allowed_color_identities"]
             )
         )
@@ -581,16 +581,16 @@ def _template_from_state(value: object) -> CpnTokenTemplate:
             "token_identity_expression",
         },
     )
-    token_identity = state["token_identity_expression"]
+    token_identifier = state["token_identity_expression"]
     return CpnTokenTemplate(
-        color_identity=CpnColorIdentifier(_text(state["color_identity"])),
+        color_identifier=CpnColorIdentifier(_text(state["color_identity"])),
         value_expression=_value_expression_from_state(
             state["value_expression"]
         ),
-        token_identity_expression=(
+        token_identifier_expression=(
             None
-            if token_identity is None
-            else _value_expression_from_state(token_identity)
+            if token_identifier is None
+            else _value_expression_from_state(token_identifier)
         ),
     )
 
@@ -628,9 +628,7 @@ def _value_expression_from_state(
     state = _object(value, {"kind", "variable_identity"})
     return CpnValueExpression(
         kind=kind,
-        variable_identity=CpnBindingVariableName(
-            _text(state["variable_identity"])
-        ),
+        variable_name=CpnBindingVariableName(_text(state["variable_identity"])),
     )
 
 

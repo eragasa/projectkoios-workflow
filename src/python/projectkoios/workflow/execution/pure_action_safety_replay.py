@@ -17,6 +17,7 @@ from projectkoios.workflow.runtime import (
     ExperimentalWorkflowPureActionReservationLifecycleEvent,
     ExperimentalWorkflowPureActionReservationLifecycleState,
 )
+from projectkoios.workflow_sdk.identities import WorkflowMarkingIdentity
 
 from .pure_action_cpn_replay_evidence import (
     ExperimentalWorkflowPureActionCpnReplayEvidence,
@@ -82,6 +83,12 @@ class ExperimentalWorkflowPureActionSafetyStateSnapshot:
         lifecycle_state = (
             ExperimentalWorkflowPureActionReservationLifecycleState
         )
+        predecessor_identity = WorkflowMarkingIdentity(
+            self.predecessor_marking.identifier.value
+        )
+        successor_identity = WorkflowMarkingIdentity(
+            self.successor_marking.identifier.value
+        )
         if (
             self.initial_predecessor.net_instance_identity
             != record.net_instance_identity
@@ -105,10 +112,8 @@ class ExperimentalWorkflowPureActionSafetyStateSnapshot:
             != record.cpn_plan_identity
             or self.replay_evidence.cpn_firing_result_identity
             != record.cpn_firing_result_identity
-            or self.predecessor_marking.identity.value
-            != record.predecessor_marking_identity.value
-            or self.successor_marking.identity.value
-            != record.successor_marking_identity.value
+            or predecessor_identity != record.predecessor_marking_identity
+            or successor_identity != record.successor_marking_identity
         ):
             raise ValueError("safety-state components are not correlated")
 

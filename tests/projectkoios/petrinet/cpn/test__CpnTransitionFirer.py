@@ -43,7 +43,7 @@ from projectkoios.petrinet.cpn.transition.firer.service import (
 )
 from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
-    CpnBindingAssignment,
+    CpnBindingVariable,
     CpnPlaceMarking,
 )
 from projectkoios.petrinet.cpn.binding.variable.name import (
@@ -100,7 +100,7 @@ def test_method__execute__external_binding__returns_closed_mismatch_failure() ->
     Acceptance: An empty external binding returns the stable mismatch failure.
     """
     firing_input = valid_firing_input()
-    empty = CpnBinding(firing_input.transition_identity, ())
+    empty = CpnBinding(firing_input.transition_identifier, ())
     result = SUT().execute(replace(firing_input, external_output_binding=empty))
     assert result.outcome is CpnFiringOutcomeKind.FAILURE
     assert result.failure is not None
@@ -140,13 +140,13 @@ def test_method__execute__selection_replay__rejects_changed_representation() -> 
     firing_input = valid_firing_input()
     place = firing_input.predecessor_marking.places[0]
     identified = replace(
-        place.tokens[0], token_identity=CpnTokenIdentifier("replacement")
+        place.tokens[0], token_identifier=CpnTokenIdentifier("replacement")
     )
     changed_place = replace(place, tokens=(identified,))
     changed = replace(firing_input.predecessor_marking, places=(changed_place,))
     result = SUT().execute(replace(firing_input, predecessor_marking=changed))
     other_token = replace(
-        place.tokens[0], token_identity=CpnTokenIdentifier("other")
+        place.tokens[0], token_identifier=CpnTokenIdentifier("other")
     )
     other_marking = replace(
         firing_input.predecessor_marking,
@@ -205,18 +205,22 @@ def test_method__execute__occurrence_capacity__shares_across_modes() -> None:
     read_variable = CpnBindingVariableName("read")
     changed_transition = replace(
         transition,
-        input_variable_identities=(
-            transition.input_variable_identities[0],
+        input_variable_names=(
+            transition.input_variable_names[0],
             read_variable,
         ),
     )
     read_arc = CpnArcDefinition(
         CpnArcIdentifier("read"),
-        definition.places[0].identity,
-        transition.identity,
+        definition.places[0].identifier,
+        transition.identifier,
         CpnInputInscription(
             CpnInputMode.READ,
-            (CpnTokenPattern(read_variable, (definition.colors[0].identity,)),),
+            (
+                CpnTokenPattern(
+                    read_variable, (definition.colors[0].identifier,)
+                ),
+            ),
         ),
     )
     changed_definition = replace(
@@ -226,7 +230,7 @@ def test_method__execute__occurrence_capacity__shares_across_modes() -> None:
     )
     marking = replace(
         base.predecessor_marking,
-        definition_identity=changed_definition.identity,
+        definition_identifier=changed_definition.identifier,
     )
     firing_input = firing_input_for(
         changed_definition,
@@ -255,8 +259,8 @@ def test_method__execute__occurrence_ordering__uses_distinct_least_tuple() -> (
     second = CpnBindingVariableName("second")
     changed_transition = replace(
         transition,
-        input_variable_identities=(
-            transition.input_variable_identities[0],
+        input_variable_names=(
+            transition.input_variable_names[0],
             second,
         ),
     )
@@ -270,7 +274,7 @@ def test_method__execute__occurrence_ordering__uses_distinct_least_tuple() -> (
             CpnInputMode.CONSUME,
             (
                 first_pattern,
-                CpnTokenPattern(second, (definition.colors[0].identity,)),
+                CpnTokenPattern(second, (definition.colors[0].identifier,)),
             ),
         ),
     )
@@ -315,15 +319,15 @@ def test_method__execute__inhibitor__audits_absence_and_rejects_presence() -> (
     definition = base.definition
     empty_place = CpnPlaceDefinition(
         CpnPlaceIdentifier("inhibitor-place"),
-        (definition.colors[0].identity,),
+        (definition.colors[0].identifier,),
     )
     inhibitor_arc = CpnArcDefinition(
         CpnArcIdentifier("inhibitor"),
-        empty_place.identity,
-        definition.transitions[0].identity,
+        empty_place.identifier,
+        definition.transitions[0].identifier,
         CpnInputInscription(
             CpnInputMode.INHIBIT,
-            (CpnInhibitorPattern((definition.colors[0].identity,)),),
+            (CpnInhibitorPattern((definition.colors[0].identifier,)),),
         ),
     )
     changed_definition = replace(
@@ -334,7 +338,7 @@ def test_method__execute__inhibitor__audits_absence_and_rejects_presence() -> (
     empty_marking = replace(
         base.predecessor_marking,
         places=base.predecessor_marking.places
-        + (CpnPlaceMarking(empty_place.identity, ()),),
+        + (CpnPlaceMarking(empty_place.identifier, ()),),
     )
     firing_input = firing_input_for(
         changed_definition,
@@ -348,10 +352,10 @@ def test_method__execute__inhibitor__audits_absence_and_rejects_presence() -> (
         empty_marking,
         places=tuple(
             CpnPlaceMarking(
-                item.place_identity,
+                item.place_identifier,
                 (base.predecessor_marking.places[0].tokens[0],),
             )
-            if item.place_identity == empty_place.identity
+            if item.place_identifier == empty_place.identifier
             else item
             for item in empty_marking.places
         ),
@@ -377,13 +381,13 @@ def test_method__execute__external_binding__rejects_defects(
     Acceptance: Extra, wrong-transition, and wrong-valued variants fail closed.
     """
     firing_input = valid_firing_input()
-    assignment = firing_input.external_output_binding.assignments[0]
+    assignment = firing_input.external_output_binding.variables[0]
     if variant == "extra":
         external = replace(
             firing_input.external_output_binding,
-            assignments=firing_input.external_output_binding.assignments
+            variables=firing_input.external_output_binding.variables
             + (
-                CpnBindingAssignment(
+                CpnBindingVariable(
                     CpnBindingVariableName("extra"), assignment.value
                 ),
             ),
@@ -392,13 +396,13 @@ def test_method__execute__external_binding__rejects_defects(
     elif variant == "wrong_transition":
         external = replace(
             firing_input.external_output_binding,
-            transition_identity=CpnTransitionIdentifier("other"),
+            transition_identifier=CpnTransitionIdentifier("other"),
         )
         expected = CpnFiringFailureCode.EXTERNAL_OUTPUT_BINDING_MISMATCH
     else:
         external = replace(
             firing_input.external_output_binding,
-            assignments=(
+            variables=(
                 replace(
                     assignment,
                     value=CpnValue(CpnValueKind.STRING, "wrong-kind"),
@@ -428,7 +432,7 @@ def test_method__execute__external_order__rejects_reordering() -> None:
         CpnBindingVariableName("second"),
     )
     changed_transition = replace(
-        transition, external_output_variable_identities=(first, second)
+        transition, external_output_variable_names=(first, second)
     )
     output_arc = next(arc for arc in definition.arcs if arc.output_inscription)
     changed_output = replace(
@@ -436,10 +440,10 @@ def test_method__execute__external_order__rejects_reordering() -> None:
         output_inscription=CpnOutputInscription(
             (
                 CpnTokenTemplate(
-                    definition.colors[0].identity, variable("first")
+                    definition.colors[0].identifier, variable("first")
                 ),
                 CpnTokenTemplate(
-                    definition.colors[0].identity, variable("second")
+                    definition.colors[0].identifier, variable("second")
                 ),
             )
         ),
@@ -462,8 +466,8 @@ def test_method__execute__external_order__rejects_reordering() -> None:
     )
     reversed_external = replace(
         firing_input.external_output_binding,
-        assignments=tuple(
-            reversed(firing_input.external_output_binding.assignments)
+        variables=tuple(
+            reversed(firing_input.external_output_binding.variables)
         ),
     )
     result = SUT().execute(
@@ -492,7 +496,7 @@ def test_method__execute__output_evaluation__closes_identity_type_failure() -> (
     changed_output = replace(
         output_arc,
         output_inscription=CpnOutputInscription(
-            (replace(template, token_identity_expression=variable("output")),)
+            (replace(template, token_identifier_expression=variable("output")),)
         ),
     )
     changed_definition = replace(
@@ -515,7 +519,7 @@ def test_method__execute__output_evaluation__closes_identity_type_failure() -> (
 @pytest.mark.parametrize(
     "retained", [True, False], ids=["retained_collision", "released_reuse"]
 )
-def test_method__execute__token_identity__handles_collision_and_reuse(
+def test_method__execute__token_identifier__handles_collision_and_reuse(
     retained: bool,
 ) -> None:
     """Evidence ID: SV-PETRINET-146
@@ -536,7 +540,7 @@ def test_method__execute__token_identity__handles_collision_and_reuse(
             (
                 replace(
                     template,
-                    token_identity_expression=literal(
+                    token_identifier_expression=literal(
                         CpnValueKind.STRING, "shared"
                     ),
                 ),
@@ -552,13 +556,13 @@ def test_method__execute__token_identity__handles_collision_and_reuse(
     )
     consumed = replace(
         base.predecessor_marking.places[0].tokens[0],
-        token_identity=(None if retained else CpnTokenIdentifier("shared")),
+        token_identifier=(None if retained else CpnTokenIdentifier("shared")),
     )
     tokens: tuple[CpnToken, ...] = (consumed,)
     if retained:
         tokens += (
             CpnToken(
-                definition.colors[0].identity,
+                definition.colors[0].identifier,
                 CpnValue(CpnValueKind.INTEGER, 9),
                 CpnTokenIdentifier("shared"),
             ),
@@ -576,7 +580,7 @@ def test_method__execute__token_identity__handles_collision_and_reuse(
     if retained:
         assert result.failure is not None
         assert result.failure.code is (
-            CpnFiringFailureCode.TOKEN_IDENTITY_COLLISION
+            CpnFiringFailureCode.TOKEN_IDENTIFIER_COLLISION
         )
     else:
         assert result.outcome is CpnFiringOutcomeKind.SUCCESS
@@ -597,9 +601,9 @@ def test_method__execute__derivation_links__rejects_mismatch(
     Acceptance: Each altered derivation link returns its dedicated failure code.
     """
     firing_input = valid_firing_input()
-    assignment = firing_input.selected_binding.assignments[0]
+    assignment = firing_input.selected_binding.variables[0]
     alternate = CpnBinding(
-        firing_input.transition_identity,
+        firing_input.transition_identifier,
         (
             replace(
                 assignment,
@@ -627,7 +631,7 @@ def test_method__execute__derivation_links__rejects_mismatch(
     else:
         changed = replace(
             firing_input,
-            transition_identity=CpnTransitionIdentifier("other"),
+            transition_identifier=CpnTransitionIdentifier("other"),
         )
         expected = CpnFiringFailureCode.TRANSITION_OR_BINDING_MISMATCH
     result = SUT().execute(changed)

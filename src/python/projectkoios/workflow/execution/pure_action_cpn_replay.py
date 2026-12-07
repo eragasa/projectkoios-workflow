@@ -167,7 +167,7 @@ class ExperimentalWorkflowPureActionCpnReplayService:
                 )
             firing_input = CpnFiringInput(
                 definition=definition,
-                transition_identity=bundle.transition_identity,
+                transition_identifier=bundle.transition_identity,
                 predecessor_marking=predecessor,
                 enablement_result=enablement,
                 selection_result=selection,

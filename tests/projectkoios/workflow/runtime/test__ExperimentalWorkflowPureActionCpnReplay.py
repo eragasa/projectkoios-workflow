@@ -171,10 +171,10 @@ def test_replay_rejects_changed_expected_result_identity() -> None:
 
 def test_replay_rejects_changed_external_output_binding() -> None:
     _, bundle, _ = _bundle_and_bytes()
-    assignment = bundle.external_output_binding.assignments[0]
+    assignment = bundle.external_output_binding.variables[0]
     changed_binding = replace(
         bundle.external_output_binding,
-        assignments=(
+        variables=(
             replace(
                 assignment,
                 value=CpnValue(
@@ -203,7 +203,7 @@ def test_replay_rejects_changed_successor_body() -> None:
     successor = decoder.decode(bundle.successor_marking_bytes)
     changed_successor = replace(
         successor,
-        identity=CpnMarkingIdentifier("changed.successor"),
+        identifier=CpnMarkingIdentifier("changed.successor"),
     )
     changed = replace(
         bundle,

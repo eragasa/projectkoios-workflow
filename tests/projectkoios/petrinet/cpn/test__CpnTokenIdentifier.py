@@ -86,7 +86,7 @@ def test_constructor__immutability__produces_frozen_record() -> None:
         identity.value = "token.beta"  # type: ignore[misc]
 
 
-def test_method__eq__rejects_equal_looking_color_identity() -> None:
+def test_method__eq__rejects_equal_looking_color_identifier() -> None:
     """Evidence ID: SV-PETRINET-008
 
     Requirement: Token and color identities remain nominally distinct.

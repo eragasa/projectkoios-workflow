@@ -52,8 +52,8 @@ def test_constructor__variable_roles__preserves_order_and_disjointness() -> (
     a = CpnBindingVariableName("a")
     guard = CpnGuardExpression(CpnGuardOperator.TRUE)
     transition = SUT(CpnTransitionIdentifier("t"), (z, a), (), guard)
-    assert transition.input_variable_identities == (z, a)
+    assert transition.input_variable_names == (z, a)
     with pytest.raises(ValueError):
-        SUT(transition.identity, (z, z), (), guard)
+        SUT(transition.identifier, (z, z), (), guard)
     with pytest.raises(ValueError):
-        SUT(transition.identity, (z,), (z,), guard)
+        SUT(transition.identifier, (z,), (z,), guard)

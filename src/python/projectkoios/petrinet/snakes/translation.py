@@ -56,22 +56,24 @@ class SnakesNetTranslator:
         marking: CpnMarking,
     ) -> ConstructedSnakesNet:
         """Construct one ephemeral net from closed canonical values."""
-        net = runtime.petri_net_type(definition.identity.value)
+        net = runtime.petri_net_type(definition.identifier.value)
         net.globals["__builtins__"] = {}
         net.globals[OUTPUT_CONSTRUCTOR_NAME] = make_output_occurrence
-        by_place = {item.place_identity: item.tokens for item in marking.places}
+        by_place = {
+            item.place_identifier: item.tokens for item in marking.places
+        }
         for place in definition.places:
             wrappers = [
                 SnakesTokenOccurrence.from_canonical(
-                    place.identity.value,
-                    f"{place.identity.value}:{ordinal:020d}",
+                    place.identifier.value,
+                    f"{place.identifier.value}:{ordinal:020d}",
                     token,
                 )
-                for ordinal, token in enumerate(by_place[place.identity])
+                for ordinal, token in enumerate(by_place[place.identifier])
             ]
             net.add_place(
                 runtime.place_type(
-                    place.identity.value,
+                    place.identifier.value,
                     wrappers,
                     runtime.instance_type(SnakesTokenOccurrence),
                 )
@@ -89,7 +91,7 @@ class SnakesNetTranslator:
         definition: CpnDefinition,
         transition: CpnTransitionDefinition,
     ) -> TransitionDemands:
-        transition_identity = transition.identity
+        transition_identifier = transition.identifier
         grouped: dict[
             str, list[tuple[CpnArcDefinition, CpnInputInscription]]
         ] = {}
@@ -99,23 +101,23 @@ class SnakesNetTranslator:
         demand_index = 0
         for arc in definition.arcs:
             if (
-                arc.transition_identity != transition_identity
+                arc.transition_identifier != transition_identifier
                 or arc.input_inscription is None
             ):
                 continue
-            grouped.setdefault(arc.place_identity.value, []).append(
+            grouped.setdefault(arc.place_identifier.value, []).append(
                 (arc, arc.input_inscription)
             )
             inscription = arc.input_inscription
             if inscription.mode is CpnInputMode.INHIBIT:
                 inhibitors.extend(
                     InhibitorDemand(
-                        arc.identity,
-                        arc.place_identity,
+                        arc.identifier,
+                        arc.place_identifier,
                         pattern_index,
                         tuple(
                             item.value
-                            for item in pattern.allowed_color_identities
+                            for item in pattern.allowed_color_identifiers
                         ),
                     )
                     for pattern_index, pattern in enumerate(
@@ -131,30 +133,30 @@ class SnakesNetTranslator:
                 snake_variable = f"koiosd{demand_index:06d}"
                 demand_index += 1
                 demand = InputDemand(
-                    pattern.variable_identity,
+                    pattern.variable_name,
                     snake_variable,
-                    arc.identity,
-                    arc.place_identity,
+                    arc.identifier,
+                    arc.place_identifier,
                     pattern_index,
                     inscription.mode,
                     tuple(
-                        item.value for item in pattern.allowed_color_identities
+                        item.value for item in pattern.allowed_color_identifiers
                     ),
                 )
                 demands.append(demand)
                 variable_sources.setdefault(
-                    pattern.variable_identity, snake_variable
+                    pattern.variable_name, snake_variable
                 )
         guard = runtime.expression_type(
             self._compiler.guard_source(transition.guard, variable_sources)
         )
         net.add_transition(
-            runtime.transition_type(transition_identity.value, guard)
+            runtime.transition_type(transition_identifier.value, guard)
         )
         self._add_inputs(
             runtime,
             net,
-            transition_identity.value,
+            transition_identifier.value,
             grouped,
             tuple(demands),
         )
@@ -162,11 +164,11 @@ class SnakesNetTranslator:
             runtime,
             net,
             definition,
-            transition_identity.value,
+            transition_identifier.value,
             variable_sources,
         )
         return TransitionDemands(
-            transition_identity.value,
+            transition_identifier.value,
             tuple(demands),
             tuple(inhibitors),
             outputs,
@@ -176,11 +178,13 @@ class SnakesNetTranslator:
     def _add_inputs(
         runtime: SnakesRuntime,
         net: Any,
-        transition_identity: str,
+        transition_identifier: str,
         grouped: dict[str, list[tuple[CpnArcDefinition, CpnInputInscription]]],
         demands: tuple[InputDemand, ...],
     ) -> None:
-        for group_index, (place_identity, items) in enumerate(grouped.items()):
+        for group_index, (place_identifier, items) in enumerate(
+            grouped.items()
+        ):
             modes = {item[1].mode for item in items}
             components: list[object] = []
             if modes == {CpnInputMode.INHIBIT}:
@@ -190,22 +194,22 @@ class SnakesNetTranslator:
                             color.value
                             for _, inscription in items
                             for pattern in inscription.patterns
-                            for color in pattern.allowed_color_identities
+                            for color in pattern.allowed_color_identifiers
                         }
                     )
                 )
                 matching = tuple(
                     wrapper
-                    for wrapper in net.place(place_identity).tokens
+                    for wrapper in net.place(place_identifier).tokens
                     if type(wrapper) is SnakesTokenOccurrence
-                    and wrapper.color_identity in colors
+                    and wrapper.color_identifier in colors
                 )
                 witness = (
                     matching[0]
                     if matching
                     else SnakesTokenOccurrence(
-                        place_identity,
-                        f"inhibitor-sentinel:{transition_identity}:"
+                        place_identifier,
+                        f"inhibitor-sentinel:{transition_identifier}:"
                         f"{group_index:06d}",
                         SnakesOccurrenceOrigin.INHIBITOR_SENTINEL,
                         "",
@@ -221,7 +225,7 @@ class SnakesNetTranslator:
                 for demand in (
                     item
                     for item in demands
-                    if item.place_identity.value == place_identity
+                    if item.place_identifier.value == place_identifier
                 ):
                     component = runtime.variable_type(demand.snake_variable)
                     if demand.mode is CpnInputMode.READ:
@@ -232,29 +236,29 @@ class SnakesNetTranslator:
                 if len(components) == 1
                 else runtime.multi_arc_type(tuple(components))
             )
-            net.add_input(place_identity, transition_identity, annotation)
+            net.add_input(place_identifier, transition_identifier, annotation)
 
     def _add_outputs(
         self,
         runtime: SnakesRuntime,
         net: Any,
         definition: CpnDefinition,
-        transition_identity: str,
+        transition_identifier: str,
         variable_sources: dict[CpnBindingVariableName, str],
     ) -> tuple[OutputCoordinate, ...]:
         outputs = tuple(
             OutputCoordinate(
-                arc.identity,
-                arc.place_identity,
+                arc.identifier,
+                arc.place_identifier,
                 template_index,
                 self._output_key(
-                    transition_identity,
-                    arc.identity.value,
+                    transition_identifier,
+                    arc.identifier.value,
                     template_index,
                 ),
             )
             for arc in definition.arcs
-            if arc.transition_identity.value == transition_identity
+            if arc.transition_identifier.value == transition_identifier
             and arc.output_inscription is not None
             for template_index, _ in enumerate(arc.output_inscription.templates)
         )
@@ -262,8 +266,8 @@ class SnakesNetTranslator:
             components: list[object] = []
             for arc in definition.arcs:
                 if (
-                    arc.transition_identity.value != transition_identity
-                    or arc.place_identity != place.identity
+                    arc.transition_identifier.value != transition_identifier
+                    or arc.place_identifier != place.identifier
                     or arc.output_inscription is None
                 ):
                     continue
@@ -271,8 +275,8 @@ class SnakesNetTranslator:
                     arc.output_inscription.templates
                 ):
                     key = self._output_key(
-                        transition_identity,
-                        arc.identity.value,
+                        transition_identifier,
+                        arc.identifier.value,
                         template_index,
                     )
                     kind_source, value_source, value_literal = (
@@ -282,37 +286,39 @@ class SnakesNetTranslator:
                     )
                     identity_source, identity_literal = (
                         self._compiler.output_identity_source(
-                            template.token_identity_expression,
+                            template.token_identifier_expression,
                             variable_sources,
                         )
                     )
                     if value_literal and identity_literal:
                         assert template.value_expression.literal is not None
                         value = template.value_expression.literal
-                        identity_expression = template.token_identity_expression
+                        identity_expression = (
+                            template.token_identifier_expression
+                        )
                         if identity_expression is None:
-                            token_identity = None
+                            token_identifier = None
                         else:
                             assert identity_expression.literal is not None
                             assert (
                                 type(identity_expression.literal.value) is str
                             )
-                            token_identity = identity_expression.literal.value
+                            token_identifier = identity_expression.literal.value
                         wrapper = SnakesTokenOccurrence(
-                            place.identity.value,
+                            place.identifier.value,
                             key,
                             SnakesOccurrenceOrigin.PRODUCED,
-                            template.color_identity.value,
+                            template.color_identifier.value,
                             value.kind.value,
                             value.value,
-                            token_identity,
+                            token_identifier,
                         )
                         components.append(runtime.value_type(wrapper))
                     else:
                         source = (
                             f"{OUTPUT_CONSTRUCTOR_NAME}("
-                            f"{place.identity.value!r}, {key!r}, "
-                            f"{template.color_identity.value!r}, "
+                            f"{place.identifier.value!r}, {key!r}, "
+                            f"{template.color_identifier.value!r}, "
                             f"{kind_source}, {value_source}, {identity_source})"
                         )
                         components.append(runtime.expression_type(source))
@@ -323,19 +329,20 @@ class SnakesNetTranslator:
                     else runtime.multi_arc_type(tuple(components))
                 )
                 net.add_output(
-                    place.identity.value,
-                    transition_identity,
+                    place.identifier.value,
+                    transition_identifier,
                     annotation,
                 )
         return outputs
 
     @staticmethod
     def _output_key(
-        transition_identity: str,
-        arc_identity: str,
+        transition_identifier: str,
+        arc_identifier: str,
         template_index: int,
     ) -> str:
         """Return one deterministic adapter-owned output occurrence key."""
         return (
-            f"output:{transition_identity}:{arc_identity}:{template_index:020d}"
+            f"output:{transition_identifier}:{arc_identifier}:"
+            f"{template_index:020d}"
         )
