@@ -2,30 +2,37 @@
 
 ## Responsibility
 
+Show the coordinator's single-writer runtime-history and external-effect
+boundaries for one operation at a time.
+
+## Implemented operation boundary
+
 ```mermaid
 sequenceDiagram
     participant C as DevelopmentRunCoordinator
-    participant R as DevelopmentRunRepository
+    participant H as WorkflowRuntimeRepository
     participant S as SnakesExecutionEngine
-    participant E as ExternalEffectPort
-    participant H as Human decision authority
+    participant E as DevelopmentEffectPort
 
-    C->>R: load(run identity, expected revision)
-    R-->>C: canonical definition, marking, retained results
-    C->>S: enabled_bindings(definition, marking)
-    S-->>C: canonical bindings
-    C->>C: deterministic selection
-    C->>S: fire(definition, marking, selected binding)
-    S-->>C: canonical firing result
-    C->>R: compare-and-swap commit
-    alt successor contains effect request
-        C->>E: dispatch retained effect identity
-        E-->>C: settled structured result
-        C->>R: retain result idempotently
-    else required human decision arrives
-        H-->>C: externally issued HumanDecisionReference
-        C->>R: validate and retain decision reference
+    C->>H: load verified runtime history
+    H-->>C: latest canonical DevelopmentRunState
+    C->>S: enabled bindings and exact firing
+    S-->>C: canonical successor marking
+    C->>H: compare-and-append transition event
+    alt committed request awaits result
+        C->>E: observe exact request identity
+        alt result absent
+            C->>E: idempotent dispatch
+        end
+        E-->>C: exact structured result
+        C->>H: compare-and-append result event
+    else retained result awaits admission
+        C->>S: fire explicit admission transition
+        C->>H: compare-and-append transition event
     end
 ```
 
-A later coordinator call admits a retained external result or human decision reference through a distinct selected SNAKES firing. Technical review cannot create the human reference. No database transaction spans an external operation.
+No storage transaction spans an external operation. A later coordinator call
+admits a retained result through a distinct SNAKES firing. The implemented net
+stops at `human_decision_required`; human-decision retention and admission are
+not part of this candidate.

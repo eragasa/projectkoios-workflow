@@ -2,8 +2,13 @@
 
 ## Responsibility
 
-The class model keeps Mothership Task definitions separate from Workflow-owned
-occurrences, effects, artifacts, and reviews.
+Show the implemented bounded development candidate, its shared runtime-history
+boundary, and the separation from deferred target architecture.
+
+## Implemented candidate model
+
+The implemented class model keeps immutable Mothership Task authority separate
+from Workflow-owned runtime state and reuses the shared runtime event history.
 
 ```mermaid
 classDiagram
@@ -13,197 +18,136 @@ classDiagram
         +task_identity
         +canonical_sha256
     }
-    class DevelopmentWorkflowRun {
+    class DevelopmentRunState {
         +run_identity
-        +current_marking_revision
-        +completion_state
-    }
-    class DevelopmentPhaseOccurrence {
-        +occurrence_identity
-        +phase
-        +slice_identity
-        +iteration
-        +attempt
-    }
-    class ArchitectureArtifactSet {
-        +class_model
-        +data_flow_model
-        +interface_contracts
-        +persistence_model
-        +acceptance_model
-    }
-    class RepositoryArtifactReference {
-        +repository_identity
+        +initial_marking
+        +current_marking
+        +requests
+        +results
+        +firings
         +revision
-        +relative_path
-        +sha256
-        +role
     }
-    class ExternalEffectRequest {
-        +effect_identity
-        +occurrence_identity
-        +input_references
+    class DevelopmentEffectRequest {
+        +identity
+        +kind
+        +attempt
+        +dispatch_transition_identifier
     }
-    class ExternalEffectResult {
-        +effect_identity
-        +result_identity
-        +artifact_references
+    class DevelopmentEffectResult {
+        +identity
+        +request_identity
+        +outcome
     }
-    class TechnicalReviewResult {
-        +review_identity
-        +technical_outcome
-        +review_route
-        +finding_references
+    class DevelopmentFiringRecord {
+        +transition_identifier
+        +predecessor_marking_identifier
+        +successor_marking
     }
-    class HumanDecisionReference {
-        +authority_identity
-        +scope_identity
-        +decision_value
-        +evidence_identity
-        +source_revision
-    }
-    class SnakesDevelopmentNet {
-        +definition_identity
-        +marking
+    class DeterministicDevelopmentTaskNet {
+        +definition
+        +initial_marking()
+        +phase()
     }
     class DevelopmentRunCoordinator {
+        +start()
         +advance()
-        +admit_effect_result()
-        +admit_review_result()
-        +admit_human_decision()
+        +settle_effect()
+        +replay()
     }
-    class DevelopmentRunRepository {
-        <<abstract>>
+    class WorkflowRuntimeRepository {
         +load()
-        +commit_firing()
-        +retain_effect_result()
-        +retain_human_decision()
+        +append()
     }
-    class ExternalEffectPort {
+    class WorkflowRuntimeStateSnapshot {
+        +schema_identity
+        +content_identity
+        +canonical_json
+    }
+    class DevelopmentEffectPort {
         <<abstract>>
-        +dispatch()
         +observe()
+        +dispatch()
     }
+    class DevelopmentCpnEngine {
+        <<abstract>>
+        +enabled_bindings()
+        +fire()
+    }
+    class SnakesDevelopmentCpnEngine
 
-    MothershipTaskReference "1" --> "many" DevelopmentPhaseOccurrence : repeated occurrence of
-    DevelopmentWorkflowRun "1" *-- "many" DevelopmentPhaseOccurrence
-    DevelopmentWorkflowRun "1" *-- "1" SnakesDevelopmentNet
-    DevelopmentPhaseOccurrence --> ExternalEffectRequest
-    ExternalEffectRequest --> ExternalEffectResult
-    ExternalEffectResult --> RepositoryArtifactReference
-    ArchitectureArtifactSet *-- RepositoryArtifactReference
-    DevelopmentPhaseOccurrence --> TechnicalReviewResult
-    TechnicalReviewResult ..> HumanDecisionReference : cannot satisfy
-    HumanDecisionReference --> DevelopmentWorkflowRun : admitted gate evidence
-    DevelopmentRunCoordinator --> SnakesDevelopmentNet
-    DevelopmentRunCoordinator --> DevelopmentRunRepository
-    DevelopmentRunCoordinator --> ExternalEffectPort
+    DevelopmentRunState *-- MothershipTaskReference
+    DevelopmentRunState *-- DevelopmentEffectRequest
+    DevelopmentRunState *-- DevelopmentEffectResult
+    DevelopmentRunState *-- DevelopmentFiringRecord
+    WorkflowRuntimeStateSnapshot --> DevelopmentRunState : canonical typed JSON
+    DevelopmentRunCoordinator --> DeterministicDevelopmentTaskNet
+    DevelopmentRunCoordinator --> WorkflowRuntimeRepository
+    DevelopmentRunCoordinator --> DevelopmentEffectPort
+    DevelopmentRunCoordinator --> DevelopmentCpnEngine
+    DevelopmentCpnEngine <|-- SnakesDevelopmentCpnEngine
 ```
 
-The control flow is cyclic even though the Mothership Task graph remains
-acyclic and non-executable.
+## Implemented control flow
+
+The Mothership Task remains acyclic and non-executable. Iteration belongs to the
+Workflow marking and retained runtime history.
 
 ```mermaid
 flowchart TD
-    A[Architecture occurrence]
-    S[Exploratory implementation occurrence]
-    AR[Architecture review occurrence]
-    G{Architecture evidence complete?}
-    AG{Architecture human gate required?}
-    AHD[Admit architecture HumanDecisionReference]
-    SA[Production-slice architecture occurrence]
-    I[Production implementation occurrence]
-    IR[Slice review occurrence]
-    SG{Slice human gate required?}
-    SHD[Admit slice HumanDecisionReference]
-    N{More slices?}
-    RA[Refactor architecture occurrence]
-    RI[Refactor implementation occurrence]
-    RR[Refactor review occurrence]
-    RG{Refactor human gate required?}
-    RHD[Admit refactor HumanDecisionReference]
-    C{Completion predicate satisfied?}
-    CG{Completion human gate required?}
-    CHD[Admit completion HumanDecisionReference]
-    T[Terminal marking]
+    I1[Implementation attempt 1]
+    IR1[Retained implementation result 1]
+    R1[Technical review attempt 1]
+    RR1[CHANGES_REQUIRED]
+    I2[Implementation attempt 2]
+    IR2[Retained implementation result 2]
+    R2[Technical review attempt 2]
+    RR2[NO_BLOCKING_FINDINGS]
+    H[Human decision required]
 
-    A --> S
-    S --> AR
-    AR -->|architecture finding| A
-    AR -->|spike finding| S
-    AR -->|inconclusive evidence| AR
-    AR -->|no blocking finding| G
-    G -->|no| A
-    G -->|yes| AG
-    AG -->|no| SA
-    AG -->|yes| AHD
-    AHD --> SA
-    SA --> I
-    I --> IR
-    IR -->|design finding| SA
-    IR -->|implementation finding| I
-    IR -->|inconclusive evidence| IR
-    IR -->|no blocking finding| SG
-    SG -->|no| N
-    SG -->|yes| SHD
-    SHD --> N
-    N -->|yes| SA
-    N -->|no, refactor needed| RA
-    N -->|no refactor| C
-    RA --> RI
-    RI --> RR
-    RR -->|design finding| RA
-    RR -->|implementation finding| RI
-    RR -->|inconclusive evidence| RR
-    RR -->|no blocking finding| RG
-    RG -->|no| C
-    RG -->|yes| RHD
-    RHD --> C
-    C -->|no| RA
-    C -->|yes| CG
-    CG -->|no| T
-    CG -->|yes| CHD
-    CHD --> T
+    I1 --> IR1
+    IR1 --> R1
+    R1 --> RR1
+    RR1 --> I2
+    I2 --> IR2
+    IR2 --> R2
+    R2 --> RR2
+    RR2 --> H
 ```
 
-External work is dispatched between committed net firings. A dispatch firing
-creates a durable effect request token. An admission firing consumes a retained
-result or review token. Restart and replay never repeat a retained external
-operation.
+Technical review never supplies the missing human decision. There is no outgoing
+human-decision admission transition in the implemented net.
+
+## Durable effect boundary
 
 ```mermaid
 sequenceDiagram
     participant C as DevelopmentRunCoordinator
-    participant R as Durable repository
-    participant N as SNAKES net
-    participant E as External effect adapter
+    participant H as WorkflowRuntimeRepository
+    participant N as SnakesExecutionEngine
+    participant E as DevelopmentEffectPort
 
-    C->>R: load canonical definition and marking revision
-    C->>N: reconstruct and select dispatch binding
-    N-->>C: canonical successor with effect request
-    C->>R: atomically commit firing and effect request
-    C->>E: dispatch retained effect identity
-    E-->>C: settled result and artifact references
-    C->>R: retain result idempotently
-    C->>N: reconstruct and select admission binding
-    N-->>C: canonical successor with routed phase token
-    C->>R: atomically commit admission firing
+    C->>H: load verified event history
+    C->>N: fire dispatch transition
+    N-->>C: canonical successor marking
+    C->>H: append request and successor snapshot
+    H-->>C: committed
+    C->>E: observe exact request
+    alt result absent
+        C->>E: idempotent dispatch
+    end
+    E-->>C: exact effect result
+    C->>H: append result snapshot with unchanged marking
+    C->>N: fire admission transition
+    C->>H: append successor snapshot
 ```
 
-Human decisions enter through a separate authority and admission path:
+A process may stop after any append. Restart loads the latest state-bearing
+event. Replay uses retained firings and never invokes the effect port.
 
-```mermaid
-sequenceDiagram
-    participant H as Human decision authority
-    participant C as DevelopmentRunCoordinator
-    participant R as Durable repository
-    participant N as SNAKES net
+## Deferred target architecture
 
-    H-->>C: externally issued HumanDecisionReference
-    C->>R: validate and retain reference idempotently
-    C->>N: select explicit human-gate admission binding
-    N-->>C: successor marking with admitted gate token
-    C->>R: atomically commit gate-admission firing
-```
-
-Workflow never asks technical review to manufacture this reference and never infers it from a no-blocking-finding outcome.
+The broader architecture-discovery, production-slice, refactoring, multiple
+human-gate, and completion cycles remain target architecture rather than
+implemented behavior. They are specified by the deterministic 31-firing vector
+and require separate implementation and review. The current slice must not be
+reported as evidence for those deferred phases or for production adapters.

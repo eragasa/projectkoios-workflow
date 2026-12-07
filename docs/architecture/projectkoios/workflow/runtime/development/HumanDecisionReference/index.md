@@ -1,6 +1,6 @@
 # `HumanDecisionReference` architecture
 
-> **Proposed source:** `projectkoios.workflow.runtime.development.HumanDecisionReference`
+> **Status: deferred proposed source.** The deterministic first slice stops before this boundary.
 
 ## Responsibility
 

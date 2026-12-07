@@ -1,7 +1,8 @@
 # `projectkoios.workflow.runtime.development` architecture
 
-> **Status: provisional architecture phase.** The Mothership remains the
-> authority for immutable Task definitions and acceptance statements.
+> **Status: bounded deterministic candidate implemented.** The broader
+> multi-phase architecture remains provisional. Mothership remains the authority
+> for immutable Task definitions and acceptance statements.
 
 ## Responsibility
 
@@ -15,7 +16,7 @@ phase occurrence is Workflow run state. Repeating architecture or
 implementation creates another occurrence or attempt; it does not mutate the
 Task definition or encode a cycle in the Mothership Task graph.
 
-The runtime supports three nested cycles:
+The target architecture supports three nested cycles:
 
 1. **architecture discovery** — architecture, bounded exploratory spike, and review repeat until technical review reports no blocking finding and any required architecture decision reference is admitted;
 2. **production slice** — reviewed slice architecture, implementation, and review repeat until technical review reports no blocking finding and any required slice decision reference is admitted; and
@@ -31,6 +32,8 @@ ownership boundary, failure behavior, and slice acceptance criteria. Artifact
 contents remain in their owning repositories; Workflow retains bounded
 identities and digests.
 
-The central application service is [`DevelopmentRunCoordinator`](DevelopmentRunCoordinator/), the sole writer for one development net instance. A required human gate is represented separately by an admitted [`HumanDecisionReference`](HumanDecisionReference/).
+The implemented first slice covers only the production implementation/review correction loop: implementation attempt one, `CHANGES_REQUIRED`, implementation attempt two, `NO_BLOCKING_FINDINGS`, and a stop at `human_decision_required`. Architecture discovery, refactoring, human-decision admission, and terminal completion remain deferred.
+
+The central application service is [`DevelopmentRunCoordinator`](DevelopmentRunCoordinator/), the sole writer for one development net instance. The deferred human-gate contract remains documented separately as [`HumanDecisionReference`](HumanDecisionReference/).
 
 Technical review outcome and human authority remain separate. A review may route work to architecture, implementation, or evidence collection. A no-blocking-finding result cannot satisfy a human gate or authorize commit, merge, release, deployment, publication, or acceptance.

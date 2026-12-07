@@ -1,7 +1,7 @@
 # Define deterministic iterative-development acceptance vectors
 
 - **Task identity:** `20261206c-deterministic-development-cycle-vectors`
-- **Status:** architecture refinement; implementation remains dependency-gated
+- **Status:** architecture refinement; full 31-firing implementation remains deferred
 - **Owner:** `projectkoios-workflow`
 - **Source scope:** `projectkoios.workflow.runtime.development`
 - **Architecture base:** `8603a11fa13fdb060a91abf5536aa3f49f52b583`
@@ -11,6 +11,8 @@
 Freeze the first deterministic cyclic-development acceptance vectors before adopting `projectkoios-snakes` or implementing the production adapter. The vectors must prove the reviewed ownership, effect, persistence, restart, replay, technical-review, and human-decision boundaries without treating passing documentation tests as runtime evidence.
 
 This task does not authorize production SNAKES dependency adoption. An exact experimental adapter spike may proceed under the reviewed `projectkoios.petrinet.snakes` boundary, while the production fork-hardening gate remains recorded separately in [`20261206b-projectkoios-fork-hardening`](../../../petrinet/snakes/20261206b-projectkoios-fork-hardening.md).
+
+The implemented deterministic development Task-run vertical slice is a bounded precursor, not completion of this vector. It proves only the two-attempt implementation/review loop and stops at a separate human-decision-required marking. Architecture discovery, exploratory spikes, slice architecture, refactoring, decision admission, terminal completion, and the remaining negative vectors stay deferred.
 
 ## Fixed identities
 
@@ -130,7 +132,7 @@ Observation or reconciliation calls may repeat after uncertain transport, but di
 - [ ] An effect result with the wrong effect identity, occurrence identity, result identity, or artifact correlation is rejected without changing the marking.
 - [ ] Re-retaining an identical result or decision is idempotent; a conflicting duplicate fails closed.
 - [ ] An unavailable selected binding fails closed and records no firing.
-- [ ] A repository compare-and-swap conflict records no partial firing, request, result admission, or marking change.
+- [ ] A shared runtime-event compare-and-append conflict records no partial firing, request, result admission, or marking change.
 - [ ] A process stop after request commit but before dispatch does not invent a result and does not permit admission.
 - [ ] A process stop after dispatch with an unknown outcome uses observation/reconciliation and never blind redispatch.
 - [ ] Replaying a retained result cannot invoke its calculator, publication, LLM, Pi, owner, architecture, implementation, or review effect again.
