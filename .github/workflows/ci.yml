@@ -42,18 +42,8 @@ jobs:
       - name: Check owned Python formatting
         run: >-
           .venv/bin/python -m ruff format --check
-          src/python/projectkoios/workflow/core
-          src/python/projectkoios/workflow/course_review
-          src/python/projectkoios/workflow/persistence
-          src/python/projectkoios/workflow/reference_review
-          src/python/projectkoios/workflow/runtime
-          tests/projectkoios/workflow/core
-          tests/projectkoios/workflow/course_review
-          tests/projectkoios/workflow/persistence
-          tests/projectkoios/workflow/reference_review
-          tests/projectkoios/workflow/runtime
-          tests/test__ColoredPetriNetShadowProvenance.py
-          tests/test__Ksdft2effmassColoredPetriNetConsumerParity.py
+          src/python
+          tests
           sdk/src/python
           sdk/tests
 
