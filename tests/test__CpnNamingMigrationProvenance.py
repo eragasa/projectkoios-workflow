@@ -76,7 +76,7 @@ def test__actual_cpn_modules__declare_real_cpn_classes_without_aliases() -> (
             and isinstance(value, type)
             and value.__module__ == module.__name__
         )
-    assert len(declarations) == 69
+    assert len(declarations) == 70
     assert all(item.__name__.startswith("Cpn") for item in declarations)
     assert not any(
         name.startswith("ColoredPetriNet")

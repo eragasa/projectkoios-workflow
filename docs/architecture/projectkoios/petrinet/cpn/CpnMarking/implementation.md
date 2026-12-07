@@ -22,4 +22,6 @@ flowchart TD
     H --> M
 ```
 
+`CpnMarkingState` maps complete marking state through current `identifier` fields and delegates canonical JSON mechanics to Project Koios serialization. Workflow-specific profiles may wrap that state with a profile identity and byte bound, but do not own generic place, token, or value reconstruction.
+
 Persistence stores complete predecessor and successor marking identifiers with firing evidence. Database read models may optimize queries but never replace the marking as semantic state.

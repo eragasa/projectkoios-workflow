@@ -1,5 +1,7 @@
 # Experimental canonical CPN representation decoding evidence
 
+> **Historical profile note:** this record preserves the unreleased v0 codec evidence observed at the stated revision. No retained consumer adopted that marking profile. The consumer-driven [`CpnMarkingState` migration](../tech_debt/projectkoios/petrinet/cpn/20261208a-standard-marking-state-serialization.md) supersedes only the marking representation with current-vocabulary Project Koios typed JSON profile v1; the definition profile remains unchanged.
+
 ## Scope
 
 This record covers bounded canonical decoding for the already-selected v0 flat

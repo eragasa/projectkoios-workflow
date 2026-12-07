@@ -211,7 +211,7 @@ def test_marking_codec_round_trips_a_definition_valid_marking() -> None:
     assert decoded == marking
     assert CpnMarkingValidator().execute(definition, decoded).is_valid
     assert hashlib.sha256(encoded).hexdigest() == (
-        "93b117ab8a206d638e9138a9f3862e759495404b945d1650853ae45e5a19139b"
+        "6b9910d7f964e74980d194e65326acc53d3e3ad03bf7978511f77152ff6c3313"
     )
 
 

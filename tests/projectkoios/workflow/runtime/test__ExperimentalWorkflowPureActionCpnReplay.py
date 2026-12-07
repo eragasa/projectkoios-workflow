@@ -80,10 +80,10 @@ def test_bundle_codec_and_service_refire_exact_success_without_owner() -> None:
     )
     assert result.bundle_identity == bundle.identity
     assert bundle.identity.value == (
-        "cc7148fb5d9da1d815ffdb716f060a00b8e65f99bf05a3465a9d8faa0178d9ec"
+        "52b812eac904f2753ac9d7be297774e687432197bd14e22763a75154c0ceed78"
     )
     assert result.bundle_sha256 == (
-        "4633616576eefbf3dea62eaf6bdef538c402959675a00140a3d957abb7cae4f9"
+        "ec2ae716d928b1ae4261ede54f3ddcb3afafc8ed95e306ee0769dae3ef648bcf"
     )
     assert result.firing_result == fixture.firing.firing_result
     assert fixture.invocation_fixture.firer.calls == owner_calls

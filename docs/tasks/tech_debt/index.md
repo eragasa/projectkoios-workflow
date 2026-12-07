@@ -20,6 +20,8 @@ An exact optional SNAKES spike may proceed after the package architecture review
 
 Do not start another internal-organization project merely to make the experimental runtime more comprehensive. Preserve the completed [canonical durable pure-action path](../integrations/canonical_durable_pure_action_path.md) as evidence rather than extending it into a competing firing engine.
 
+The first task-automation consumer exposed one concrete persistence boundary: generic marking state must not depend on a `pure_action` compilation codec. The bounded [standard CPN marking-state serialization](projectkoios/petrinet/cpn/20261208a-standard-marking-state-serialization.md) task addresses that consumer requirement without authorizing a broader codec migration.
+
 ## Ordered CPN API refactoring queue
 
 Complete these one at a time. Do not overlap their implementation or turn package initializers into export registries.

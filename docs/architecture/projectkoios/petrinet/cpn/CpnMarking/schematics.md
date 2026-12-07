@@ -18,6 +18,13 @@ classDiagram
         +value
         +token_identifier: CpnTokenIdentifier?
     }
+    class CpnMarkingState {
+        +marking: CpnMarking
+        +to_dict()
+        +to_json()
+        +from_dict()
+        +from_json()
+    }
     class CpnBinding {
         +transition_identifier: CpnTransitionIdentifier
         +variables
@@ -27,6 +34,7 @@ classDiagram
         +value: CpnValue
     }
 
+    CpnMarkingState --> CpnMarking : standard typed state
     CpnMarking *-- CpnPlaceMarking
     CpnPlaceMarking *-- CpnToken : repeated anonymous tokens preserve multiplicity
     CpnBinding *-- CpnBindingVariable : ordered bound variables
