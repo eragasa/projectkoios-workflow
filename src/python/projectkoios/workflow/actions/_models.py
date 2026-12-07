@@ -5,10 +5,12 @@ from __future__ import annotations
 import hashlib
 from dataclasses import dataclass, field
 
-from projectkoios.workflow.petrinet.colored import (
-    ColoredPetriNetBinding,
-    ColoredPetriNetBindingVariableIdentity,
-    ColoredPetriNetValueKind,
+from projectkoios.petrinet.cpn.markings import (
+    CpnBinding,
+    CpnBindingVariableIdentity,
+)
+from projectkoios.petrinet.cpn.values import (
+    CpnValueKind,
 )
 from projectkoios.workflow_sdk.firing import (
     WorkflowFirerDescriptor,
@@ -81,8 +83,8 @@ class ExperimentalWorkflowAsciiOutputMappingDescriptor:
     transition_binding: WorkflowTransitionFirerBinding
     firer_descriptor: WorkflowFirerDescriptor
     output_role: str
-    external_variable_identity: ColoredPetriNetBindingVariableIdentity
-    external_value_kind: ColoredPetriNetValueKind
+    external_variable_identity: CpnBindingVariableIdentity
+    external_value_kind: CpnValueKind
     mapping_version: str
     decoder_profile_identity: str = _ASCII_DECODER_PROFILE
 
@@ -94,17 +96,17 @@ class ExperimentalWorkflowAsciiOutputMappingDescriptor:
         if type(self.firer_descriptor) is not WorkflowFirerDescriptor:
             raise TypeError("firer_descriptor must be WorkflowFirerDescriptor")
         if type(self.external_variable_identity) is not (
-            ColoredPetriNetBindingVariableIdentity
+            CpnBindingVariableIdentity
         ):
             raise TypeError(
                 "external_variable_identity must be "
-                "ColoredPetriNetBindingVariableIdentity"
+                "CpnBindingVariableIdentity"
             )
-        if type(self.external_value_kind) is not ColoredPetriNetValueKind:
+        if type(self.external_value_kind) is not CpnValueKind:
             raise TypeError(
-                "external_value_kind must be ColoredPetriNetValueKind"
+                "external_value_kind must be CpnValueKind"
             )
-        if self.external_value_kind is not ColoredPetriNetValueKind.STRING:
+        if self.external_value_kind is not CpnValueKind.STRING:
             raise ValueError(
                 "experimental ASCII output mapping requires STRING"
             )
@@ -188,7 +190,7 @@ class ExperimentalWorkflowMappedActionResult:
     mapping_descriptor: ExperimentalWorkflowAsciiOutputMappingDescriptor
     request_identity: WorkflowFiringRequestIdentity
     result_identity: WorkflowFiringResultIdentity
-    external_output_binding: ColoredPetriNetBinding
+    external_output_binding: CpnBinding
     source_output: WorkflowInlinePayload
     evidence: tuple[WorkflowInlinePayload, ...]
 
@@ -212,7 +214,7 @@ class ExperimentalWorkflowMappedActionResult:
             (
                 "external_output_binding",
                 self.external_output_binding,
-                ColoredPetriNetBinding,
+                CpnBinding,
             ),
             ("source_output", self.source_output, WorkflowInlinePayload),
         )

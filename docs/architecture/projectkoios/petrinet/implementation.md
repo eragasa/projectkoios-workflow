@@ -19,7 +19,7 @@ flowchart LR
 
 `projectkoios.petrinet.cpn` has no SNAKES dependency. `projectkoios.petrinet.snakes` may depend on the exact optional `projectkoios-snakes` revision and the canonical CPN package. Workflow may depend on both but must not expose live SNAKES objects through retained or public Workflow records.
 
-The current `projectkoios.workflow.petrinet.colored` implementation is migration input and a bounded conformance oracle. Moving canonical values into `projectkoios.petrinet.cpn` must preserve canonical JSON, identities, token multiplicity, validation behavior, and existing evidence before compatibility imports are retired.
+The former `projectkoios.workflow.petrinet.colored` implementation is retained only as historical migration input and a bounded conformance baseline. The move into `projectkoios.petrinet.cpn` preserves canonical JSON, identities, token multiplicity, validation behavior, and existing evidence while retiring the old imports without aliases.
 
 ```mermaid
 flowchart TD

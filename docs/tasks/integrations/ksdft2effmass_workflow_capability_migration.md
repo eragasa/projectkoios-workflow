@@ -2,6 +2,8 @@
 
 ## Status and scope
 
+> **Supersession note:** the later reviewed sibling-package architecture replaces the proposed Workflow route with actual `Cpn*` declarations in focused `projectkoios.petrinet.cpn` modules and forbids compatibility aliases or root export registries. Tranche B below is retained as historical assessment evidence and requires a new downstream KSD plan before any owner-repository change.
+
 This assessment starts the authorized migration of reusable workflow capability
 from `ksdft2effmass` to `projectkoios-workflow`. It selects a lean sequence:
 retain only evidence-bound compatibility, use existing Workflow contracts where

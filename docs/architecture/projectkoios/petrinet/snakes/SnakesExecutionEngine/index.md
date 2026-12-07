@@ -1,6 +1,6 @@
 # `SnakesExecutionEngine` architecture
 
-> **Proposed source:** `projectkoios.petrinet.snakes.SnakesExecutionEngine`
+> **Source:** `projectkoios.petrinet.snakes.engine.SnakesExecutionEngine`
 
 ## Responsibility
 

@@ -1,0 +1,293 @@
+"""Complete SNAKES firing-audit conformance checks."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+
+import pytest
+from projectkoios.petrinet.cpn.definitions import (
+    CpnArcDefinition,
+    CpnArcIdentity,
+    CpnColorDefinition,
+    CpnDefinition,
+    CpnPlaceDefinition,
+    CpnTransitionDefinition,
+)
+from projectkoios.petrinet.cpn.expressions import (
+    CpnGuardExpression,
+    CpnGuardOperator,
+    CpnInputInscription,
+    CpnInputMode,
+    CpnOutputInscription,
+    CpnTokenPattern,
+    CpnTokenTemplate,
+    CpnValueExpression,
+    CpnValueExpressionKind,
+)
+from projectkoios.petrinet.cpn.firing import (
+    CpnFiringAudit,
+    CpnFiringResult,
+    CpnTransitionFirer,
+)
+from projectkoios.petrinet.cpn.markings import (
+    CpnBindingVariableIdentity,
+    CpnDefinitionIdentity,
+    CpnMarking,
+    CpnMarkingIdentity,
+    CpnPlaceIdentity,
+    CpnPlaceMarking,
+    CpnTransitionIdentity,
+)
+from projectkoios.petrinet.cpn.values import (
+    CpnColorIdentity,
+    CpnToken,
+    CpnTokenIdentity,
+    CpnValue,
+    CpnValueKind,
+)
+from projectkoios.petrinet.snakes._records import (
+    ConstructedSnakesNet,
+    SnakesOccurrenceOrigin,
+)
+from projectkoios.petrinet.snakes.conformance import SnakesConformanceOracle
+from projectkoios.petrinet.snakes.errors import SnakesConformanceError
+from projectkoios.petrinet.snakes.projection import (
+    SnakesFiringProjector,
+    SnakesModeProjector,
+)
+from projectkoios.petrinet.snakes.runtime import ExactSnakesRuntimeLoader
+from projectkoios.petrinet.snakes.translation import SnakesNetTranslator
+from test__SnakesExecutionEngine import (
+    _firing_input,
+    _identified_token_definition,
+    _inhibitor_definition,
+    _inhibitor_marking,
+    _merged_arc_definition,
+    _one_place_marking,
+)
+
+
+def _project_audit(
+    definition: CpnDefinition,
+    marking: CpnMarking,
+    *,
+    constructed: ConstructedSnakesNet | None = None,
+) -> tuple[CpnFiringResult, CpnFiringAudit, ConstructedSnakesNet]:
+    firing_input = _firing_input(definition, marking)
+    canonical = CpnTransitionFirer().execute(firing_input)
+    runtime = ExactSnakesRuntimeLoader().load()
+    active = constructed or SnakesNetTranslator().construct(
+        runtime, definition, marking
+    )
+    enumerated = SnakesModeProjector().enumerate(definition, active)
+    projector = SnakesFiringProjector()
+    selected = projector.select_mode(
+        firing_input.transition_identity.value,
+        firing_input.selected_binding,
+        active,
+        enumerated,
+    )
+    projector.prepare_fire(
+        firing_input.transition_identity.value,
+        selected,
+        active,
+    )
+    active.net.transition(firing_input.transition_identity.value).fire(
+        selected.substitution
+    )
+    observed = projector.project_audit(
+        firing_input.transition_identity.value,
+        canonical,
+        selected,
+        active,
+    )
+    return canonical, observed, active
+
+
+def test__merged_inputs__project_full_consumed_and_read_coordinates() -> None:
+    definition = _merged_arc_definition()
+    token = CpnToken(
+        definition.colors[0].identity,
+        CpnValue(CpnValueKind.INTEGER, 7),
+    )
+
+    canonical, observed, _ = _project_audit(
+        definition, _one_place_marking(definition, (token, token))
+    )
+
+    assert canonical.audit is not None
+    assert observed == canonical.audit
+    assert observed.consumed_occurrences
+    assert observed.read_occurrences
+
+
+def test__inhibitor_and_output__project_complete_audit() -> None:
+    inhibitor_definition = _inhibitor_definition()
+    canonical, observed, _ = _project_audit(
+        inhibitor_definition,
+        _inhibitor_marking(inhibitor_definition, False),
+    )
+    assert canonical.audit is not None
+    assert observed == canonical.audit
+    assert observed.inhibitor_evaluations
+    assert observed.produced_tokens
+
+    output_definition = _identified_token_definition()
+    token = CpnToken(
+        output_definition.colors[0].identity,
+        CpnValue(CpnValueKind.STRING, "token-1"),
+        token_identity=CpnTokenIdentity("token-1"),
+    )
+    canonical, observed, _ = _project_audit(
+        output_definition,
+        _one_place_marking(output_definition, (token,)),
+    )
+    assert canonical.audit is not None
+    assert observed == canonical.audit
+
+
+def test__output_coordinate__is_disjoint_from_colliding_predecessor_key() -> (
+    None
+):
+    color = CpnColorDefinition(
+        CpnColorIdentity("color"),
+        (CpnValueKind.STRING,),
+    )
+    place = CpnPlaceDefinition(
+        CpnPlaceIdentity("output:t:a"),
+        (color.identity,),
+    )
+    variable = CpnBindingVariableIdentity("value")
+    transition = CpnTransitionDefinition(
+        CpnTransitionIdentity("t"),
+        (variable,),
+        (),
+        CpnGuardExpression(CpnGuardOperator.TRUE),
+    )
+    read_arc = CpnArcDefinition(
+        CpnArcIdentity("read"),
+        place.identity,
+        transition.identity,
+        CpnInputInscription(
+            CpnInputMode.READ,
+            (CpnTokenPattern(variable, (color.identity,)),),
+        ),
+    )
+    output_arc = CpnArcDefinition(
+        CpnArcIdentity("a"),
+        place.identity,
+        transition.identity,
+        output_inscription=CpnOutputInscription(
+            (
+                CpnTokenTemplate(
+                    color.identity,
+                    CpnValueExpression(
+                        CpnValueExpressionKind.VARIABLE,
+                        variable_identity=variable,
+                    ),
+                ),
+            )
+        ),
+    )
+    definition = CpnDefinition(
+        CpnDefinitionIdentity("coordinate-collision"),
+        (color,),
+        (place,),
+        (transition,),
+        (read_arc, output_arc),
+        (transition.identity,),
+    )
+    token = CpnToken(
+        color.identity,
+        CpnValue(CpnValueKind.STRING, "retained"),
+    )
+    marking = CpnMarking(
+        CpnMarkingIdentity("collision-start"),
+        definition.identity,
+        (CpnPlaceMarking(place.identity, (token,)),),
+    )
+
+    canonical, observed, fired = _project_audit(definition, marking)
+
+    assert canonical.audit is not None
+    assert observed == canonical.audit
+    wrappers = tuple(fired.net.place(place.identity.value).tokens)
+    assert tuple(wrapper.occurrence_key for wrapper in wrappers) == (
+        "output:t:a:00000000000000000000",
+        "output:t:a:00000000000000000000",
+    )
+    assert {wrapper.origin for wrapper in wrappers} == {
+        SnakesOccurrenceOrigin.PREDECESSOR,
+        SnakesOccurrenceOrigin.PRODUCED,
+    }
+
+
+def test__wrong_input_coordinates__fail_even_when_successor_is_equal() -> None:
+    definition = _merged_arc_definition()
+    token = CpnToken(
+        definition.colors[0].identity,
+        CpnValue(CpnValueKind.INTEGER, 7),
+    )
+    marking = _one_place_marking(definition, (token, token))
+    runtime = ExactSnakesRuntimeLoader().load()
+    constructed = SnakesNetTranslator().construct(runtime, definition, marking)
+    translation = constructed.transition_demands[0]
+    wrong_input = replace(
+        translation.inputs[0],
+        arc_identity=CpnArcIdentity("b-read"),
+    )
+    tampered = ConstructedSnakesNet(
+        constructed.net,
+        (
+            replace(
+                translation,
+                inputs=(wrong_input,) + translation.inputs[1:],
+            ),
+        ),
+    )
+
+    canonical, observed, fired = _project_audit(
+        definition,
+        marking,
+        constructed=tampered,
+    )
+
+    assert canonical.successor_marking is not None
+    assert (
+        SnakesFiringProjector.successor_places(definition, fired)
+        == canonical.successor_marking.places
+    )
+    with pytest.raises(SnakesConformanceError, match="firing audit"):
+        SnakesConformanceOracle.audit(canonical, observed)
+
+
+def test__wrong_output_coordinates__fail_even_when_successor_is_equal() -> None:
+    definition = _identified_token_definition()
+    token = CpnToken(
+        definition.colors[0].identity,
+        CpnValue(CpnValueKind.STRING, "token-1"),
+        token_identity=CpnTokenIdentity("token-1"),
+    )
+    marking = _one_place_marking(definition, (token,))
+    runtime = ExactSnakesRuntimeLoader().load()
+    constructed = SnakesNetTranslator().construct(runtime, definition, marking)
+    translation = constructed.transition_demands[0]
+    wrong_output = replace(translation.outputs[0], template_index=1)
+    tampered = ConstructedSnakesNet(
+        constructed.net,
+        (replace(translation, outputs=(wrong_output,)),),
+    )
+
+    canonical, observed, fired = _project_audit(
+        definition,
+        marking,
+        constructed=tampered,
+    )
+
+    assert canonical.successor_marking is not None
+    assert (
+        SnakesFiringProjector.successor_places(definition, fired)
+        == canonical.successor_marking.places
+    )
+    with pytest.raises(SnakesConformanceError, match="firing audit"):
+        SnakesConformanceOracle.audit(canonical, observed)

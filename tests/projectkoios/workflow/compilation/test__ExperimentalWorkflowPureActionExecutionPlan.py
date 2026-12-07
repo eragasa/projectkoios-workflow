@@ -5,6 +5,12 @@ from __future__ import annotations
 from dataclasses import FrozenInstanceError, replace
 
 import pytest
+from projectkoios.petrinet.cpn.markings import (
+    CpnBindingVariableIdentity,
+)
+from projectkoios.petrinet.cpn.values import (
+    CpnValueKind,
+)
 from projectkoios.workflow.actions import (
     ExperimentalWorkflowAsciiOutputMappingDescriptor,
     ExperimentalWorkflowSelectedBindingEncoder,
@@ -14,10 +20,6 @@ from projectkoios.workflow.compilation import (
     ExperimentalWorkflowPureActionExecutionBindings,
     ExperimentalWorkflowPureActionExecutionPlan,
     ExperimentalWorkflowPureActionExecutionPlanIdentity,
-)
-from projectkoios.workflow.petrinet.colored import (
-    ColoredPetriNetBindingVariableIdentity,
-    ColoredPetriNetValueKind,
 )
 from projectkoios.workflow_sdk import WORKFLOW_SDK_VERSION
 from projectkoios.workflow_sdk.firing import (
@@ -100,10 +102,10 @@ def _mapping(
         transition_binding=transition_binding,
         firer_descriptor=firer_descriptor,
         output_role="artifact_set_identity",
-        external_variable_identity=ColoredPetriNetBindingVariableIdentity(
+        external_variable_identity=CpnBindingVariableIdentity(
             "artifact_set_identity"
         ),
-        external_value_kind=ColoredPetriNetValueKind.STRING,
+        external_value_kind=CpnValueKind.STRING,
         mapping_version=mapping_version,
     )
 

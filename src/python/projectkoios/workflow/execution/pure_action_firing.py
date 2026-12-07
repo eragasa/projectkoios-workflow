@@ -7,6 +7,18 @@ from enum import StrEnum
 from string import hexdigits
 from typing import final
 
+from projectkoios.petrinet.cpn.definitions import (
+    CpnDefinition,
+)
+from projectkoios.petrinet.cpn.firing import (
+    CpnFiringInput,
+    CpnFiringOutcomeKind,
+    CpnFiringResult,
+    CpnTransitionFirer,
+)
+from projectkoios.petrinet.cpn.markings import (
+    CpnMarking,
+)
 from projectkoios.workflow.compilation import (
     ExperimentalWorkflowCpnDefinitionEncoder,
     ExperimentalWorkflowPureActionCpnPlan,
@@ -14,14 +26,6 @@ from projectkoios.workflow.compilation import (
     experimental_shadow_cpn_execution_profile,
 )
 from projectkoios.workflow.core.identities import stable_identity
-from projectkoios.workflow.petrinet.colored import (
-    ColoredPetriNetDefinition,
-    ColoredPetriNetFiringInput,
-    ColoredPetriNetFiringOutcomeKind,
-    ColoredPetriNetFiringResult,
-    ColoredPetriNetMarking,
-    ColoredPetriNetTransitionFirer,
-)
 from projectkoios.workflow.runtime.pure_action_input_authority import (
     ExperimentalWorkflowPureActionAuthorizedInputs,
 )
@@ -82,7 +86,7 @@ class ExperimentalWorkflowPureActionFiringOutcome:
         ExperimentalWorkflowPureActionInvocationOutcomeIdentity
     )
     cpn_plan_identity: ExperimentalWorkflowPureActionCpnPlanIdentity
-    firing_result: ColoredPetriNetFiringResult | None
+    firing_result: CpnFiringResult | None
     diagnostics: tuple[str, ...]
 
     def __post_init__(self) -> None:
@@ -107,11 +111,11 @@ class ExperimentalWorkflowPureActionFiringOutcome:
         _validate_diagnostics(self.diagnostics)
         result = self.firing_result
         if result is not None:
-            if type(result) is not ColoredPetriNetFiringResult:
+            if type(result) is not CpnFiringResult:
                 raise TypeError(
-                    "firing_result must be ColoredPetriNetFiringResult"
+                    "firing_result must be CpnFiringResult"
                 )
-            replayed = ColoredPetriNetTransitionFirer().execute(
+            replayed = CpnTransitionFirer().execute(
                 result.firing_input
             )
             if replayed != result:
@@ -122,7 +126,7 @@ class ExperimentalWorkflowPureActionFiringOutcome:
             if (
                 result is None
                 or result.outcome
-                is not ColoredPetriNetFiringOutcomeKind.SUCCESS
+                is not CpnFiringOutcomeKind.SUCCESS
             ):
                 raise ValueError("fired_candidate requires CPN success")
             if self.diagnostics:
@@ -133,7 +137,7 @@ class ExperimentalWorkflowPureActionFiringOutcome:
             if (
                 result is None
                 or result.outcome
-                is not ColoredPetriNetFiringOutcomeKind.FAILURE
+                is not CpnFiringOutcomeKind.FAILURE
             ):
                 raise ValueError("cpn_rejected requires CPN failure")
             if self.diagnostics:
@@ -198,8 +202,8 @@ class ExperimentalWorkflowPureActionFiringService:
         reservation_result: ExperimentalWorkflowPureActionReservationResult,
         invocation_outcome: ExperimentalWorkflowPureActionInvocationOutcome,
         cpn_plan: ExperimentalWorkflowPureActionCpnPlan,
-        definition: ColoredPetriNetDefinition,
-        predecessor_marking: ColoredPetriNetMarking,
+        definition: CpnDefinition,
+        predecessor_marking: CpnMarking,
     ) -> ExperimentalWorkflowPureActionFiringOutcome:
         """Revalidate and compute a pure successor without committing it."""
         authorized = reconstruct_authorized_inputs(authorized_inputs)
@@ -237,7 +241,7 @@ class ExperimentalWorkflowPureActionFiringService:
         if selected_binding is None or mapped is None:
             raise ValueError("mapped invocation lacks exact CPN bindings")
         try:
-            firing_input = ColoredPetriNetFiringInput(
+            firing_input = CpnFiringInput(
                 definition=definition,
                 transition_identity=selected_binding.transition_identity,
                 predecessor_marking=predecessor_marking,
@@ -249,7 +253,7 @@ class ExperimentalWorkflowPureActionFiringService:
                 ),
                 external_output_binding=mapped.external_output_binding,
             )
-            result = ColoredPetriNetTransitionFirer().execute(firing_input)
+            result = CpnTransitionFirer().execute(firing_input)
         except Exception:
             return _outcome(
                 status=ExperimentalWorkflowPureActionFiringStatus.FIRING_ERROR,
@@ -267,7 +271,7 @@ class ExperimentalWorkflowPureActionFiringService:
                 result=result,
                 diagnostics=stale,
             )
-        if result.outcome is ColoredPetriNetFiringOutcomeKind.FAILURE:
+        if result.outcome is CpnFiringOutcomeKind.FAILURE:
             return _outcome(
                 status=ExperimentalWorkflowPureActionFiringStatus.CPN_REJECTED,
                 invocation=invocation,
@@ -305,7 +309,7 @@ def _outcome(
     status: ExperimentalWorkflowPureActionFiringStatus,
     invocation: ExperimentalWorkflowPureActionInvocationOutcome,
     cpn_plan: ExperimentalWorkflowPureActionCpnPlan,
-    result: ColoredPetriNetFiringResult | None,
+    result: CpnFiringResult | None,
     diagnostics: tuple[str, ...],
 ) -> ExperimentalWorkflowPureActionFiringOutcome:
     return ExperimentalWorkflowPureActionFiringOutcome(
@@ -323,17 +327,17 @@ def _validate_correlations(
     reservation: ExperimentalWorkflowPureActionReservation,
     invocation: ExperimentalWorkflowPureActionInvocationOutcome,
     cpn_plan: ExperimentalWorkflowPureActionCpnPlan,
-    definition: ColoredPetriNetDefinition,
-    predecessor_marking: ColoredPetriNetMarking,
+    definition: CpnDefinition,
+    predecessor_marking: CpnMarking,
 ) -> None:
     if type(cpn_plan) is not ExperimentalWorkflowPureActionCpnPlan:
         raise TypeError(
             "cpn_plan must be ExperimentalWorkflowPureActionCpnPlan"
         )
-    if type(definition) is not ColoredPetriNetDefinition:
-        raise TypeError("definition must be ColoredPetriNetDefinition")
-    if type(predecessor_marking) is not ColoredPetriNetMarking:
-        raise TypeError("predecessor_marking must be ColoredPetriNetMarking")
+    if type(definition) is not CpnDefinition:
+        raise TypeError("definition must be CpnDefinition")
+    if type(predecessor_marking) is not CpnMarking:
+        raise TypeError("predecessor_marking must be CpnMarking")
     admitted = authorized.admitted_inputs
     evidence = admitted.selected_binding_evidence
     bindings = admitted.input_bindings.execution_bindings

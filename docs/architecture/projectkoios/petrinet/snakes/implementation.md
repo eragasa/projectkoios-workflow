@@ -38,13 +38,13 @@ The first spike supports only the following explicit translation matrix. Any sha
 
 | Canonical feature | SNAKES representation | First-spike rule |
 | --- | --- | --- |
-| Token occurrence | Private immutable adapter-owned occurrence wrapper | The wrapper carries place, deterministic occurrence key, color, canonical value, and optional identified-token identity. It is never persisted or returned. |
+| Token occurrence | Private immutable adapter-owned occurrence wrapper | The wrapper carries place, deterministic occurrence key, explicit predecessor/produced origin, color, canonical value, and optional identified-token identity. The origin makes input and output coordinates structurally disjoint even when owner-controlled lexical identities produce equal keys. It is never persisted or returned. |
 | Anonymous duplicates | Distinct occurrence wrappers derived from canonical place order | SNAKES sees distinct hashable occurrences; projection restores canonical multiplicity without retaining wrapper identity. |
 | Identified token | Occurrence wrapper retaining the canonical token identity | Identity must project back exactly. |
 | Place color admission | `Place` constrained to the fixed occurrence-wrapper type plus canonical pre/post-validation | SNAKES type checking does not replace canonical color validation. |
 | `CONSUME` patterns | `Variable` members, merged with `MultiArc` for one place/transition pair | One occurrence cannot satisfy two consume demands. |
 | `READ` patterns | `Test(Variable(...))`, merged into the same input annotation | Canonical post-filtering requires distinct occurrences for distinct read demands while allowing one occurrence to satisfy one consume plus one read. |
-| `INHIBIT` pattern | `Inhibitor` with a generated-only closed color predicate | Spike 1 accepts an inhibitor only when it is the sole input mode for that place/transition pair. Mixed inhibit/read/consume shapes fail closed. |
+| `INHIBIT` pattern | `Inhibitor(Value(adapter-owned witness))` over the freshly reconstructed marking | Spike 1 accepts an inhibitor only when it is the sole input mode for that place/transition pair. The witness is a matching occurrence when blocked and a fixed absent sentinel when clear. SNAKES 0.9.33 enumerates the correct mode but cannot re-check an inhibitor alongside unrelated bound inputs during `fire`; after retaining an exact zero-count inhibitor audit, the adapter removes only those inhibitor-only input pairs before calling `Transition.fire`. Mixed inhibit/read/consume shapes fail closed. |
 | Multiple canonical arcs for one place/transition | One deterministically merged SNAKES input annotation | Merge order follows canonical arc and pattern order; incompatible combinations fail closed because SNAKES permits only one input annotation per pair. |
 | Closed guard | Generated-only `Expression` over occurrence-wrapper primitive fields | Every canonical operator and value kind must have a stated parity vector before support; unknown operators or kinds fail closed. |
 | Literal output template | `Value` containing a prevalidated output occurrence wrapper | Output identity and color are computed canonically. |
@@ -75,7 +75,7 @@ flowchart TD
     P --> B
 ```
 
-Parity vectors cover same-place arc merging, two equal anonymous occurrences, identified tokens, distinct read reservations, permitted consume/read sharing, inhibitor absence, caller-order independence, and binding projection. The adapter never assumes that raw SNAKES substitutions alone prove canonical occurrence semantics.
+Parity vectors cover same-place arc merging, two equal anonymous occurrences, identified tokens, distinct read reservations, permitted consume/read sharing, inhibitor absence and firing, caller-order independence, binding projection, and complete consumed/read/inhibitor/produced audit coordinates. The adapter never assumes that raw SNAKES substitutions or an equal successor multiset alone prove canonical occurrence semantics.
 
 The adapter prohibits:
 
@@ -107,5 +107,7 @@ sequenceDiagram
     A->>C: validate projected successor
     A-->>W: canonical firing result
 ```
+
+The exact runtime loader verifies the direct-VCS repository, requested revision, resolved commit, and that the ambient `snakes`, `snakes.nets`, and `snakes.typing` module origins are inside the installed `projectkoios-snakes` distribution. A same-version path-shadow package fails closed.
 
 The experimental slice must prove a real cyclic net and canonical reconstruction after every firing. Production reliance remains gated on fork hardening, exact final pinning, repository registration, branch/release policy, LGPL packaging review, and independent parity review.

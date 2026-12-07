@@ -273,6 +273,14 @@ def stable_identity(domain: str, *parts: object) -> str:
     ).hexdigest()
 
 
+def _identity_type_name(value: object) -> str:
+    """Return the stable identity label across the unreleased CPN rename."""
+    name = type(value).__name__
+    if name.startswith("Cpn"):
+        return f"ColoredPetriNet{name.removeprefix('Cpn')}"
+    return name
+
+
 def _normalize(value: object) -> object:
     if value is None or type(value) in (str, bool, int):
         return value
@@ -281,7 +289,7 @@ def _normalize(value: object) -> object:
     if isinstance(value, tuple):
         return [_normalize(item) for item in value]
     if hasattr(value, "value") and type(value.value) is str:
-        return {"identity": type(value).__name__, "value": value.value}
+        return {"identity": _identity_type_name(value), "value": value.value}
     raise TypeError(
         f"unsupported workflow identity part: {type(value).__name__}"
     )

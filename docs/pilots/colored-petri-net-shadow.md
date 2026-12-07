@@ -2,13 +2,13 @@
 
 ## Status
 
-Implemented as a non-authoritative shadow under `WORKFLOW-CPN-SHADOW-01`.
+Implemented historically as a non-authoritative shadow under `WORKFLOW-CPN-SHADOW-01`, then migrated in the unreleased experimental lane to actual `Cpn*` declarations under `projectkoios.petrinet.cpn`.
 
-This pilot does not transfer production authority, publish a compatibility promise, select a wire format, migrate a consumer, or authorize workflow or scientific execution.
+The provenance record remains historical evidence. The naming migration does not transfer production authority, publish a compatibility promise, select a public wire format, migrate an external consumer, or authorize workflow or scientific execution.
 
 ## Source boundary
 
-The production modules under `projectkoios.workflow.petrinet.colored` are byte-identical copies of `ksdft2effmass.petrinet.colored` at clean source revision `be70e856911456402ea2b2562cd2508d0963e4d9` on the observed `dev` branch. The corresponding software-verification tests were copied with a deterministic import-namespace substitution. The public dependency-boundary test was additionally adapted from `ksdft2effmass` domain owners to Project Koios core, runtime, adapter, application, and research-domain owners.
+The original modules under `projectkoios.workflow.petrinet.colored` were byte-identical copies of `ksdft2effmass.petrinet.colored` at clean source revision `be70e856911456402ea2b2562cd2508d0963e4d9` on the observed `dev` branch. That old import route has now been removed. The implementation lives in focused `projectkoios.petrinet.cpn` modules with real `Cpn*` class names; no compatibility aliases or root export registry were added.
 
 The machine-readable source paths, destination paths, SHA-256 identities, transformation descriptions, source revision, license, Python target, and compatibility limits are recorded in [`provenance/colored-petri-net-shadow.json`](../../provenance/colored-petri-net-shadow.json).
 
@@ -27,9 +27,9 @@ The kernel uses only the Python standard library and relative imports within its
 
 ## Deliberate compatibility treatment
 
-The copied production modules preserve the existing `ksdft2effmass.petrinet.colored.*` identity-domain strings. This is necessary for byte-identical shadow behavior and does not make those strings a Project Koios wire contract. A future production transfer must either retain them through an explicit compatibility policy or introduce a separately versioned identity migration with rollback evidence.
+The canonical modules preserve the existing `ksdft2effmass.petrinet.colored.*` content-identity domains so the Python naming migration does not alter canonical identities or retained representations. This does not make those strings a public Project Koios wire contract. A future production transfer must either retain them through an explicit compatibility policy or introduce a separately versioned identity migration with rollback evidence.
 
-The shadow import surface is `projectkoios.workflow.petrinet.colored`. The retained `specification/workflow-cpn/v1` material in `ksdft2effmass` is historical audit evidence and is not part of this pilot.
+The current import surface uses focused owning modules such as `projectkoios.petrinet.cpn.values`, `markings`, `expressions`, `definitions`, `validation`, `enablement`, `selection`, and `firing`. The retained `specification/workflow-cpn/v1` material in `ksdft2effmass` is historical audit evidence and is not part of this pilot.
 
 ## Excluded surfaces
 
@@ -45,7 +45,7 @@ The pilot does not copy or implement:
 
 ## Validation boundary
 
-Software verification consists of the inherited behavioral suite under the Project Koios import namespace, an adapted dependency-direction check, manifest-bound provenance checks, Ruff, mypy over production source, Python 3.14 package build and installation checks, and byte-identity verification against the selected source revision.
+Software verification consists of the migrated behavioral suite under the focused canonical modules, dependency-direction and minimal-initializer checks, historical manifest consistency, retained canonical identity vectors, Ruff, mypy over production source, Python 3.14 package build and installation checks, and restricted real-SNAKES parity vectors.
 
 Passing these checks establishes only that the shadow kernel preserves the tested software behavior and source evidence. It does not establish public API stability, serialization compatibility, scientific validation, human acceptance of a production transfer, or readiness to remove the source implementation.
 

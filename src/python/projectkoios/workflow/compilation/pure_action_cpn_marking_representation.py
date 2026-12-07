@@ -6,15 +6,17 @@ import json
 from dataclasses import dataclass
 from typing import final
 
-from projectkoios.workflow.petrinet.colored import (
-    ColoredPetriNetColorIdentity,
-    ColoredPetriNetDefinitionIdentity,
-    ColoredPetriNetMarking,
-    ColoredPetriNetMarkingIdentity,
-    ColoredPetriNetPlaceIdentity,
-    ColoredPetriNetPlaceMarking,
-    ColoredPetriNetToken,
-    ColoredPetriNetTokenIdentity,
+from projectkoios.petrinet.cpn.markings import (
+    CpnDefinitionIdentity,
+    CpnMarking,
+    CpnMarkingIdentity,
+    CpnPlaceIdentity,
+    CpnPlaceMarking,
+)
+from projectkoios.petrinet.cpn.values import (
+    CpnColorIdentity,
+    CpnToken,
+    CpnTokenIdentity,
 )
 
 from ._cpn_representation import (
@@ -70,10 +72,10 @@ class ExperimentalWorkflowCpnMarkingEncoder:
             "ExperimentalWorkflowCpnMarkingEncoder is not subclassable"
         )
 
-    def encode(self, marking: ColoredPetriNetMarking) -> bytes:
+    def encode(self, marking: CpnMarking) -> bytes:
         """Return the exact bounded representation selected by this profile."""
-        if type(marking) is not ColoredPetriNetMarking:
-            raise TypeError("marking must be ColoredPetriNetMarking")
+        if type(marking) is not CpnMarking:
+            raise TypeError("marking must be CpnMarking")
         if len(marking.places) > _MAX_ITEMS:
             raise ValueError("marking places exceed their count bound")
         state_places: list[dict[str, object]] = []
@@ -153,7 +155,7 @@ class ExperimentalWorkflowCpnMarkingDecoder:
             "ExperimentalWorkflowCpnMarkingDecoder is not subclassable"
         )
 
-    def decode(self, value: bytes) -> ColoredPetriNetMarking:
+    def decode(self, value: bytes) -> CpnMarking:
         """Return the exact marking represented by canonical ``value``."""
         parsed = _parse_canonical_payload(value)
         if (
@@ -207,7 +209,7 @@ def _parse_canonical_payload(value: bytes) -> dict[str, object]:
     return parsed
 
 
-def _marking_from_state(value: object) -> ColoredPetriNetMarking:
+def _marking_from_state(value: object) -> CpnMarking:
     state = _object(value, {"identity", "definition_identity", "places"})
     represented_places = state["places"]
     if type(represented_places) is not list:
@@ -215,23 +217,23 @@ def _marking_from_state(value: object) -> ColoredPetriNetMarking:
     if len(represented_places) > _MAX_ITEMS:
         raise ValueError("marking places exceed their count bound")
     total_tokens = 0
-    places: list[ColoredPetriNetPlaceMarking] = []
+    places: list[CpnPlaceMarking] = []
     for represented_place in represented_places:
         place, token_count = _place_from_state(represented_place)
         total_tokens += token_count
         if total_tokens > _MAX_ITEMS:
             raise ValueError("marking tokens exceed their count bound")
         places.append(place)
-    return ColoredPetriNetMarking(
-        identity=ColoredPetriNetMarkingIdentity(_text(state["identity"])),
-        definition_identity=ColoredPetriNetDefinitionIdentity(
+    return CpnMarking(
+        identity=CpnMarkingIdentity(_text(state["identity"])),
+        definition_identity=CpnDefinitionIdentity(
             _text(state["definition_identity"])
         ),
         places=tuple(places),
     )
 
 
-def _place_from_state(value: object) -> tuple[ColoredPetriNetPlaceMarking, int]:
+def _place_from_state(value: object) -> tuple[CpnPlaceMarking, int]:
     state = _object(value, {"place_identity", "tokens"})
     represented_tokens = state["tokens"]
     if type(represented_tokens) is not list:
@@ -240,8 +242,8 @@ def _place_from_state(value: object) -> tuple[ColoredPetriNetPlaceMarking, int]:
         raise ValueError("place tokens exceed their count bound")
     tokens = tuple(_token_from_state(item) for item in represented_tokens)
     return (
-        ColoredPetriNetPlaceMarking(
-            place_identity=ColoredPetriNetPlaceIdentity(
+        CpnPlaceMarking(
+            place_identity=CpnPlaceIdentity(
                 _text(state["place_identity"])
             ),
             tokens=tokens,
@@ -250,18 +252,18 @@ def _place_from_state(value: object) -> tuple[ColoredPetriNetPlaceMarking, int]:
     )
 
 
-def _token_from_state(value: object) -> ColoredPetriNetToken:
+def _token_from_state(value: object) -> CpnToken:
     state = _object(value, {"color_identity", "token_identity", "value"})
     represented_identity = state["token_identity"]
-    return ColoredPetriNetToken(
-        color_identity=ColoredPetriNetColorIdentity(
+    return CpnToken(
+        color_identity=CpnColorIdentity(
             _text(state["color_identity"])
         ),
         value=_value_from_state(state["value"]),
         token_identity=(
             None
             if represented_identity is None
-            else ColoredPetriNetTokenIdentity(_text(represented_identity))
+            else CpnTokenIdentity(_text(represented_identity))
         ),
     )
 

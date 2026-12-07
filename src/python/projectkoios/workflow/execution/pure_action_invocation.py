@@ -7,15 +7,17 @@ from enum import StrEnum
 from string import hexdigits
 from typing import final
 
+from projectkoios.petrinet.cpn.definitions import (
+    CpnTransitionDefinition,
+)
+from projectkoios.petrinet.cpn.markings import (
+    CpnBinding,
+)
 from projectkoios.workflow.actions import (
     ExperimentalWorkflowAsciiOutputMapper,
     ExperimentalWorkflowMappedActionResult,
 )
 from projectkoios.workflow.core.identities import stable_identity
-from projectkoios.workflow.petrinet.colored import (
-    ColoredPetriNetBinding,
-    ColoredPetriNetTransitionDefinition,
-)
 from projectkoios.workflow.runtime.pure_action_input_authority import (
     ExperimentalWorkflowPureActionAuthorizedInputs,
     ExperimentalWorkflowPureActionAuthorizedInputsIdentity,
@@ -244,7 +246,7 @@ class ExperimentalWorkflowPureActionInvocationService:
         authorized_inputs: ExperimentalWorkflowPureActionAuthorizedInputs,
         reservation_result: ExperimentalWorkflowPureActionReservationResult,
         integration: WorkflowWorkerIntegration,
-        transition: ColoredPetriNetTransitionDefinition,
+        transition: CpnTransitionDefinition,
     ) -> ExperimentalWorkflowPureActionInvocationOutcome:
         """Invoke, correlate, revalidate, and map without firing the CPN."""
         authorized = reconstruct_authorized_inputs(authorized_inputs)
@@ -523,7 +525,7 @@ def _reconstruct_mapped_result(
         mapping_descriptor=value.mapping_descriptor,
         request_identity=value.request_identity,
         result_identity=value.result_identity,
-        external_output_binding=ColoredPetriNetBinding(
+        external_output_binding=CpnBinding(
             transition_identity=value.external_output_binding.transition_identity,
             assignments=value.external_output_binding.assignments,
         ),

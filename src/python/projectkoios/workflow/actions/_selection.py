@@ -5,11 +5,15 @@ from __future__ import annotations
 import hashlib
 from dataclasses import dataclass, field
 
-from projectkoios.workflow.petrinet.colored import (
-    ColoredPetriNetBinding,
-    ColoredPetriNetEnablementResult,
-    ColoredPetriNetSelectionOutcomeKind,
-    ColoredPetriNetSelectionResult,
+from projectkoios.petrinet.cpn.enablement import (
+    CpnEnablementResult,
+)
+from projectkoios.petrinet.cpn.markings import (
+    CpnBinding,
+)
+from projectkoios.petrinet.cpn.selection import (
+    CpnSelectionOutcomeKind,
+    CpnSelectionResult,
 )
 
 from ._binding import ExperimentalWorkflowSelectedBindingEncoder
@@ -64,19 +68,19 @@ class ExperimentalWorkflowSelectedBindingEvidence:
     profile_identity: _ProfileIdentity = field(init=False)
     selected_binding_sha256: str = field(init=False)
     selected_binding_bytes: bytes = field(init=False, repr=False)
-    enablement_result: ColoredPetriNetEnablementResult
-    selection_result: ColoredPetriNetSelectionResult
+    enablement_result: CpnEnablementResult
+    selection_result: CpnSelectionResult
 
     def __post_init__(self) -> None:
-        if type(self.enablement_result) is not ColoredPetriNetEnablementResult:
+        if type(self.enablement_result) is not CpnEnablementResult:
             raise TypeError(
-                "enablement_result must be ColoredPetriNetEnablementResult"
+                "enablement_result must be CpnEnablementResult"
             )
-        if type(self.selection_result) is not ColoredPetriNetSelectionResult:
+        if type(self.selection_result) is not CpnSelectionResult:
             raise TypeError(
-                "selection_result must be ColoredPetriNetSelectionResult"
+                "selection_result must be CpnSelectionResult"
             )
-        enablement = ColoredPetriNetEnablementResult(
+        enablement = CpnEnablementResult(
             identity=self.enablement_result.identity,
             definition_identity=self.enablement_result.definition_identity,
             selection_policy=self.enablement_result.selection_policy,
@@ -95,7 +99,7 @@ class ExperimentalWorkflowSelectedBindingEvidence:
         )
         if enablement != self.enablement_result:
             raise ValueError("enablement result differs after validation")
-        selection = ColoredPetriNetSelectionResult(
+        selection = CpnSelectionResult(
             enablement_result_identity=(
                 self.selection_result.enablement_result_identity
             ),
@@ -116,7 +120,7 @@ class ExperimentalWorkflowSelectedBindingEvidence:
             )
         if (
             selection.outcome
-            is not ColoredPetriNetSelectionOutcomeKind.SELECTED
+            is not CpnSelectionOutcomeKind.SELECTED
         ):
             raise ValueError(
                 "selected binding evidence requires a selected result"
@@ -181,7 +185,7 @@ class ExperimentalWorkflowSelectedBindingEvidence:
         object.__setattr__(self, "identity", identity)
 
     @property
-    def selected_binding(self) -> ColoredPetriNetBinding:
+    def selected_binding(self) -> CpnBinding:
         """Return the exact binding carried by the selected result."""
         selected_binding = self.selection_result.selected_binding
         assert selected_binding is not None

@@ -34,8 +34,42 @@ classDiagram
         +audit
     }
     class SnakesExecutionEngine {
+        <<final facade>>
         +enabled_bindings(definition, marking)
-        +fire(definition, marking, binding)
+        +fire(firing_input)
+    }
+    class SnakesRuntimeLoader {
+        <<abstract>>
+        +load()
+    }
+    class ExactSnakesRuntimeLoader {
+        <<final>>
+        +load()
+    }
+    class SnakesProfileValidator {
+        <<final>>
+        +validate(definition, marking)
+    }
+    class SnakesNetTranslator {
+        <<final>>
+        +construct(runtime, definition, marking)
+    }
+    class SnakesModeProjector {
+        <<final>>
+        +enumerate(definition, constructed)
+    }
+    class SnakesFiringProjector {
+        <<final>>
+        +select_mode(...)
+        +prepare_fire(...)
+        +project_audit(...)
+        +successor_places(...)
+    }
+    class SnakesConformanceOracle {
+        <<final>>
+        +enabled_bindings(...)
+        +audit(...)
+        +successor(...)
     }
     class PetriNet {
         <<snakes.nets>>
@@ -53,12 +87,19 @@ classDiagram
         <<snakes.nets>>
     }
 
-    SnakesExecutionEngine --> CpnDefinition : validates and translates
-    SnakesExecutionEngine --> CpnMarking : reconstructs and projects
-    SnakesExecutionEngine --> CpnBinding : enumerates and validates
-    SnakesExecutionEngine --> CpnFiringResult : returns
+    SnakesRuntimeLoader <|-- ExactSnakesRuntimeLoader
+    SnakesExecutionEngine --> SnakesRuntimeLoader : loads exact runtime
+    SnakesExecutionEngine --> SnakesProfileValidator : validates
+    SnakesExecutionEngine --> SnakesNetTranslator : reconstructs
+    SnakesExecutionEngine --> SnakesModeProjector : projects modes
+    SnakesExecutionEngine --> SnakesFiringProjector : projects firing
+    SnakesExecutionEngine --> SnakesConformanceOracle : compares semantics
+    SnakesProfileValidator --> CpnDefinition
+    SnakesProfileValidator --> CpnMarking
+    SnakesModeProjector --> CpnBinding : produces
+    SnakesFiringProjector --> CpnFiringResult : checks evidence
     CpnFiringResult --> CpnFiringAudit : owns occurrence evidence
-    SnakesExecutionEngine --> PetriNet : owns temporarily
+    SnakesNetTranslator --> PetriNet : owns temporarily
     PetriNet *-- Transition
     PetriNet --> Marking
 ```

@@ -7,6 +7,27 @@ from dataclasses import replace
 
 import pytest
 from _pure_action_fixtures import _commit_fixture
+from projectkoios.petrinet.cpn.definitions import (
+    CpnSelectionPolicy,
+)
+from projectkoios.petrinet.cpn.enablement import (
+    CpnTransitionEnabler,
+)
+from projectkoios.petrinet.cpn.firing import (
+    CpnFiringResultIdentity,
+    CpnTransitionFirer,
+)
+from projectkoios.petrinet.cpn.markings import (
+    CpnMarkingIdentity,
+)
+from projectkoios.petrinet.cpn.selection import (
+    CpnBindingSelector,
+    CpnSelectionDirective,
+)
+from projectkoios.petrinet.cpn.values import (
+    CpnValue,
+    CpnValueKind,
+)
 from projectkoios.workflow.compilation import (
     ExperimentalWorkflowCpnDefinitionEncoder,
     ExperimentalWorkflowCpnMarkingDecoder,
@@ -17,17 +38,6 @@ from projectkoios.workflow.execution import (
     ExperimentalWorkflowPureActionCpnReplayBundleJsonCodec,
     ExperimentalWorkflowPureActionCpnReplayService,
     ExperimentalWorkflowPureActionCpnReplayStatus,
-)
-from projectkoios.workflow.petrinet.colored import (
-    ColoredPetriNetBindingSelector,
-    ColoredPetriNetFiringResultIdentity,
-    ColoredPetriNetMarkingIdentity,
-    ColoredPetriNetSelectionDirective,
-    ColoredPetriNetSelectionPolicy,
-    ColoredPetriNetTransitionEnabler,
-    ColoredPetriNetTransitionFirer,
-    ColoredPetriNetValue,
-    ColoredPetriNetValueKind,
 )
 
 
@@ -87,18 +97,18 @@ def test_replay_reconstructs_retained_directed_selection() -> None:
     firing_input = original.firing_input
     definition = replace(
         firing_input.definition,
-        selection_policy=ColoredPetriNetSelectionPolicy.DIRECTED_ALLOWED,
+        selection_policy=CpnSelectionPolicy.DIRECTED_ALLOWED,
     )
-    enablement = ColoredPetriNetTransitionEnabler().execute(
+    enablement = CpnTransitionEnabler().execute(
         definition,
         firing_input.predecessor_marking,
     )
     assert enablement.enabled_bindings
-    directive = ColoredPetriNetSelectionDirective(
+    directive = CpnSelectionDirective(
         enablement.identity,
         enablement.enabled_bindings[0],
     )
-    selection = ColoredPetriNetBindingSelector().execute(
+    selection = CpnBindingSelector().execute(
         definition,
         enablement,
         directive,
@@ -111,7 +121,7 @@ def test_replay_reconstructs_retained_directed_selection() -> None:
         selected_binding=directive.binding,
         directive_identity=directive.identity,
     )
-    directed_result = ColoredPetriNetTransitionFirer().execute(directed_input)
+    directed_result = CpnTransitionFirer().execute(directed_input)
     directed_plan = replace(
         plan,
         definition_bytes=ExperimentalWorkflowCpnDefinitionEncoder().encode(
@@ -139,7 +149,7 @@ def test_replay_rejects_changed_expected_result_identity() -> None:
     _, bundle, _ = _bundle_and_bytes()
     changed = replace(
         bundle,
-        expected_firing_result_identity=ColoredPetriNetFiringResultIdentity(
+        expected_firing_result_identity=CpnFiringResultIdentity(
             "0" * 64
         ),
     )
@@ -165,8 +175,8 @@ def test_replay_rejects_changed_external_output_binding() -> None:
         assignments=(
             replace(
                 assignment,
-                value=ColoredPetriNetValue(
-                    ColoredPetriNetValueKind.STRING,
+                value=CpnValue(
+                    CpnValueKind.STRING,
                     "substituted.artifact-set",
                 ),
             ),
@@ -191,7 +201,7 @@ def test_replay_rejects_changed_successor_body() -> None:
     successor = decoder.decode(bundle.successor_marking_bytes)
     changed_successor = replace(
         successor,
-        identity=ColoredPetriNetMarkingIdentity("changed.successor"),
+        identity=CpnMarkingIdentity("changed.successor"),
     )
     changed = replace(
         bundle,

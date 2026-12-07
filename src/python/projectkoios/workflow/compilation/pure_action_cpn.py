@@ -6,12 +6,16 @@ from dataclasses import dataclass, field
 from string import hexdigits
 from typing import final
 
-from projectkoios.workflow.core.identities import stable_identity
-from projectkoios.workflow.petrinet.colored import (
-    ColoredPetriNetDefinition,
-    ColoredPetriNetDefinitionIdentity,
-    ColoredPetriNetDefinitionValidator,
+from projectkoios.petrinet.cpn.definitions import (
+    CpnDefinition,
 )
+from projectkoios.petrinet.cpn.markings import (
+    CpnDefinitionIdentity,
+)
+from projectkoios.petrinet.cpn.validation import (
+    CpnDefinitionValidator,
+)
+from projectkoios.workflow.core.identities import stable_identity
 
 from .pure_action_cpn_representation import (
     _DEFINITION_PROFILE,
@@ -103,7 +107,7 @@ class ExperimentalWorkflowPureActionCpnPlan:
     definition_sha256: str = field(init=False)
     definition_byte_length: int = field(init=False)
     input_plan_identity: ExperimentalWorkflowPureActionInputPlanIdentity
-    definition_identity: ColoredPetriNetDefinitionIdentity
+    definition_identity: CpnDefinitionIdentity
     definition_representation_profile_identity: (
         ExperimentalWorkflowCpnDefinitionRepresentationProfileIdentity
     )
@@ -120,10 +124,10 @@ class ExperimentalWorkflowPureActionCpnPlan:
             )
         if (
             type(self.definition_identity)
-            is not ColoredPetriNetDefinitionIdentity
+            is not CpnDefinitionIdentity
         ):
             raise TypeError(
-                "definition_identity must be ColoredPetriNetDefinitionIdentity"
+                "definition_identity must be CpnDefinitionIdentity"
             )
         if type(self.definition_representation_profile_identity) is not (
             ExperimentalWorkflowCpnDefinitionRepresentationProfileIdentity
@@ -216,7 +220,7 @@ class ExperimentalWorkflowPureActionCpnPlanFactory:
         self,
         *,
         input_plan: ExperimentalWorkflowPureActionInputPlan,
-        definition: ColoredPetriNetDefinition,
+        definition: CpnDefinition,
         execution_profile: ExperimentalWorkflowCpnExecutionProfile,
     ) -> ExperimentalWorkflowPureActionCpnPlan:
         """Bind exact definition bytes to one existing input-plan identity."""
@@ -224,8 +228,8 @@ class ExperimentalWorkflowPureActionCpnPlanFactory:
             raise TypeError(
                 "input_plan must be ExperimentalWorkflowPureActionInputPlan"
             )
-        if type(definition) is not ColoredPetriNetDefinition:
-            raise TypeError("definition must be ColoredPetriNetDefinition")
+        if type(definition) is not CpnDefinition:
+            raise TypeError("definition must be CpnDefinition")
         if (
             type(execution_profile)
             is not ExperimentalWorkflowCpnExecutionProfile
@@ -234,7 +238,7 @@ class ExperimentalWorkflowPureActionCpnPlanFactory:
                 "execution_profile must be "
                 "ExperimentalWorkflowCpnExecutionProfile"
             )
-        validation = ColoredPetriNetDefinitionValidator().execute(definition)
+        validation = CpnDefinitionValidator().execute(definition)
         if not validation.is_valid:
             raise ValueError("definition must pass structural validation")
         mapping = input_plan.execution_plan.output_mapping_descriptor

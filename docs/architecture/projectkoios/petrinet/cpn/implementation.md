@@ -4,7 +4,7 @@
 
 Implement canonical CPN values as frozen, bounded, nominal records with deterministic validation and canonical JSON identities. The package has no dependency on SNAKES, Workflow persistence, scientific owners, or effect adapters.
 
-The current `projectkoios.workflow.petrinet.colored` source is the migration baseline, not the target API. The unreleased migration moves its implementation into focused `projectkoios.petrinet.cpn` modules and declares actual `Cpn*` classes. It preserves canonical JSON bytes, content-identity domains, validation behavior, and semantic results; it intentionally does not preserve Python class names or module identities through aliases.
+The former `projectkoios.workflow.petrinet.colored` source was the migration baseline, not the target API. The unreleased migration moves its implementation into focused `projectkoios.petrinet.cpn` modules and declares actual `Cpn*` classes. It preserves canonical JSON bytes, content-identity domains, validation behavior, and semantic results; it intentionally does not preserve Python class names or module identities through aliases.
 
 `__init__.py` remains minimal and does not re-export the package surface. Module ownership is explicit:
 

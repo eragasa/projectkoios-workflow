@@ -7,7 +7,9 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import final
 
-from projectkoios.workflow.petrinet.colored import ColoredPetriNetMarking
+from projectkoios.petrinet.cpn.markings import (
+    CpnMarking,
+)
 from projectkoios.workflow.runtime import (
     ExperimentalWorkflowPureActionCommittedSnapshot,
     ExperimentalWorkflowPureActionCurrentPredecessor,
@@ -32,8 +34,8 @@ class ExperimentalWorkflowPureActionSafetyStateSnapshot:
     ]
     committed_snapshot: ExperimentalWorkflowPureActionCommittedSnapshot
     replay_evidence: ExperimentalWorkflowPureActionCpnReplayEvidence
-    predecessor_marking: ColoredPetriNetMarking
-    successor_marking: ColoredPetriNetMarking
+    predecessor_marking: CpnMarking
+    successor_marking: CpnMarking
 
     def __post_init__(self) -> None:
         if (
@@ -71,10 +73,10 @@ class ExperimentalWorkflowPureActionSafetyStateSnapshot:
         ):
             raise TypeError("replay_evidence must be CPN replay evidence")
         if (
-            type(self.predecessor_marking) is not ColoredPetriNetMarking
-            or type(self.successor_marking) is not ColoredPetriNetMarking
+            type(self.predecessor_marking) is not CpnMarking
+            or type(self.successor_marking) is not CpnMarking
         ):
-            raise TypeError("markings must be ColoredPetriNetMarking")
+            raise TypeError("markings must be CpnMarking")
         record = self.committed_snapshot.record
         reservation = self.lifecycle[0].reservation
         lifecycle_state = (

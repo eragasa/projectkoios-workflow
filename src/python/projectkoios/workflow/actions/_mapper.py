@@ -4,13 +4,17 @@ from __future__ import annotations
 
 from typing import final
 
-from projectkoios.workflow.petrinet.colored import (
-    ColoredPetriNetBinding,
-    ColoredPetriNetBindingAssignment,
-    ColoredPetriNetTransitionDefinition,
-    ColoredPetriNetTransitionIdentity,
-    ColoredPetriNetValue,
-    ColoredPetriNetValueKind,
+from projectkoios.petrinet.cpn.definitions import (
+    CpnTransitionDefinition,
+)
+from projectkoios.petrinet.cpn.markings import (
+    CpnBinding,
+    CpnBindingAssignment,
+    CpnTransitionIdentity,
+)
+from projectkoios.petrinet.cpn.values import (
+    CpnValue,
+    CpnValueKind,
 )
 from projectkoios.workflow_sdk.firing import (
     WorkflowFiringRequest,
@@ -49,7 +53,7 @@ class ExperimentalWorkflowAsciiOutputMapper:
         self,
         *,
         mapping: ExperimentalWorkflowAsciiOutputMappingDescriptor,
-        transition: ColoredPetriNetTransitionDefinition,
+        transition: CpnTransitionDefinition,
         expected_context: WorkflowOccurrenceContext,
         request: WorkflowFiringRequest,
         result: WorkflowFiringSucceeded,
@@ -79,9 +83,9 @@ class ExperimentalWorkflowAsciiOutputMapper:
         )
         if validated_mapping != mapping:
             raise ValueError("mapping differs from its content identity")
-        if type(transition) is not ColoredPetriNetTransitionDefinition:
+        if type(transition) is not CpnTransitionDefinition:
             raise TypeError(
-                "transition must be ColoredPetriNetTransitionDefinition"
+                "transition must be CpnTransitionDefinition"
             )
         if type(expected_context) is not WorkflowOccurrenceContext:
             raise TypeError(
@@ -171,15 +175,15 @@ class ExperimentalWorkflowAsciiOutputMapper:
             source_output.payload,
             mapping.output_contract.maximum_byte_length,
         )
-        external_output_binding = ColoredPetriNetBinding(
-            transition_identity=ColoredPetriNetTransitionIdentity(
+        external_output_binding = CpnBinding(
+            transition_identity=CpnTransitionIdentity(
                 binding.transition_identity.value
             ),
             assignments=(
-                ColoredPetriNetBindingAssignment(
+                CpnBindingAssignment(
                     variable_identity=mapping.external_variable_identity,
-                    value=ColoredPetriNetValue(
-                        kind=ColoredPetriNetValueKind.STRING,
+                    value=CpnValue(
+                        kind=CpnValueKind.STRING,
                         value=identity_text,
                     ),
                 ),

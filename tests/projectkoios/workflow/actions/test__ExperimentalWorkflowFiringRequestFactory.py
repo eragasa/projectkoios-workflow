@@ -5,6 +5,33 @@ import inspect
 from dataclasses import replace
 
 import pytest
+from projectkoios.petrinet.cpn.definitions import (
+    CpnSelectionPolicy,
+)
+from projectkoios.petrinet.cpn.enablement import (
+    CpnEnablementResult,
+    CpnEnablementResultIdentity,
+    CpnExpressionEvaluatorIdentity,
+    CpnOrderingPolicyIdentity,
+    CpnTransitionEnablerIdentity,
+)
+from projectkoios.petrinet.cpn.markings import (
+    CpnBinding,
+    CpnBindingAssignment,
+    CpnBindingVariableIdentity,
+    CpnDefinitionIdentity,
+    CpnMarkingIdentity,
+    CpnTransitionIdentity,
+)
+from projectkoios.petrinet.cpn.selection import (
+    CpnBindingSelectorIdentity,
+    CpnSelectionOutcomeKind,
+    CpnSelectionResult,
+)
+from projectkoios.petrinet.cpn.values import (
+    CpnValue,
+    CpnValueKind,
+)
 from projectkoios.workflow.actions import (
     ExperimentalWorkflowFiringRequestCoordinates,
     ExperimentalWorkflowFiringRequestFactory,
@@ -12,25 +39,6 @@ from projectkoios.workflow.actions import (
     ExperimentalWorkflowSelectedBindingEvidence,
     ExperimentalWorkflowSelectedBindingEvidenceIdentity,
     ExperimentalWorkflowSelectedBindingRepresentationProfileIdentity,
-)
-from projectkoios.workflow.petrinet.colored import (
-    ColoredPetriNetBinding,
-    ColoredPetriNetBindingAssignment,
-    ColoredPetriNetBindingSelectorIdentity,
-    ColoredPetriNetBindingVariableIdentity,
-    ColoredPetriNetDefinitionIdentity,
-    ColoredPetriNetEnablementResult,
-    ColoredPetriNetEnablementResultIdentity,
-    ColoredPetriNetExpressionEvaluatorIdentity,
-    ColoredPetriNetMarkingIdentity,
-    ColoredPetriNetOrderingPolicyIdentity,
-    ColoredPetriNetSelectionOutcomeKind,
-    ColoredPetriNetSelectionPolicy,
-    ColoredPetriNetSelectionResult,
-    ColoredPetriNetTransitionEnablerIdentity,
-    ColoredPetriNetTransitionIdentity,
-    ColoredPetriNetValue,
-    ColoredPetriNetValueKind,
 )
 from projectkoios.workflow_sdk.firing import (
     WorkflowFirerDescriptor,
@@ -114,25 +122,25 @@ def _transition_binding(
 def _selected_binding(
     *,
     count: int = 7,
-    label_kind: ColoredPetriNetValueKind = ColoredPetriNetValueKind.STRING,
+    label_kind: CpnValueKind = CpnValueKind.STRING,
     label: str | int = "alpha",
     reverse: bool = False,
-) -> ColoredPetriNetBinding:
+) -> CpnBinding:
     assignments = (
-        ColoredPetriNetBindingAssignment(
-            variable_identity=ColoredPetriNetBindingVariableIdentity("count"),
-            value=ColoredPetriNetValue(
-                kind=ColoredPetriNetValueKind.INTEGER,
+        CpnBindingAssignment(
+            variable_identity=CpnBindingVariableIdentity("count"),
+            value=CpnValue(
+                kind=CpnValueKind.INTEGER,
                 value=count,
             ),
         ),
-        ColoredPetriNetBindingAssignment(
-            variable_identity=ColoredPetriNetBindingVariableIdentity("label"),
-            value=ColoredPetriNetValue(kind=label_kind, value=label),
+        CpnBindingAssignment(
+            variable_identity=CpnBindingVariableIdentity("label"),
+            value=CpnValue(kind=label_kind, value=label),
         ),
     )
-    return ColoredPetriNetBinding(
-        transition_identity=ColoredPetriNetTransitionIdentity(
+    return CpnBinding(
+        transition_identity=CpnTransitionIdentity(
             "fixture.transition"
         ),
         assignments=tuple(reversed(assignments)) if reverse else assignments,
@@ -140,35 +148,35 @@ def _selected_binding(
 
 
 def _selected_binding_evidence(
-    binding: ColoredPetriNetBinding | None = None,
+    binding: CpnBinding | None = None,
 ) -> ExperimentalWorkflowSelectedBindingEvidence:
     selected_binding = binding or _selected_binding()
-    ordering_identity = ColoredPetriNetOrderingPolicyIdentity(
+    ordering_identity = CpnOrderingPolicyIdentity(
         "fixture.ordering"
     )
-    enablement = ColoredPetriNetEnablementResult(
-        identity=ColoredPetriNetEnablementResultIdentity("1" * 64),
-        definition_identity=ColoredPetriNetDefinitionIdentity(
+    enablement = CpnEnablementResult(
+        identity=CpnEnablementResultIdentity("1" * 64),
+        definition_identity=CpnDefinitionIdentity(
             "fixture.definition"
         ),
-        selection_policy=ColoredPetriNetSelectionPolicy.DETERMINISTIC_ONLY,
-        marking_identity=ColoredPetriNetMarkingIdentity("fixture.marking"),
-        expression_evaluator_identity=ColoredPetriNetExpressionEvaluatorIdentity(
+        selection_policy=CpnSelectionPolicy.DETERMINISTIC_ONLY,
+        marking_identity=CpnMarkingIdentity("fixture.marking"),
+        expression_evaluator_identity=CpnExpressionEvaluatorIdentity(
             "fixture.expression"
         ),
         ordering_policy_identity=ordering_identity,
-        transition_enabler_identity=ColoredPetriNetTransitionEnablerIdentity(
+        transition_enabler_identity=CpnTransitionEnablerIdentity(
             "fixture.enabler"
         ),
         enabled_bindings=(selected_binding,),
     )
-    selection = ColoredPetriNetSelectionResult(
+    selection = CpnSelectionResult(
         enablement_result_identity=enablement.identity,
-        selector_identity=ColoredPetriNetBindingSelectorIdentity(
+        selector_identity=CpnBindingSelectorIdentity(
             "fixture.selector"
         ),
         ordering_policy_identity=ordering_identity,
-        outcome=ColoredPetriNetSelectionOutcomeKind.SELECTED,
+        outcome=CpnSelectionOutcomeKind.SELECTED,
         selected_binding=selected_binding,
     )
     return ExperimentalWorkflowSelectedBindingEvidence(
@@ -264,7 +272,7 @@ def test_selected_binding_digest_changes_with_order_kind_or_value() -> None:
     assert (
         encoder.sha256(
             _selected_binding(
-                label_kind=ColoredPetriNetValueKind.INTEGER,
+                label_kind=CpnValueKind.INTEGER,
                 label=1,
             )
         )
@@ -299,7 +307,7 @@ def test_selected_binding_evidence_rejects_nonselected_or_absent_binding() -> (
     evidence = _selected_binding_evidence()
     empty_selection = replace(
         evidence.selection_result,
-        outcome=ColoredPetriNetSelectionOutcomeKind.EMPTY,
+        outcome=CpnSelectionOutcomeKind.EMPTY,
         selected_binding=None,
     )
     changed_selection = replace(
@@ -334,7 +342,7 @@ def test_selected_binding_evidence_rejects_changed_enablement_link() -> None:
     evidence = _selected_binding_evidence()
     changed_selection = replace(
         evidence.selection_result,
-        enablement_result_identity=ColoredPetriNetEnablementResultIdentity(
+        enablement_result_identity=CpnEnablementResultIdentity(
             "2" * 64
         ),
     )
@@ -350,7 +358,7 @@ def test_selected_binding_evidence_rejects_changed_ordering_policy() -> None:
     evidence = _selected_binding_evidence()
     changed_selection = replace(
         evidence.selection_result,
-        ordering_policy_identity=ColoredPetriNetOrderingPolicyIdentity(
+        ordering_policy_identity=CpnOrderingPolicyIdentity(
             "other.ordering"
         ),
     )
@@ -400,8 +408,8 @@ def test_factory_derives_context_digest_and_canonical_sdk_request() -> None:
 
 def test_factory_rejects_selected_binding_for_another_transition() -> None:
     selected = _selected_binding()
-    wrong = ColoredPetriNetBinding(
-        transition_identity=ColoredPetriNetTransitionIdentity("other"),
+    wrong = CpnBinding(
+        transition_identity=CpnTransitionIdentity("other"),
         assignments=selected.assignments,
     )
 
@@ -416,14 +424,14 @@ def test_factory_rejects_wrong_selected_definition_or_predecessor() -> None:
     wrong_definition = ExperimentalWorkflowSelectedBindingEvidence(
         enablement_result=replace(
             evidence.enablement_result,
-            definition_identity=ColoredPetriNetDefinitionIdentity("other"),
+            definition_identity=CpnDefinitionIdentity("other"),
         ),
         selection_result=evidence.selection_result,
     )
     wrong_predecessor = ExperimentalWorkflowSelectedBindingEvidence(
         enablement_result=replace(
             evidence.enablement_result,
-            marking_identity=ColoredPetriNetMarkingIdentity("other"),
+            marking_identity=CpnMarkingIdentity("other"),
         ),
         selection_result=evidence.selection_result,
     )
@@ -470,24 +478,24 @@ def test_predecessor_change_cannot_reuse_the_same_request_identity() -> None:
 
 
 def test_encoder_rejects_oversized_values_and_identities() -> None:
-    oversized_string = ColoredPetriNetBinding(
-        transition_identity=ColoredPetriNetTransitionIdentity(
+    oversized_string = CpnBinding(
+        transition_identity=CpnTransitionIdentity(
             "fixture.transition"
         ),
         assignments=(
-            ColoredPetriNetBindingAssignment(
-                variable_identity=ColoredPetriNetBindingVariableIdentity(
+            CpnBindingAssignment(
+                variable_identity=CpnBindingVariableIdentity(
                     "value"
                 ),
-                value=ColoredPetriNetValue(
-                    ColoredPetriNetValueKind.STRING,
+                value=CpnValue(
+                    CpnValueKind.STRING,
                     "x" * 4097,
                 ),
             ),
         ),
     )
-    oversized_identity = ColoredPetriNetBinding(
-        transition_identity=ColoredPetriNetTransitionIdentity("x" * 513),
+    oversized_identity = CpnBinding(
+        transition_identity=CpnTransitionIdentity("x" * 513),
         assignments=(),
     )
 

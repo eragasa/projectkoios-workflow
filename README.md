@@ -3,7 +3,7 @@
 Reusable workflow execution and process/state orchestration for Project Koios.
 
 The service distribution pins the separately built
-`projectkoios-workflow-sdk==0.1.0a1` runtime dependency from this repository's
+`projectkoios-workflow-sdk==0.2.0a1` candidate runtime dependency from this repository's
 `sdk/` build root. The alpha is not released for external owner consumption;
 local service environments must build and install that SDK wheel before
 installing the service wheel. Repository development resolves the unpublished
@@ -16,10 +16,10 @@ Architecture, SDK, runtime, and owner-integration discussions use the canonical
 workflow-backed Task creates a child Workflow run; it does not create a “child
 Task.”
 
-The repository currently contains a non-authoritative colored-Petri-net shadow-conformance pilot under `projectkoios.workflow.petrinet.colored`. Its production source is byte-identical to the generic kernel in `ksdft2effmass` at revision `be70e856911456402ea2b2562cd2508d0963e4d9`; source and transformation evidence is recorded in [`provenance/colored-petri-net-shadow.json`](provenance/colored-petri-net-shadow.json).
+The repository contains an unreleased canonical colored-Petri-net package under `projectkoios.petrinet.cpn`. Its focused modules declare actual `Cpn*` classes and preserve the shadow pilot's canonical state, content-identity domains, validation, ordering, and semantic results without retaining the old Python class or module identities. Historical source and transformation evidence remains recorded in [`provenance/colored-petri-net-shadow.json`](provenance/colored-petri-net-shadow.json).
 
-The pilot provides pure definitions, markings, validation, enablement,
-deterministic selection, and firing. A separate unaccepted
+The canonical package provides pure definitions, markings, validation, enablement,
+deterministic selection, and firing. The optional experimental `projectkoios.petrinet.snakes` adapter reconstructs ephemeral real-SNAKES nets at one exact reviewed revision; it is not a production dependency-adoption claim. A separate unaccepted
 `projectkoios.workflow.core` prototype provides immutable engine-neutral
 references, runs, state snapshots, structural preflight, bounded transition
 processing, audit evidence, and deterministic replay.

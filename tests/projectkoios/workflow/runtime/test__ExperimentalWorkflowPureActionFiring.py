@@ -13,6 +13,13 @@ from _pure_action_fixtures import (
     _service,
     _source,
 )
+from projectkoios.petrinet.cpn.definitions import (
+    CpnSelectionPolicy,
+)
+from projectkoios.petrinet.cpn.values import (
+    CpnColorIdentity,
+    CpnValueKind,
+)
 from projectkoios.workflow.compilation import (
     ExperimentalWorkflowCpnDefinitionEncoder,
     ExperimentalWorkflowPureActionCpnPlanFactory,
@@ -21,11 +28,6 @@ from projectkoios.workflow.compilation import (
 from projectkoios.workflow.execution import (
     ExperimentalWorkflowPureActionFiringService,
     ExperimentalWorkflowPureActionFiringStatus,
-)
-from projectkoios.workflow.petrinet.colored import (
-    ColoredPetriNetColorIdentity,
-    ColoredPetriNetSelectionPolicy,
-    ColoredPetriNetValueKind,
 )
 from projectkoios.workflow.runtime import (
     ExperimentalWorkflowPureActionRevalidationStatus,
@@ -43,7 +45,7 @@ def test_cpn_plan_closes_definition_bytes_and_execution_profile() -> None:
     )
     changed_definition = replace(
         definition,
-        selection_policy=ColoredPetriNetSelectionPolicy.DIRECTED_ALLOWED,
+        selection_policy=CpnSelectionPolicy.DIRECTED_ALLOWED,
     )
     changed_definition_plan = (
         ExperimentalWorkflowPureActionCpnPlanFactory().execute(
@@ -82,7 +84,7 @@ def test_cpn_plan_closes_definition_bytes_and_execution_profile() -> None:
             replace(
                 definition.places[0],
                 allowed_color_identities=(
-                    ColoredPetriNetColorIdentity("unknown.color"),
+                    CpnColorIdentity("unknown.color"),
                 ),
             ),
         ),
@@ -162,7 +164,7 @@ def test_pure_firing_rejects_definition_content_substitution() -> None:
     )
     substituted_definition = replace(
         definition,
-        selection_policy=ColoredPetriNetSelectionPolicy.DIRECTED_ALLOWED,
+        selection_policy=CpnSelectionPolicy.DIRECTED_ALLOWED,
     )
     substituted_plan = ExperimentalWorkflowPureActionCpnPlanFactory().execute(
         input_plan=fixture.authorized.admitted_inputs.input_bindings.input_plan,
@@ -185,7 +187,7 @@ def test_pure_firing_rejects_definition_content_substitution() -> None:
 
 def test_pure_firing_preserves_cpn_output_color_rejection() -> None:
     definition, marking, evidence = _cpn_firing_fixture(
-        color_kind=ColoredPetriNetValueKind.INTEGER
+        color_kind=CpnValueKind.INTEGER
     )
     fixture = _invocation_fixture(
         evidence=evidence,

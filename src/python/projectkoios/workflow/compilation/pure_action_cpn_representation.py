@@ -7,31 +7,39 @@ from dataclasses import dataclass
 from hashlib import sha256
 from typing import final
 
-from projectkoios.workflow.petrinet.colored import (
-    ColoredPetriNetArcDefinition,
-    ColoredPetriNetArcIdentity,
-    ColoredPetriNetBindingVariableIdentity,
-    ColoredPetriNetColorDefinition,
-    ColoredPetriNetColorIdentity,
-    ColoredPetriNetDefinition,
-    ColoredPetriNetDefinitionIdentity,
-    ColoredPetriNetDefinitionValidator,
-    ColoredPetriNetGuardExpression,
-    ColoredPetriNetGuardOperator,
-    ColoredPetriNetInhibitorPattern,
-    ColoredPetriNetInputInscription,
-    ColoredPetriNetInputMode,
-    ColoredPetriNetOutputInscription,
-    ColoredPetriNetPlaceDefinition,
-    ColoredPetriNetPlaceIdentity,
-    ColoredPetriNetSelectionPolicy,
-    ColoredPetriNetTokenPattern,
-    ColoredPetriNetTokenTemplate,
-    ColoredPetriNetTransitionDefinition,
-    ColoredPetriNetTransitionIdentity,
-    ColoredPetriNetValueExpression,
-    ColoredPetriNetValueExpressionKind,
-    ColoredPetriNetValueKind,
+from projectkoios.petrinet.cpn.definitions import (
+    CpnArcDefinition,
+    CpnArcIdentity,
+    CpnColorDefinition,
+    CpnDefinition,
+    CpnPlaceDefinition,
+    CpnSelectionPolicy,
+    CpnTransitionDefinition,
+)
+from projectkoios.petrinet.cpn.expressions import (
+    CpnGuardExpression,
+    CpnGuardOperator,
+    CpnInhibitorPattern,
+    CpnInputInscription,
+    CpnInputMode,
+    CpnOutputInscription,
+    CpnTokenPattern,
+    CpnTokenTemplate,
+    CpnValueExpression,
+    CpnValueExpressionKind,
+)
+from projectkoios.petrinet.cpn.markings import (
+    CpnBindingVariableIdentity,
+    CpnDefinitionIdentity,
+    CpnPlaceIdentity,
+    CpnTransitionIdentity,
+)
+from projectkoios.petrinet.cpn.validation import (
+    CpnDefinitionValidator,
+)
+from projectkoios.petrinet.cpn.values import (
+    CpnColorIdentity,
+    CpnValueKind,
 )
 
 from ._cpn_representation import (
@@ -97,10 +105,10 @@ class ExperimentalWorkflowCpnDefinitionEncoder:
             "ExperimentalWorkflowCpnDefinitionEncoder is not subclassable"
         )
 
-    def encode(self, definition: ColoredPetriNetDefinition) -> bytes:
+    def encode(self, definition: CpnDefinition) -> bytes:
         """Return the exact bounded representation selected by this profile."""
-        if type(definition) is not ColoredPetriNetDefinition:
-            raise TypeError("definition must be ColoredPetriNetDefinition")
+        if type(definition) is not CpnDefinition:
+            raise TypeError("definition must be CpnDefinition")
         state = _definition_state(definition)
         payload = json.dumps(
             {
@@ -137,7 +145,7 @@ class ExperimentalWorkflowCpnDefinitionDecoder:
             "ExperimentalWorkflowCpnDefinitionDecoder is not subclassable"
         )
 
-    def decode(self, value: bytes) -> ColoredPetriNetDefinition:
+    def decode(self, value: bytes) -> CpnDefinition:
         """Return the exact definition represented by canonical ``value``."""
         parsed = _parse_canonical_payload(value)
         if (
@@ -200,19 +208,19 @@ def _parse_canonical_payload(value: bytes) -> dict[str, object]:
 
 def _inspect_definition_representation(
     value: bytes,
-    definition_identity: ColoredPetriNetDefinitionIdentity,
+    definition_identity: CpnDefinitionIdentity,
 ) -> tuple[int, str]:
     """Validate canonical representation bytes and return length and digest."""
     definition = ExperimentalWorkflowCpnDefinitionDecoder().decode(value)
     if definition.identity != definition_identity:
         raise ValueError("definition_bytes differ from retained metadata")
-    if not ColoredPetriNetDefinitionValidator().execute(definition).is_valid:
+    if not CpnDefinitionValidator().execute(definition).is_valid:
         raise ValueError("definition_bytes contain an invalid CPN definition")
     return len(value), sha256(value).hexdigest()
 
 
 def _definition_state(
-    definition: ColoredPetriNetDefinition,
+    definition: CpnDefinition,
 ) -> dict[str, object]:
     _validate_text(definition.identity.value, "definition identity")
     _validate_count(definition.colors, "colors")
@@ -266,7 +274,7 @@ def _definition_state(
     }
 
 
-def _arc_state(arc: ColoredPetriNetArcDefinition) -> dict[str, object]:
+def _arc_state(arc: CpnArcDefinition) -> dict[str, object]:
     if arc.input_inscription is not None:
         inscription: dict[str, object] = {
             "kind": "input",
@@ -312,11 +320,11 @@ def _arc_state(arc: ColoredPetriNetArcDefinition) -> dict[str, object]:
     }
 
 
-def _input_state(value: ColoredPetriNetInputInscription) -> dict[str, object]:
+def _input_state(value: CpnInputInscription) -> dict[str, object]:
     _validate_count(value.patterns, "input patterns")
     patterns: list[dict[str, object]] = []
     for pattern in value.patterns:
-        if type(pattern) is ColoredPetriNetTokenPattern:
+        if type(pattern) is CpnTokenPattern:
             patterns.append(
                 {
                     "kind": "token",
@@ -330,7 +338,7 @@ def _input_state(value: ColoredPetriNetInputInscription) -> dict[str, object]:
                     ],
                 }
             )
-        elif type(pattern) is ColoredPetriNetInhibitorPattern:
+        elif type(pattern) is CpnInhibitorPattern:
             patterns.append(
                 {
                     "kind": "inhibitor",
@@ -346,7 +354,7 @@ def _input_state(value: ColoredPetriNetInputInscription) -> dict[str, object]:
 
 
 def _guard_state(
-    value: ColoredPetriNetGuardExpression,
+    value: CpnGuardExpression,
     depth: int,
 ) -> dict[str, object]:
     if depth > _MAX_EXPRESSION_DEPTH:
@@ -367,9 +375,9 @@ def _guard_state(
 
 
 def _value_expression_state(
-    value: ColoredPetriNetValueExpression,
+    value: CpnValueExpression,
 ) -> dict[str, object]:
-    if value.kind is ColoredPetriNetValueExpressionKind.LITERAL:
+    if value.kind is CpnValueExpressionKind.LITERAL:
         assert value.literal is not None
         return {
             "kind": value.kind.value,
@@ -385,7 +393,7 @@ def _value_expression_state(
     }
 
 
-def _definition_from_state(value: object) -> ColoredPetriNetDefinition:
+def _definition_from_state(value: object) -> CpnDefinition:
     state = _object(
         value,
         {
@@ -405,7 +413,7 @@ def _definition_from_state(value: object) -> ColoredPetriNetDefinition:
     )
     arcs = tuple(_arc_from_state(item) for item in _array(state["arcs"]))
     priorities = tuple(
-        ColoredPetriNetTransitionIdentity(_text(item))
+        CpnTransitionIdentity(_text(item))
         for item in _array(state["transition_priority"])
     )
     _bounded_count(colors, "colors")
@@ -413,48 +421,48 @@ def _definition_from_state(value: object) -> ColoredPetriNetDefinition:
     _bounded_count(transitions, "transitions")
     _bounded_count(arcs, "arcs")
     _bounded_count(priorities, "transition priorities")
-    return ColoredPetriNetDefinition(
-        identity=ColoredPetriNetDefinitionIdentity(_text(state["identity"])),
+    return CpnDefinition(
+        identity=CpnDefinitionIdentity(_text(state["identity"])),
         colors=colors,
         places=places,
         transitions=transitions,
         arcs=arcs,
         transition_priority=priorities,
-        selection_policy=ColoredPetriNetSelectionPolicy(
+        selection_policy=CpnSelectionPolicy(
             _text(state["selection_policy"])
         ),
     )
 
 
-def _color_from_state(value: object) -> ColoredPetriNetColorDefinition:
+def _color_from_state(value: object) -> CpnColorDefinition:
     state = _object(value, {"identity", "allowed_value_kinds"})
     kinds = tuple(
-        ColoredPetriNetValueKind(_text(item))
+        CpnValueKind(_text(item))
         for item in _array(state["allowed_value_kinds"])
     )
     _bounded_count(kinds, "allowed value kinds")
-    return ColoredPetriNetColorDefinition(
-        identity=ColoredPetriNetColorIdentity(_text(state["identity"])),
+    return CpnColorDefinition(
+        identity=CpnColorIdentity(_text(state["identity"])),
         allowed_value_kinds=kinds,
     )
 
 
-def _place_from_state(value: object) -> ColoredPetriNetPlaceDefinition:
+def _place_from_state(value: object) -> CpnPlaceDefinition:
     state = _object(value, {"identity", "allowed_color_identities"})
     colors = tuple(
-        ColoredPetriNetColorIdentity(_text(item))
+        CpnColorIdentity(_text(item))
         for item in _array(state["allowed_color_identities"])
     )
     _bounded_count(colors, "allowed color identities")
-    return ColoredPetriNetPlaceDefinition(
-        identity=ColoredPetriNetPlaceIdentity(_text(state["identity"])),
+    return CpnPlaceDefinition(
+        identity=CpnPlaceIdentity(_text(state["identity"])),
         allowed_color_identities=colors,
     )
 
 
 def _transition_from_state(
     value: object,
-) -> ColoredPetriNetTransitionDefinition:
+) -> CpnTransitionDefinition:
     state = _object(
         value,
         {
@@ -465,39 +473,39 @@ def _transition_from_state(
         },
     )
     inputs = tuple(
-        ColoredPetriNetBindingVariableIdentity(_text(item))
+        CpnBindingVariableIdentity(_text(item))
         for item in _array(state["input_variable_identities"])
     )
     outputs = tuple(
-        ColoredPetriNetBindingVariableIdentity(_text(item))
+        CpnBindingVariableIdentity(_text(item))
         for item in _array(state["external_output_variable_identities"])
     )
     _bounded_count(inputs, "input variables")
     _bounded_count(outputs, "external output variables")
-    return ColoredPetriNetTransitionDefinition(
-        identity=ColoredPetriNetTransitionIdentity(_text(state["identity"])),
+    return CpnTransitionDefinition(
+        identity=CpnTransitionIdentity(_text(state["identity"])),
         input_variable_identities=inputs,
         external_output_variable_identities=outputs,
         guard=_guard_from_state(state["guard"], 0),
     )
 
 
-def _arc_from_state(value: object) -> ColoredPetriNetArcDefinition:
+def _arc_from_state(value: object) -> CpnArcDefinition:
     state = _object(
         value,
         {"identity", "place_identity", "transition_identity", "inscription"},
     )
     inscription = _object(state["inscription"], {"kind", "value"})
     kind = _text(inscription["kind"])
-    identity = ColoredPetriNetArcIdentity(_text(state["identity"]))
-    place_identity = ColoredPetriNetPlaceIdentity(
+    identity = CpnArcIdentity(_text(state["identity"]))
+    place_identity = CpnPlaceIdentity(
         _text(state["place_identity"])
     )
-    transition_identity = ColoredPetriNetTransitionIdentity(
+    transition_identity = CpnTransitionIdentity(
         _text(state["transition_identity"])
     )
     if kind == "input":
-        return ColoredPetriNetArcDefinition(
+        return CpnArcDefinition(
             identity=identity,
             place_identity=place_identity,
             transition_identity=transition_identity,
@@ -509,30 +517,30 @@ def _arc_from_state(value: object) -> ColoredPetriNetArcDefinition:
             _template_from_state(item) for item in _array(output["templates"])
         )
         _bounded_count(templates, "output templates")
-        return ColoredPetriNetArcDefinition(
+        return CpnArcDefinition(
             identity=identity,
             place_identity=place_identity,
             transition_identity=transition_identity,
-            output_inscription=ColoredPetriNetOutputInscription(templates),
+            output_inscription=CpnOutputInscription(templates),
         )
     raise ValueError("arc inscription kind is unsupported")
 
 
-def _input_from_state(value: object) -> ColoredPetriNetInputInscription:
+def _input_from_state(value: object) -> CpnInputInscription:
     state = _object(value, {"mode", "patterns"})
     patterns = tuple(
         _pattern_from_state(item) for item in _array(state["patterns"])
     )
     _bounded_count(patterns, "input patterns")
-    return ColoredPetriNetInputInscription(
-        mode=ColoredPetriNetInputMode(_text(state["mode"])),
+    return CpnInputInscription(
+        mode=CpnInputMode(_text(state["mode"])),
         patterns=patterns,
     )
 
 
 def _pattern_from_state(
     value: object,
-) -> ColoredPetriNetTokenPattern | ColoredPetriNetInhibitorPattern:
+) -> CpnTokenPattern | CpnInhibitorPattern:
     if type(value) is not dict:
         raise TypeError("pattern must be an object")
     kind = _text(value.get("kind"))
@@ -542,15 +550,15 @@ def _pattern_from_state(
             {"kind", "variable_identity", "allowed_color_identities"},
         )
         colors = _color_identities(state["allowed_color_identities"])
-        return ColoredPetriNetTokenPattern(
-            variable_identity=ColoredPetriNetBindingVariableIdentity(
+        return CpnTokenPattern(
+            variable_identity=CpnBindingVariableIdentity(
                 _text(state["variable_identity"])
             ),
             allowed_color_identities=colors,
         )
     if kind == "inhibitor":
         state = _object(value, {"kind", "allowed_color_identities"})
-        return ColoredPetriNetInhibitorPattern(
+        return CpnInhibitorPattern(
             allowed_color_identities=_color_identities(
                 state["allowed_color_identities"]
             )
@@ -560,15 +568,15 @@ def _pattern_from_state(
 
 def _color_identities(
     value: object,
-) -> tuple[ColoredPetriNetColorIdentity, ...]:
+) -> tuple[CpnColorIdentity, ...]:
     result = tuple(
-        ColoredPetriNetColorIdentity(_text(item)) for item in _array(value)
+        CpnColorIdentity(_text(item)) for item in _array(value)
     )
     _bounded_count(result, "pattern color identities")
     return result
 
 
-def _template_from_state(value: object) -> ColoredPetriNetTokenTemplate:
+def _template_from_state(value: object) -> CpnTokenTemplate:
     state = _object(
         value,
         {
@@ -578,8 +586,8 @@ def _template_from_state(value: object) -> ColoredPetriNetTokenTemplate:
         },
     )
     token_identity = state["token_identity_expression"]
-    return ColoredPetriNetTokenTemplate(
-        color_identity=ColoredPetriNetColorIdentity(
+    return CpnTokenTemplate(
+        color_identity=CpnColorIdentity(
             _text(state["color_identity"])
         ),
         value_expression=_value_expression_from_state(
@@ -595,7 +603,7 @@ def _template_from_state(value: object) -> ColoredPetriNetTokenTemplate:
 
 def _guard_from_state(
     value: object, depth: int
-) -> ColoredPetriNetGuardExpression:
+) -> CpnGuardExpression:
     if depth > _MAX_EXPRESSION_DEPTH:
         raise ValueError("guard expression exceeds its depth bound")
     state = _object(value, {"operator", "operands", "left", "right"})
@@ -605,8 +613,8 @@ def _guard_from_state(
     _bounded_count(operands, "guard operands")
     left = state["left"]
     right = state["right"]
-    return ColoredPetriNetGuardExpression(
-        operator=ColoredPetriNetGuardOperator(_text(state["operator"])),
+    return CpnGuardExpression(
+        operator=CpnGuardOperator(_text(state["operator"])),
         operands=operands,
         left=(None if left is None else _value_expression_from_state(left)),
         right=(None if right is None else _value_expression_from_state(right)),
@@ -615,20 +623,20 @@ def _guard_from_state(
 
 def _value_expression_from_state(
     value: object,
-) -> ColoredPetriNetValueExpression:
+) -> CpnValueExpression:
     if type(value) is not dict:
         raise TypeError("value expression must be an object")
-    kind = ColoredPetriNetValueExpressionKind(_text(value.get("kind")))
-    if kind is ColoredPetriNetValueExpressionKind.LITERAL:
+    kind = CpnValueExpressionKind(_text(value.get("kind")))
+    if kind is CpnValueExpressionKind.LITERAL:
         state = _object(value, {"kind", "literal"})
-        return ColoredPetriNetValueExpression(
+        return CpnValueExpression(
             kind=kind,
             literal=_value_from_state(state["literal"]),
         )
     state = _object(value, {"kind", "variable_identity"})
-    return ColoredPetriNetValueExpression(
+    return CpnValueExpression(
         kind=kind,
-        variable_identity=ColoredPetriNetBindingVariableIdentity(
+        variable_identity=CpnBindingVariableIdentity(
             _text(state["variable_identity"])
         ),
     )

@@ -6,6 +6,57 @@ import hashlib
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from projectkoios.petrinet.cpn.definitions import (
+    CpnArcDefinition,
+    CpnArcIdentity,
+    CpnColorDefinition,
+    CpnDefinition,
+    CpnPlaceDefinition,
+    CpnSelectionPolicy,
+    CpnTransitionDefinition,
+)
+from projectkoios.petrinet.cpn.enablement import (
+    CpnEnablementResult,
+    CpnEnablementResultIdentity,
+    CpnExpressionEvaluatorIdentity,
+    CpnOrderingPolicyIdentity,
+    CpnTransitionEnabler,
+    CpnTransitionEnablerIdentity,
+)
+from projectkoios.petrinet.cpn.expressions import (
+    CpnGuardExpression,
+    CpnGuardOperator,
+    CpnInputInscription,
+    CpnInputMode,
+    CpnOutputInscription,
+    CpnTokenPattern,
+    CpnTokenTemplate,
+    CpnValueExpression,
+    CpnValueExpressionKind,
+)
+from projectkoios.petrinet.cpn.markings import (
+    CpnBinding,
+    CpnBindingAssignment,
+    CpnBindingVariableIdentity,
+    CpnDefinitionIdentity,
+    CpnMarking,
+    CpnMarkingIdentity,
+    CpnPlaceIdentity,
+    CpnPlaceMarking,
+    CpnTransitionIdentity,
+)
+from projectkoios.petrinet.cpn.selection import (
+    CpnBindingSelector,
+    CpnBindingSelectorIdentity,
+    CpnSelectionOutcomeKind,
+    CpnSelectionResult,
+)
+from projectkoios.petrinet.cpn.values import (
+    CpnColorIdentity,
+    CpnToken,
+    CpnValue,
+    CpnValueKind,
+)
 from projectkoios.workflow.actions import (
     ExperimentalWorkflowAsciiOutputMappingDescriptor,
     ExperimentalWorkflowFiringRequestCoordinates,
@@ -29,47 +80,6 @@ from projectkoios.workflow.execution import (
     ExperimentalWorkflowPureActionFiringService,
     ExperimentalWorkflowPureActionInvocationOutcome,
     ExperimentalWorkflowPureActionInvocationService,
-)
-from projectkoios.workflow.petrinet.colored import (
-    ColoredPetriNetArcDefinition,
-    ColoredPetriNetArcIdentity,
-    ColoredPetriNetBinding,
-    ColoredPetriNetBindingAssignment,
-    ColoredPetriNetBindingSelector,
-    ColoredPetriNetBindingSelectorIdentity,
-    ColoredPetriNetBindingVariableIdentity,
-    ColoredPetriNetColorDefinition,
-    ColoredPetriNetColorIdentity,
-    ColoredPetriNetDefinition,
-    ColoredPetriNetDefinitionIdentity,
-    ColoredPetriNetEnablementResult,
-    ColoredPetriNetEnablementResultIdentity,
-    ColoredPetriNetExpressionEvaluatorIdentity,
-    ColoredPetriNetGuardExpression,
-    ColoredPetriNetGuardOperator,
-    ColoredPetriNetInputInscription,
-    ColoredPetriNetInputMode,
-    ColoredPetriNetMarking,
-    ColoredPetriNetMarkingIdentity,
-    ColoredPetriNetOrderingPolicyIdentity,
-    ColoredPetriNetOutputInscription,
-    ColoredPetriNetPlaceDefinition,
-    ColoredPetriNetPlaceIdentity,
-    ColoredPetriNetPlaceMarking,
-    ColoredPetriNetSelectionOutcomeKind,
-    ColoredPetriNetSelectionPolicy,
-    ColoredPetriNetSelectionResult,
-    ColoredPetriNetToken,
-    ColoredPetriNetTokenPattern,
-    ColoredPetriNetTokenTemplate,
-    ColoredPetriNetTransitionDefinition,
-    ColoredPetriNetTransitionEnabler,
-    ColoredPetriNetTransitionEnablerIdentity,
-    ColoredPetriNetTransitionIdentity,
-    ColoredPetriNetValue,
-    ColoredPetriNetValueExpression,
-    ColoredPetriNetValueExpressionKind,
-    ColoredPetriNetValueKind,
 )
 from projectkoios.workflow.runtime import (
     ExperimentalInMemoryPureActionReservationRepository,
@@ -312,8 +322,8 @@ class _CommitFixture:
     invocation_fixture: _InvocationFixture
     invocation: ExperimentalWorkflowPureActionInvocationOutcome
     firing: ExperimentalWorkflowPureActionFiringOutcome
-    definition: ColoredPetriNetDefinition
-    marking: ColoredPetriNetMarking
+    definition: CpnDefinition
+    marking: CpnMarking
 
 
 def _contract(role: str, maximum: int) -> WorkflowPayloadContract:
@@ -371,10 +381,10 @@ def _bindings(
         transition_binding=transition_binding,
         firer_descriptor=descriptor,
         output_role="artifact_set_identity",
-        external_variable_identity=ColoredPetriNetBindingVariableIdentity(
+        external_variable_identity=CpnBindingVariableIdentity(
             "artifact_set_identity"
         ),
-        external_value_kind=ColoredPetriNetValueKind.STRING,
+        external_value_kind=CpnValueKind.STRING,
         mapping_version="fixture.mapping:1",
     )
     plan = ExperimentalWorkflowPureActionExecutionPlan(
@@ -401,46 +411,46 @@ def _bindings(
 
 
 def _evidence() -> ExperimentalWorkflowSelectedBindingEvidence:
-    binding = ColoredPetriNetBinding(
-        transition_identity=ColoredPetriNetTransitionIdentity(
+    binding = CpnBinding(
+        transition_identity=CpnTransitionIdentity(
             "fixture.transition"
         ),
         assignments=(
-            ColoredPetriNetBindingAssignment(
-                variable_identity=ColoredPetriNetBindingVariableIdentity(
+            CpnBindingAssignment(
+                variable_identity=CpnBindingVariableIdentity(
                     "candidate"
                 ),
-                value=ColoredPetriNetValue(
-                    kind=ColoredPetriNetValueKind.STRING,
+                value=CpnValue(
+                    kind=CpnValueKind.STRING,
                     value="alpha",
                 ),
             ),
         ),
     )
-    ordering = ColoredPetriNetOrderingPolicyIdentity("fixture.ordering")
-    enablement = ColoredPetriNetEnablementResult(
-        identity=ColoredPetriNetEnablementResultIdentity("1" * 64),
-        definition_identity=ColoredPetriNetDefinitionIdentity(
+    ordering = CpnOrderingPolicyIdentity("fixture.ordering")
+    enablement = CpnEnablementResult(
+        identity=CpnEnablementResultIdentity("1" * 64),
+        definition_identity=CpnDefinitionIdentity(
             "fixture.definition"
         ),
-        selection_policy=ColoredPetriNetSelectionPolicy.DETERMINISTIC_ONLY,
-        marking_identity=ColoredPetriNetMarkingIdentity("fixture.marking"),
-        expression_evaluator_identity=ColoredPetriNetExpressionEvaluatorIdentity(
+        selection_policy=CpnSelectionPolicy.DETERMINISTIC_ONLY,
+        marking_identity=CpnMarkingIdentity("fixture.marking"),
+        expression_evaluator_identity=CpnExpressionEvaluatorIdentity(
             "fixture.expression"
         ),
         ordering_policy_identity=ordering,
-        transition_enabler_identity=ColoredPetriNetTransitionEnablerIdentity(
+        transition_enabler_identity=CpnTransitionEnablerIdentity(
             "fixture.enabler"
         ),
         enabled_bindings=(binding,),
     )
-    selection = ColoredPetriNetSelectionResult(
+    selection = CpnSelectionResult(
         enablement_result_identity=enablement.identity,
-        selector_identity=ColoredPetriNetBindingSelectorIdentity(
+        selector_identity=CpnBindingSelectorIdentity(
             "fixture.selector"
         ),
         ordering_policy_identity=ordering,
-        outcome=ColoredPetriNetSelectionOutcomeKind.SELECTED,
+        outcome=CpnSelectionOutcomeKind.SELECTED,
         selected_binding=binding,
     )
     return ExperimentalWorkflowSelectedBindingEvidence(
@@ -466,76 +476,76 @@ def _coordinates(
 
 def _transition(
     variable: str = "artifact_set_identity",
-) -> ColoredPetriNetTransitionDefinition:
-    return ColoredPetriNetTransitionDefinition(
-        identity=ColoredPetriNetTransitionIdentity("fixture.transition"),
+) -> CpnTransitionDefinition:
+    return CpnTransitionDefinition(
+        identity=CpnTransitionIdentity("fixture.transition"),
         input_variable_identities=(),
         external_output_variable_identities=(
-            ColoredPetriNetBindingVariableIdentity(variable),
+            CpnBindingVariableIdentity(variable),
         ),
-        guard=ColoredPetriNetGuardExpression(ColoredPetriNetGuardOperator.TRUE),
+        guard=CpnGuardExpression(CpnGuardOperator.TRUE),
     )
 
 
 def _cpn_firing_fixture(
     *,
-    color_kind: ColoredPetriNetValueKind = ColoredPetriNetValueKind.STRING,
+    color_kind: CpnValueKind = CpnValueKind.STRING,
 ) -> tuple[
-    ColoredPetriNetDefinition,
-    ColoredPetriNetMarking,
+    CpnDefinition,
+    CpnMarking,
     ExperimentalWorkflowSelectedBindingEvidence,
 ]:
-    color = ColoredPetriNetColorDefinition(
-        ColoredPetriNetColorIdentity("fixture.value"),
+    color = CpnColorDefinition(
+        CpnColorIdentity("fixture.value"),
         (color_kind,),
     )
-    place = ColoredPetriNetPlaceDefinition(
-        ColoredPetriNetPlaceIdentity("fixture.place"),
+    place = CpnPlaceDefinition(
+        CpnPlaceIdentity("fixture.place"),
         (color.identity,),
     )
-    input_variable = ColoredPetriNetBindingVariableIdentity("candidate")
-    output_variable = ColoredPetriNetBindingVariableIdentity(
+    input_variable = CpnBindingVariableIdentity("candidate")
+    output_variable = CpnBindingVariableIdentity(
         "artifact_set_identity"
     )
-    transition = ColoredPetriNetTransitionDefinition(
-        identity=ColoredPetriNetTransitionIdentity("fixture.transition"),
+    transition = CpnTransitionDefinition(
+        identity=CpnTransitionIdentity("fixture.transition"),
         input_variable_identities=(input_variable,),
         external_output_variable_identities=(output_variable,),
-        guard=ColoredPetriNetGuardExpression(ColoredPetriNetGuardOperator.TRUE),
+        guard=CpnGuardExpression(CpnGuardOperator.TRUE),
     )
-    input_arc = ColoredPetriNetArcDefinition(
-        ColoredPetriNetArcIdentity("fixture.input"),
+    input_arc = CpnArcDefinition(
+        CpnArcIdentity("fixture.input"),
         place.identity,
         transition.identity,
-        ColoredPetriNetInputInscription(
-            ColoredPetriNetInputMode.CONSUME,
+        CpnInputInscription(
+            CpnInputMode.CONSUME,
             (
-                ColoredPetriNetTokenPattern(
+                CpnTokenPattern(
                     input_variable,
                     (color.identity,),
                 ),
             ),
         ),
     )
-    output_expression = ColoredPetriNetValueExpression(
-        ColoredPetriNetValueExpressionKind.VARIABLE,
+    output_expression = CpnValueExpression(
+        CpnValueExpressionKind.VARIABLE,
         variable_identity=output_variable,
     )
-    output_arc = ColoredPetriNetArcDefinition(
-        ColoredPetriNetArcIdentity("fixture.output"),
+    output_arc = CpnArcDefinition(
+        CpnArcIdentity("fixture.output"),
         place.identity,
         transition.identity,
-        output_inscription=ColoredPetriNetOutputInscription(
+        output_inscription=CpnOutputInscription(
             (
-                ColoredPetriNetTokenTemplate(
+                CpnTokenTemplate(
                     color.identity,
                     output_expression,
                 ),
             )
         ),
     )
-    definition = ColoredPetriNetDefinition(
-        ColoredPetriNetDefinitionIdentity("fixture.definition"),
+    definition = CpnDefinition(
+        CpnDefinitionIdentity("fixture.definition"),
         (color,),
         (place,),
         (transition,),
@@ -543,28 +553,28 @@ def _cpn_firing_fixture(
         (transition.identity,),
     )
     input_value: str | int = (
-        "alpha" if color_kind is (ColoredPetriNetValueKind.STRING) else 1
+        "alpha" if color_kind is (CpnValueKind.STRING) else 1
     )
-    marking = ColoredPetriNetMarking(
-        ColoredPetriNetMarkingIdentity("fixture.marking"),
+    marking = CpnMarking(
+        CpnMarkingIdentity("fixture.marking"),
         definition.identity,
         (
-            ColoredPetriNetPlaceMarking(
+            CpnPlaceMarking(
                 place.identity,
                 (
-                    ColoredPetriNetToken(
+                    CpnToken(
                         color.identity,
-                        ColoredPetriNetValue(color_kind, input_value),
+                        CpnValue(color_kind, input_value),
                     ),
                 ),
             ),
         ),
     )
-    enablement = ColoredPetriNetTransitionEnabler().execute(
+    enablement = CpnTransitionEnabler().execute(
         definition,
         marking,
     )
-    selection = ColoredPetriNetBindingSelector().execute(
+    selection = CpnBindingSelector().execute(
         definition,
         enablement,
     )
@@ -664,10 +674,10 @@ def _two_input_bindings() -> ExperimentalWorkflowPureActionInputBindings:
         transition_binding=transition_binding,
         firer_descriptor=descriptor,
         output_role="artifact_set_identity",
-        external_variable_identity=ColoredPetriNetBindingVariableIdentity(
+        external_variable_identity=CpnBindingVariableIdentity(
             "artifact_set_identity"
         ),
-        external_value_kind=ColoredPetriNetValueKind.STRING,
+        external_value_kind=CpnValueKind.STRING,
         mapping_version="fixture.mapping:1",
     )
     execution_plan = ExperimentalWorkflowPureActionExecutionPlan(
@@ -824,7 +834,7 @@ def _invocation_fixture(
     stale_during_fire: bool = False,
     change_source_during_fire: bool = False,
     evidence: ExperimentalWorkflowSelectedBindingEvidence | None = None,
-    cpn_definition: ColoredPetriNetDefinition | None = None,
+    cpn_definition: CpnDefinition | None = None,
 ) -> _InvocationFixture:
     source = _source()
     authorized = _authorized(_admitted(source=source, evidence=evidence))
@@ -885,7 +895,7 @@ def _invocation_fixture(
 
 def _cpn_plan(
     fixture: _InvocationFixture,
-    definition: ColoredPetriNetDefinition,
+    definition: CpnDefinition,
 ) -> ExperimentalWorkflowPureActionCpnPlan:
     assert fixture.cpn_plan is not None
     assert fixture.cpn_plan.definition_identity == definition.identity
