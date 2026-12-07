@@ -1,6 +1,6 @@
 # Deterministic development Task-run vertical slice
 
-- **Status:** implemented, independently review-corrected, and locally validated; correction commit remains separately gated
+- **Status:** implemented, independently review-corrected, locally validated, and committed locally; push, integration, promotion, release, and deployment remain separately gated
 - **Owner:** `projectkoios-workflow`
 - **Source scope:** `projectkoios.workflow.runtime.development` and the shared runtime event history
 - **Architecture:** `docs/architecture/projectkoios/workflow/runtime/development/`
@@ -53,6 +53,15 @@ The slice runs one immutable Mothership Task reference through:
 ## Deferred architecture question
 
 The candidate retains explicit `__post_init__` validation where required. Validation-boilerplate reduction is deferred because no clean Project Koios architectural mechanism currently owns automatic nominal and cross-field validation. This slice must not introduce a local reflection framework, validator registry, metaclass, or new validation dependency. Revisit only through a separately reviewed shared-record architecture.
+
+## Local commit evidence
+
+- `c2ff75d70e9e1de9a312fea26d7665fa1d546161` — integrate deterministic development runs with shared runtime history.
+- `2208d37c5eca6a3df395ec50543d78446947ee5a` — align development runtime architecture with the implemented slice.
+- `737819da25da78561638fd84b17f67b3780fff54` — update task priorities for the first task-automation consumer.
+- `28e9a4eabfbc3de10acd63b30c0d707e9ffd5781` — validate deterministic development history before replay.
+
+All four commits remain local to `work/experimental-cpn-snakes-adapter-v2`.
 
 ## Independent review evidence
 
