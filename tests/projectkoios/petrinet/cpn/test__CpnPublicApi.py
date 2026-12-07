@@ -66,7 +66,7 @@ _EXPECTED_BY_MODULE = {
         "CpnFiringOutcomeKind",
         "CpnFiringResult",
     ),
-    "identifier": ("CpnOwnerScopedIdentifier",),
+    "identifier.owner_scoped": ("CpnOwnerScopedIdentifier",),
     "marking.identifier": ("CpnMarkingIdentifier",),
     "markings": (
         "CpnBinding",

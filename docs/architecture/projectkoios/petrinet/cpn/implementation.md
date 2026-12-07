@@ -12,7 +12,7 @@ Every `__init__.py` is documentation-only. Callers import directly from the leaf
 
 | Semantic path | Owned declarations |
 | --- | --- |
-| `identifier.py` | shared owner-scoped lexical field, validation, domain, and semantic-key behavior |
+| `identifier/owner_scoped.py` | shared owner-scoped lexical field, validation, domain, and semantic-key behavior |
 | `content/identity.py` | shared lowercase SHA-256 field, validation, content domain, and semantic-key behavior |
 | `content/state.py`, `content/digest.py` | general typed CPN state construction and SHA-256 over the standard Project Koios typed-record JSON boundary |
 | `binding/state.py`, `token/state.py`, `value/state.py` | focused typed identity-state construction for canonical bindings, tokens, and values |

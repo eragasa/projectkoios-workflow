@@ -23,7 +23,9 @@ from projectkoios.petrinet.cpn.transition.firer.version import (
     CpnTransitionFirerVersion,
 )
 from projectkoios.petrinet.cpn.content.identity import CpnContentIdentity
-from projectkoios.petrinet.cpn.identifier import CpnOwnerScopedIdentifier
+from projectkoios.petrinet.cpn.identifier.owner_scoped import (
+    CpnOwnerScopedIdentifier,
+)
 from projectkoios.petrinet.cpn.semantics.version import CpnSemanticsVersion
 from projectkoios.petrinet.cpn.binding.variable.name import (
     CpnBindingVariableName,

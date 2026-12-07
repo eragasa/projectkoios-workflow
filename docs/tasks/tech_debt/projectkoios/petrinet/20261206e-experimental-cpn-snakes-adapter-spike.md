@@ -190,7 +190,7 @@ stateDiagram-v2
 - Adapter-focused suite: 48 passed, including same-version path-shadow rejection, complete firing-audit parity, equal-successor adversarial coordinate mismatches, and a retained-input/generated-output lexical-key collision vector.
 - Independent implementation review resolved the two original blockers and the follow-up lexical-key collision; final `ReviewOutcome: NO_BLOCKING_FINDINGS` and `OperatorRequest: NONE`.
 - Ruff passed for production, Workflow tests, SDK source, and SDK tests.
-- mypy passed for 171 production source files.
+- mypy passed for 172 production source files.
 - `uv sync --locked --all-packages --all-extras` resolved the exact optional revision.
 - Wheel and sdist builds passed; wheel metadata retains `snakes-spike` as an optional direct-VCS extra and includes typed CPN and SNAKES packages.
 - A clean base wheel environment imported `CpnValue` and `SnakesExecutionEngine` with no `snakes` module installed.

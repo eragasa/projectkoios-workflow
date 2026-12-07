@@ -1,7 +1,7 @@
 # Decompose the canonical CPN API into semantic packages
 
 - **Task identity:** `20261207a-semantic-package-decomposition`
-- **Status:** semantic package decomposition committed at `49049fb`; shared semantic-base consolidation validated locally with follow-up commit authorization pending
+- **Status:** semantic package decomposition committed at `49049fb`; shared semantic-base consolidation committed at `d2ca723`; owner-scoped base path correction validated locally with commit authorization pending
 - **Owner:** `projectkoios-workflow`
 - **Scope:** Python module topology under `projectkoios.petrinet.cpn`
 
@@ -15,6 +15,7 @@ The API is unreleased, so preserving this topology would create avoidable later 
 
 Replace compound or mixed-responsibility modules with semantic package paths. Representative required paths are:
 
+- `identifier/owner_scoped.py`;
 - `definition/identifier.py`;
 - `marking/identifier.py`;
 - `arc/identifier.py`;
@@ -86,7 +87,7 @@ The frozen Workflow SDK is outside scope and remains byte-for-byte unchanged.
 - Focused SNAKES adapter suite: 48 passed.
 - Clean installed-wheel SNAKES engine vectors: 35 passed.
 - Ruff passed for production and maintained tests.
-- mypy passed for 171 production source files.
+- mypy passed for 172 production source files.
 - `compileall`, sdist, wheel, wheel inventory, clean base-wheel import without SNAKES, architecture tests, and `git diff --check` passed.
 - All 17 CPN architecture Mermaid diagrams rendered successfully.
 

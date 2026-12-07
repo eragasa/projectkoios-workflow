@@ -2,7 +2,9 @@
 
 from dataclasses import dataclass
 
-from ..identifier import CpnOwnerScopedIdentifier as _CpnOwnerScopedIdentifier
+from ..identifier.owner_scoped import (
+    CpnOwnerScopedIdentifier as _CpnOwnerScopedIdentifier,
+)
 
 
 @dataclass(frozen=True, slots=True)
