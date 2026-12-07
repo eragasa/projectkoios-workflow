@@ -54,16 +54,16 @@ classDiagram
         <<final>>
         +construct(runtime, definition, marking)
     }
-    class SnakesModeProjector {
+    class SnakesModeToCpnBindingConverter {
         <<final>>
         +enumerate(definition, constructed)
     }
-    class SnakesFiringProjector {
+    class SnakesFiringToCpnConverter {
         <<final>>
         +select_mode(...)
         +prepare_fire(...)
-        +project_audit(...)
-        +successor_places(...)
+        +convert_audit(...)
+        +convert_successor_places(...)
     }
     class SnakesConformanceOracle {
         <<final>>
@@ -91,13 +91,13 @@ classDiagram
     SnakesExecutionEngine --> SnakesRuntimeLoader : loads exact runtime
     SnakesExecutionEngine --> SnakesProfileValidator : validates
     SnakesExecutionEngine --> SnakesNetTranslator : reconstructs
-    SnakesExecutionEngine --> SnakesModeProjector : projects modes
-    SnakesExecutionEngine --> SnakesFiringProjector : projects firing
+    SnakesExecutionEngine --> SnakesModeToCpnBindingConverter : converts modes
+    SnakesExecutionEngine --> SnakesFiringToCpnConverter : converts firings
     SnakesExecutionEngine --> SnakesConformanceOracle : compares semantics
     SnakesProfileValidator --> CpnDefinition
     SnakesProfileValidator --> CpnMarking
-    SnakesModeProjector --> CpnBinding : produces
-    SnakesFiringProjector --> CpnFiringResult : checks evidence
+    SnakesModeToCpnBindingConverter --> CpnBinding : produces
+    SnakesFiringToCpnConverter --> CpnFiringAudit : produces
     CpnFiringResult --> CpnFiringAudit : owns occurrence evidence
     SnakesNetTranslator --> PetriNet : owns temporarily
     PetriNet *-- Transition

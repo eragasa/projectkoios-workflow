@@ -67,7 +67,7 @@ class SnakesTokenOccurrence:
         )
 
     def to_canonical(self) -> CpnToken:
-        """Project this private wrapper back to one canonical token."""
+        """Convert this private wrapper back to one canonical token."""
         identity = (
             None
             if self.token_identity is None
@@ -141,7 +141,7 @@ class ConstructedSnakesNet:
 
 @dataclass(frozen=True, slots=True)
 class EnumeratedSnakesMode:
-    """One projected canonical binding and its ephemeral SNAKES mode."""
+    """One converted canonical binding and its ephemeral SNAKES mode."""
 
     binding: CpnBinding
     substitution: Any
@@ -150,7 +150,7 @@ class EnumeratedSnakesMode:
 
 @dataclass(frozen=True, slots=True)
 class SelectedSnakesFiring:
-    """One selected substitution plus independently projected input audit."""
+    """One selected substitution plus independently converted input audit."""
 
     substitution: Any
     consumed_occurrences: tuple[CpnTokenOccurrence, ...]

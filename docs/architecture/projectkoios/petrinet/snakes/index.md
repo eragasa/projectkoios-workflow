@@ -15,7 +15,7 @@ Inspection of the maintained fork confirms that SNAKES exposes one general `snak
 
 For that reason this adapter is a sibling of [`projectkoios.petrinet.cpn`](../cpn/), not its child. The first supported Project Koios profile consumes only canonical CPN definitions and markings, but the SNAKES package boundary accurately reflects the external runtime's broader Petri-net scope.
 
-The adapter reconstructs one ephemeral trusted SNAKES net, enumerates modes, fires one explicitly selected mode, and projects the result back into canonical CPN values. It never persists or exports a live SNAKES object.
+The adapter reconstructs one ephemeral trusted SNAKES net, enumerates modes, fires one explicitly selected mode, and converts the result back into canonical CPN values. It never persists or exports a live SNAKES object.
 
 The first exact spike revision is `projectkoios-snakes` commit `c959528c3b35c12563b7ba291ca036e1ebb58f7e`, distribution version `0.9.33`. That pin is experimental evidence, not a production-support claim.
 
@@ -26,6 +26,6 @@ The implementation is decomposed into explicit collaborators:
 - `runtime.py` owns the nominal `SnakesRuntimeLoader` abstract base class and exact-revision `ExactSnakesRuntimeLoader`;
 - `validation.py` owns `SnakesProfileValidator` and the closed expression compiler;
 - `translation.py` owns `SnakesNetTranslator` and constructs ephemeral SNAKES objects;
-- `projection.py` owns `SnakesModeProjector` and `SnakesFiringProjector` for canonical bindings, occurrence evidence, and successor markings;
+- `cpn/conversion.py` owns `SnakesModeToCpnBindingConverter` and `SnakesFiringToCpnConverter` for conversion from ephemeral SNAKES modes and firings into canonical CPN bindings, audits, and successor markings;
 - `conformance.py` owns `SnakesConformanceOracle` for canonical semantic comparison; and
 - `errors.py` owns the closed adapter failure categories.

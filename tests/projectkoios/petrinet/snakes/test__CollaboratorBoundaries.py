@@ -5,17 +5,18 @@ from __future__ import annotations
 from pathlib import Path
 
 import projectkoios.petrinet.snakes as snakes_package
+import projectkoios.petrinet.snakes.cpn as snakes_cpn_package
 import pytest
 from projectkoios.petrinet.snakes._records import (
     OUTPUT_CONSTRUCTOR_NAME,
     make_output_occurrence,
 )
 from projectkoios.petrinet.snakes.conformance import SnakesConformanceOracle
-from projectkoios.petrinet.snakes.engine import SnakesExecutionEngine
-from projectkoios.petrinet.snakes.projection import (
-    SnakesFiringProjector,
-    SnakesModeProjector,
+from projectkoios.petrinet.snakes.cpn.conversion import (
+    SnakesFiringToCpnConverter,
+    SnakesModeToCpnBindingConverter,
 )
+from projectkoios.petrinet.snakes.engine import SnakesExecutionEngine
 from projectkoios.petrinet.snakes.runtime import (
     ExactSnakesRuntimeLoader,
     SnakesRuntime,
@@ -31,19 +32,24 @@ class _FakeRuntimeLoader(SnakesRuntimeLoader):
         raise AssertionError("not used by this structural test")
 
 
-def test__package_initializer__does_not_aggregate_adapter_classes() -> None:
-    assert not hasattr(snakes_package, "SnakesExecutionEngine")
-    assert not hasattr(snakes_package, "__all__")
-    source = Path(snakes_package.__file__).read_text(encoding="utf-8")
-    assert "import" not in source
+def test__package_initializers__do_not_aggregate_adapter_classes() -> None:
+    for package in (snakes_package, snakes_cpn_package):
+        assert not hasattr(package, "SnakesExecutionEngine")
+        assert not hasattr(package, "SnakesModeToCpnBindingConverter")
+        assert not hasattr(package, "SnakesFiringToCpnConverter")
+        assert not hasattr(package, "__all__")
+        source = Path(package.__file__).read_text(encoding="utf-8")
+        assert "import" not in source
 
 
 def test__engine__uses_explicit_oop_collaborators() -> None:
     assert SnakesExecutionEngine.__module__.endswith(".engine")
     assert SnakesProfileValidator.__module__.endswith(".validation")
     assert SnakesNetTranslator.__module__.endswith(".translation")
-    assert SnakesModeProjector.__module__.endswith(".projection")
-    assert SnakesFiringProjector.__module__.endswith(".projection")
+    assert SnakesModeToCpnBindingConverter.__module__.endswith(
+        ".cpn.conversion"
+    )
+    assert SnakesFiringToCpnConverter.__module__.endswith(".cpn.conversion")
     assert SnakesConformanceOracle.__module__.endswith(".conformance")
 
 

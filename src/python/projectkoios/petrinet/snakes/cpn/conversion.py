@@ -1,4 +1,4 @@
-"""Projection of ephemeral SNAKES modes and firings to canonical evidence."""
+"""Conversion of ephemeral SNAKES modes and firings to canonical CPN records."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from projectkoios.petrinet.cpn.markings import (
 )
 from projectkoios.petrinet.cpn.values import CpnValue, CpnValueKind
 
-from ._records import (
+from .._records import (
     ConstructedSnakesNet,
     EnumeratedSnakesMode,
     InhibitorDemand,
@@ -31,23 +31,25 @@ from ._records import (
     SnakesOccurrenceOrigin,
     SnakesTokenOccurrence,
 )
-from .errors import SnakesConformanceError
+from ..errors import SnakesConformanceError
 
 
 @final
-class SnakesModeProjector:
-    """Project real SNAKES substitutions to closed canonical bindings."""
+class SnakesModeToCpnBindingConverter:
+    """Convert real SNAKES substitutions to closed canonical bindings."""
 
     def __init_subclass__(cls, **kwargs: object) -> None:
-        raise TypeError("SnakesModeProjector does not support subclasses")
+        raise TypeError(
+            "SnakesModeToCpnBindingConverter does not support subclasses"
+        )
 
     def enumerate(
         self,
         definition: CpnDefinition,
         constructed: ConstructedSnakesNet,
     ) -> tuple[EnumeratedSnakesMode, ...]:
-        """Project and post-filter every SNAKES mode deterministically."""
-        projected: list[EnumeratedSnakesMode] = []
+        """Convert and post-filter every SNAKES mode deterministically."""
+        converted: list[EnumeratedSnakesMode] = []
         transition_by_name = {
             item.identity.value: item for item in definition.transitions
         }
@@ -93,22 +95,24 @@ class SnakesModeProjector:
                     )
                 except KeyError:
                     continue
-                projected.append(
+                converted.append(
                     EnumeratedSnakesMode(
                         CpnBinding(transition.identity, assignments),
                         mode,
                         tuple(item.occurrence_key for item in wrappers),
                     )
                 )
-        return tuple(projected)
+        return tuple(converted)
 
 
 @final
-class SnakesFiringProjector:
-    """Select, fire, and project one real SNAKES occurrence."""
+class SnakesFiringToCpnConverter:
+    """Select, fire, and convert one real SNAKES occurrence to CPN records."""
 
     def __init_subclass__(cls, **kwargs: object) -> None:
-        raise TypeError("SnakesFiringProjector does not support subclasses")
+        raise TypeError(
+            "SnakesFiringToCpnConverter does not support subclasses"
+        )
 
     def select_mode(
         self,
@@ -117,7 +121,7 @@ class SnakesFiringProjector:
         constructed: ConstructedSnakesNet,
         enumerated: tuple[EnumeratedSnakesMode, ...],
     ) -> SelectedSnakesFiring:
-        """Select one mode and project its complete input-side audit."""
+        """Select one mode and convert its complete input-side audit."""
         candidates = tuple(
             item for item in enumerated if item.binding == selected_binding
         )
@@ -162,7 +166,7 @@ class SnakesFiringProjector:
         check compares an empty inhibitor substitution with the transition's
         complete substitution. The exact reviewed version therefore rejects a
         valid inhibitor combined with unrelated bound inputs. The adapter first
-        retains the independently projected zero-count inhibitor audit, then
+        retains the independently converted zero-count inhibitor audit, then
         removes only inhibitor-only pairs before invoking ``Transition.fire``.
         """
         if any(
@@ -184,13 +188,13 @@ class SnakesFiringProjector:
             )
 
     @staticmethod
-    def project_audit(
+    def convert_audit(
         transition_identity: str,
         canonical: CpnFiringResult,
         selected: SelectedSnakesFiring,
         constructed: ConstructedSnakesNet,
     ) -> CpnFiringAudit:
-        """Project output coordinates and form one complete observed audit."""
+        """Convert output coordinates into one complete observed audit."""
         assert canonical.audit is not None
         produced: list[CpnProducedToken] = []
         translation = constructed.translation_for(transition_identity)
@@ -230,7 +234,7 @@ class SnakesFiringProjector:
         demand: InhibitorDemand,
         constructed: ConstructedSnakesNet,
     ) -> CpnInhibitorEvaluation:
-        """Project one inhibitor count from the ephemeral SNAKES place."""
+        """Convert one inhibitor count from the ephemeral SNAKES place."""
         wrappers = tuple(
             constructed.net.place(demand.place_identity.value).tokens
         )
@@ -258,7 +262,7 @@ class SnakesFiringProjector:
         demand: InputDemand,
         wrapper: SnakesTokenOccurrence,
     ) -> CpnTokenOccurrence:
-        """Project one selected wrapper with full canonical coordinates."""
+        """Convert one selected wrapper with full canonical coordinates."""
         if wrapper.origin is not SnakesOccurrenceOrigin.PREDECESSOR:
             raise SnakesConformanceError(
                 "SNAKES input mode contains a non-predecessor token wrapper"
@@ -300,11 +304,11 @@ class SnakesFiringProjector:
         return ordinal
 
     @staticmethod
-    def successor_places(
+    def convert_successor_places(
         definition: CpnDefinition,
         constructed: ConstructedSnakesNet,
     ) -> tuple[CpnPlaceMarking, ...]:
-        """Project the fired ephemeral marking to canonical place markings."""
+        """Convert the fired ephemeral marking to canonical place markings."""
         return tuple(
             CpnPlaceMarking(
                 place.identity,

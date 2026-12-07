@@ -1,7 +1,7 @@
 # Implement the experimental canonical CPN and SNAKES adapter spike
 
 - **Task identity:** `20261206e-experimental-cpn-snakes-adapter-spike`
-- **Status:** experimental implementation and independent review complete; local commit authorization pending
+- **Status:** reviewed implementation committed locally; authorized converter naming and package correction validated; follow-up local commit authorization pending
 - **Owner:** `projectkoios-workflow` during Petri-net package incubation
 - **Source scopes:** `projectkoios.petrinet.cpn` and `projectkoios.petrinet.snakes`
 - **Architecture base:** `c83d34be5214ddbdb705d302c95a3588f902d964`
@@ -11,7 +11,7 @@
 
 Tie Project Koios to the real maintained SNAKES runtime as early as possible through one bounded experimental slice, without claiming production support or weakening the closed canonical persistence boundary.
 
-The spike must prove that canonical Project Koios CPN values can reconstruct a fresh `snakes.nets.PetriNet`, enumerate real SNAKES modes, fire an explicitly selected mode, project the successor into canonical values, and repeat a cycle after process-local live objects are discarded.
+The spike must prove that canonical Project Koios CPN values can reconstruct a fresh `snakes.nets.PetriNet`, enumerate real SNAKES modes, fire an explicitly selected mode, convert the successor into canonical values, and repeat a cycle after process-local live objects are discarded.
 
 ## Experimental spike flow
 
@@ -78,7 +78,7 @@ sequenceDiagram
     E->>S: reconstruct another fresh net
     E->>S: match mode and Transition.fire()
     S-->>E: ephemeral successor marking
-    E->>C: validate canonical projection
+    E->>C: validate canonical conversion
     E-->>W: canonical firing result
 ```
 
@@ -131,14 +131,14 @@ stateDiagram-v2
 - [x] Use only the explicitly accepted core surface: `PetriNet`, `Place`, `Transition`, `Marking`, `Value`, `Variable`, `Test`, `Inhibitor`, `MultiArc`, `Substitution`, reviewed type constraints, and generated-only `Expression`.
 - [x] Generate every SNAKES `Expression` internally from the closed Project Koios expression grammar; never forward caller Python source.
 - [x] Install exactly one fixed private adapter-owned output-wrapper constructor in evaluator globals for generated bound-variable outputs; admit no caller-controlled globals or names.
-- [x] Project enabled substitutions into canonical ordered bindings.
-- [x] Match and fire one explicitly selected binding, then project the canonical successor marking and token-occurrence evidence.
+- [x] Convert enabled substitutions into canonical ordered bindings.
+- [x] Match and fire one explicitly selected binding, then convert the successor marking and token-occurrence audit into canonical CPN records.
 - [x] Release all live SNAKES objects before returning.
 
 ## Required translation matrix
 
 - [x] Wrap every canonical token occurrence in one private immutable adapter token carrying place, deterministic occurrence key, adapter-owned predecessor/produced origin, color, value, and optional canonical token identity.
-- [x] Give equal anonymous tokens distinct operation-local occurrence keys while projecting them back to canonical multiplicity.
+- [x] Give equal anonymous tokens distinct operation-local occurrence keys while converting them back to canonical multiplicity.
 - [x] Merge all canonical consume/read arcs for one place/transition pair into one deterministic SNAKES annotation because SNAKES accepts only one input annotation per pair.
 - [x] Represent consume demands with `Variable` and read demands with `Test(Variable(...))` inside the merged annotation.
 - [x] Post-filter SNAKES substitutions so distinct read demands reserve distinct occurrences while one occurrence may satisfy one consume and one read.
@@ -185,12 +185,12 @@ stateDiagram-v2
 - Adapter-focused suite: 48 passed, including same-version path-shadow rejection, complete firing-audit parity, equal-successor adversarial coordinate mismatches, and a retained-input/generated-output lexical-key collision vector.
 - Independent implementation review resolved the two original blockers and the follow-up lexical-key collision; final `ReviewOutcome: NO_BLOCKING_FINDINGS` and `OperatorRequest: NONE`.
 - Ruff passed for production, Workflow tests, SDK source, and SDK tests.
-- mypy passed for 110 production source files.
+- mypy passed for 111 production source files.
 - `uv sync --locked --all-packages --all-extras` resolved the exact optional revision.
 - Wheel and sdist builds passed; wheel metadata retains `snakes-spike` as an optional direct-VCS extra and includes typed CPN and SNAKES packages.
 - A clean base wheel environment imported `CpnValue` and `SnakesExecutionEngine` with no `snakes` module installed.
 - A clean exact-SNAKES wheel environment passed all 35 real-SNAKES engine vectors.
-- All nine changed Mermaid diagrams rendered successfully with Mermaid CLI.
+- All 12 SNAKES architecture Mermaid diagrams rendered successfully with Mermaid CLI after the converter package correction.
 - Architecture/topology tests and `git diff --check` passed.
 
 ## Review gate

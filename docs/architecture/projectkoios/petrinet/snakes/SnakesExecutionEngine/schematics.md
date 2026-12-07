@@ -25,7 +25,7 @@ classDiagram
     class CanonicalFiringResult
 
     SnakesExecutionEngine --> CpnDefinition : validates and translates
-    SnakesExecutionEngine --> CpnMarking : reconstructs and projects
+    SnakesExecutionEngine --> CpnMarking : reconstructs and converts
     SnakesExecutionEngine --> PetriNet : creates temporarily
     PetriNet --> Substitution : enumerates modes
     SnakesExecutionEngine --> CanonicalBindingSet : returns
@@ -38,10 +38,10 @@ stateDiagram-v2
     Validate --> Reconstruct: accepted canonical input
     Validate --> ClosedFailure: rejected profile input
     Reconstruct --> EnumerateOrFire
-    EnumerateOrFire --> Project
+    EnumerateOrFire --> Convert
     EnumerateOrFire --> ClosedFailure: incompatible SNAKES behavior
-    Project --> Release
-    Project --> ClosedFailure: projection failure
+    Convert --> Release
+    Convert --> ClosedFailure: conversion failure
     Release --> [*]
     ClosedFailure --> Release
 ```

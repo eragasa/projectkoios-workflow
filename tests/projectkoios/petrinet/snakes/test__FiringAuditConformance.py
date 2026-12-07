@@ -50,11 +50,11 @@ from projectkoios.petrinet.snakes._records import (
     SnakesOccurrenceOrigin,
 )
 from projectkoios.petrinet.snakes.conformance import SnakesConformanceOracle
-from projectkoios.petrinet.snakes.errors import SnakesConformanceError
-from projectkoios.petrinet.snakes.projection import (
-    SnakesFiringProjector,
-    SnakesModeProjector,
+from projectkoios.petrinet.snakes.cpn.conversion import (
+    SnakesFiringToCpnConverter,
+    SnakesModeToCpnBindingConverter,
 )
+from projectkoios.petrinet.snakes.errors import SnakesConformanceError
 from projectkoios.petrinet.snakes.runtime import ExactSnakesRuntimeLoader
 from projectkoios.petrinet.snakes.translation import SnakesNetTranslator
 from test__SnakesExecutionEngine import (
@@ -67,7 +67,7 @@ from test__SnakesExecutionEngine import (
 )
 
 
-def _project_audit(
+def _convert_audit(
     definition: CpnDefinition,
     marking: CpnMarking,
     *,
@@ -79,15 +79,15 @@ def _project_audit(
     active = constructed or SnakesNetTranslator().construct(
         runtime, definition, marking
     )
-    enumerated = SnakesModeProjector().enumerate(definition, active)
-    projector = SnakesFiringProjector()
-    selected = projector.select_mode(
+    enumerated = SnakesModeToCpnBindingConverter().enumerate(definition, active)
+    converter = SnakesFiringToCpnConverter()
+    selected = converter.select_mode(
         firing_input.transition_identity.value,
         firing_input.selected_binding,
         active,
         enumerated,
     )
-    projector.prepare_fire(
+    converter.prepare_fire(
         firing_input.transition_identity.value,
         selected,
         active,
@@ -95,7 +95,7 @@ def _project_audit(
     active.net.transition(firing_input.transition_identity.value).fire(
         selected.substitution
     )
-    observed = projector.project_audit(
+    observed = converter.convert_audit(
         firing_input.transition_identity.value,
         canonical,
         selected,
@@ -104,14 +104,14 @@ def _project_audit(
     return canonical, observed, active
 
 
-def test__merged_inputs__project_full_consumed_and_read_coordinates() -> None:
+def test__merged_inputs__convert_full_consumed_and_read_coordinates() -> None:
     definition = _merged_arc_definition()
     token = CpnToken(
         definition.colors[0].identity,
         CpnValue(CpnValueKind.INTEGER, 7),
     )
 
-    canonical, observed, _ = _project_audit(
+    canonical, observed, _ = _convert_audit(
         definition, _one_place_marking(definition, (token, token))
     )
 
@@ -121,9 +121,9 @@ def test__merged_inputs__project_full_consumed_and_read_coordinates() -> None:
     assert observed.read_occurrences
 
 
-def test__inhibitor_and_output__project_complete_audit() -> None:
+def test__inhibitor_and_output__convert_complete_audit() -> None:
     inhibitor_definition = _inhibitor_definition()
-    canonical, observed, _ = _project_audit(
+    canonical, observed, _ = _convert_audit(
         inhibitor_definition,
         _inhibitor_marking(inhibitor_definition, False),
     )
@@ -138,7 +138,7 @@ def test__inhibitor_and_output__project_complete_audit() -> None:
         CpnValue(CpnValueKind.STRING, "token-1"),
         token_identity=CpnTokenIdentity("token-1"),
     )
-    canonical, observed, _ = _project_audit(
+    canonical, observed, _ = _convert_audit(
         output_definition,
         _one_place_marking(output_definition, (token,)),
     )
@@ -207,7 +207,7 @@ def test__output_coordinate__is_disjoint_from_colliding_predecessor_key() -> (
         (CpnPlaceMarking(place.identity, (token,)),),
     )
 
-    canonical, observed, fired = _project_audit(definition, marking)
+    canonical, observed, fired = _convert_audit(definition, marking)
 
     assert canonical.audit is not None
     assert observed == canonical.audit
@@ -246,7 +246,7 @@ def test__wrong_input_coordinates__fail_even_when_successor_is_equal() -> None:
         ),
     )
 
-    canonical, observed, fired = _project_audit(
+    canonical, observed, fired = _convert_audit(
         definition,
         marking,
         constructed=tampered,
@@ -254,7 +254,7 @@ def test__wrong_input_coordinates__fail_even_when_successor_is_equal() -> None:
 
     assert canonical.successor_marking is not None
     assert (
-        SnakesFiringProjector.successor_places(definition, fired)
+        SnakesFiringToCpnConverter.convert_successor_places(definition, fired)
         == canonical.successor_marking.places
     )
     with pytest.raises(SnakesConformanceError, match="firing audit"):
@@ -278,7 +278,7 @@ def test__wrong_output_coordinates__fail_even_when_successor_is_equal() -> None:
         (replace(translation, outputs=(wrong_output,)),),
     )
 
-    canonical, observed, fired = _project_audit(
+    canonical, observed, fired = _convert_audit(
         definition,
         marking,
         constructed=tampered,
@@ -286,7 +286,7 @@ def test__wrong_output_coordinates__fail_even_when_successor_is_equal() -> None:
 
     assert canonical.successor_marking is not None
     assert (
-        SnakesFiringProjector.successor_places(definition, fired)
+        SnakesFiringToCpnConverter.convert_successor_places(definition, fired)
         == canonical.successor_marking.places
     )
     with pytest.raises(SnakesConformanceError, match="firing audit"):

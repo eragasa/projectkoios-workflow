@@ -16,7 +16,7 @@ flowchart TD
     E[Enumerate Transition.modes]
     S[Match explicitly selected canonical binding]
     F[Transition.fire]
-    P[Project canonical successor and occurrence evidence]
+    P[Convert successor and occurrence audit to canonical CPN records]
     X[Dispose live SNAKES net]
 
     D --> V
@@ -39,8 +39,8 @@ The first spike supports only the following explicit translation matrix. Any sha
 | Canonical feature | SNAKES representation | First-spike rule |
 | --- | --- | --- |
 | Token occurrence | Private immutable adapter-owned occurrence wrapper | The wrapper carries place, deterministic occurrence key, explicit predecessor/produced origin, color, canonical value, and optional identified-token identity. The origin makes input and output coordinates structurally disjoint even when owner-controlled lexical identities produce equal keys. It is never persisted or returned. |
-| Anonymous duplicates | Distinct occurrence wrappers derived from canonical place order | SNAKES sees distinct hashable occurrences; projection restores canonical multiplicity without retaining wrapper identity. |
-| Identified token | Occurrence wrapper retaining the canonical token identity | Identity must project back exactly. |
+| Anonymous duplicates | Distinct occurrence wrappers derived from canonical place order | SNAKES sees distinct hashable occurrences; conversion restores canonical multiplicity without retaining wrapper identity. |
+| Identified token | Occurrence wrapper retaining the canonical token identity | Identity must convert back exactly. |
 | Place color admission | `Place` constrained to the fixed occurrence-wrapper type plus canonical pre/post-validation | SNAKES type checking does not replace canonical color validation. |
 | `CONSUME` patterns | `Variable` members, merged with `MultiArc` for one place/transition pair | One occurrence cannot satisfy two consume demands. |
 | `READ` patterns | `Test(Variable(...))`, merged into the same input annotation | Canonical post-filtering requires distinct occurrences for distinct read demands while allowing one occurrence to satisfy one consume plus one read. |
@@ -75,7 +75,7 @@ flowchart TD
     P --> B
 ```
 
-Parity vectors cover same-place arc merging, two equal anonymous occurrences, identified tokens, distinct read reservations, permitted consume/read sharing, inhibitor absence and firing, caller-order independence, binding projection, and complete consumed/read/inhibitor/produced audit coordinates. The adapter never assumes that raw SNAKES substitutions or an equal successor multiset alone prove canonical occurrence semantics.
+Parity vectors cover same-place arc merging, two equal anonymous occurrences, identified tokens, distinct read reservations, permitted consume/read sharing, inhibitor absence and firing, caller-order independence, binding conversion, and complete consumed/read/inhibitor/produced audit coordinates. The adapter never assumes that raw SNAKES substitutions or an equal successor multiset alone prove canonical occurrence semantics.
 
 The adapter prohibits:
 
@@ -104,7 +104,7 @@ sequenceDiagram
     A->>C: validate selected binding against current enablement
     A->>S: reconstruct and Transition.fire(mode)
     S-->>A: mutated ephemeral marking
-    A->>C: validate projected successor
+    A->>C: validate converted successor
     A-->>W: canonical firing result
 ```
 
