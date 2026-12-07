@@ -1,7 +1,7 @@
 # Add canonical firing-input construction from selection
 
-- **Task identity:** `20261207e-firing-input-from-selection`
-- **Status:** queued after `20261207d-keyword-only-complex-records`
+- **Task identity:** `20261207f-firing-input-from-selection`
+- **Status:** queued after `20261207e-keyword-only-complex-records`
 - **Owner:** `projectkoios-workflow`
 - **Scope:** `CpnFiringInput`
 

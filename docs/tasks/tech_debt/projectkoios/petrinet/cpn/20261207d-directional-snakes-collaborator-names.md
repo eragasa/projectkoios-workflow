@@ -1,7 +1,7 @@
 # Make SNAKES collaborator direction explicit
 
-- **Task identity:** `20261207c-directional-snakes-collaborator-names`
-- **Status:** queued after `20261207b-snakes-engine-constructor-surface`
+- **Task identity:** `20261207d-directional-snakes-collaborator-names`
+- **Status:** queued after `20261207c-snakes-engine-constructor-surface`
 - **Owner:** `projectkoios-workflow`
 - **Scope:** `projectkoios.petrinet.snakes`
 

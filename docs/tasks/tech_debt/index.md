@@ -24,12 +24,13 @@ Do not start another internal-organization project merely to make the experiment
 
 Complete these one at a time. Do not overlap their implementation or turn package initializers into export registries.
 
-- [ ] [Refactor CPN identifier modules and field vocabulary](projectkoios/petrinet/cpn/20261207a-identifier-module-and-field-layout.md).
-- [ ] [Simplify the SNAKES engine constructor surface](projectkoios/petrinet/cpn/20261207b-snakes-engine-constructor-surface.md).
-- [ ] [Make SNAKES collaborator direction explicit](projectkoios/petrinet/cpn/20261207c-directional-snakes-collaborator-names.md).
-- [ ] [Make complex CPN records keyword-only](projectkoios/petrinet/cpn/20261207d-keyword-only-complex-records.md).
-- [ ] [Add canonical firing-input construction from selection](projectkoios/petrinet/cpn/20261207e-firing-input-from-selection.md).
-- [ ] [Add checked accessors for closed CPN results](projectkoios/petrinet/cpn/20261207f-checked-result-accessors.md).
+- [ ] [Decompose the canonical CPN API into semantic packages](projectkoios/petrinet/cpn/20261207a-semantic-package-decomposition.md).
+- [ ] [Correct CPN identifier and field vocabulary](projectkoios/petrinet/cpn/20261207b-identifier-field-vocabulary.md).
+- [ ] [Simplify the SNAKES engine constructor surface](projectkoios/petrinet/cpn/20261207c-snakes-engine-constructor-surface.md).
+- [ ] [Make SNAKES collaborator direction explicit](projectkoios/petrinet/cpn/20261207d-directional-snakes-collaborator-names.md).
+- [ ] [Make complex CPN records keyword-only](projectkoios/petrinet/cpn/20261207e-keyword-only-complex-records.md).
+- [ ] [Add canonical firing-input construction from selection](projectkoios/petrinet/cpn/20261207f-firing-input-from-selection.md).
+- [ ] [Add checked accessors for closed CPN results](projectkoios/petrinet/cpn/20261207g-checked-result-accessors.md).
 
 ## Deferred tasks
 

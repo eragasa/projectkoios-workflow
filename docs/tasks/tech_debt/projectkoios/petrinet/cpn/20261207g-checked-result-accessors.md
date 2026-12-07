@@ -1,7 +1,7 @@
 # Add checked accessors for closed CPN results
 
-- **Task identity:** `20261207f-checked-result-accessors`
-- **Status:** queued after `20261207e-firing-input-from-selection`
+- **Task identity:** `20261207g-checked-result-accessors`
+- **Status:** queued after `20261207f-firing-input-from-selection`
 - **Owner:** `projectkoios-workflow`
 - **Scope:** enablement, selection, and firing result records
 
