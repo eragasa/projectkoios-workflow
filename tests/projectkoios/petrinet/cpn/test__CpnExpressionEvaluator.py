@@ -32,8 +32,8 @@ from projectkoios.petrinet.cpn.expressions import (
 from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
     CpnBindingAssignment,
-    CpnBindingVariableIdentity,
-    CpnTransitionIdentity,
+    CpnBindingVariableName,
+    CpnTransitionIdentifier,
 )
 from projectkoios.petrinet.cpn.values import (
     CpnValue,
@@ -45,9 +45,7 @@ pytestmark = pytest.mark.software_verification
 SUT = CpnExpressionEvaluator
 
 
-def expression(
-    value: object, kind: CpnValueKind
-) -> CpnValueExpression:
+def expression(value: object, kind: CpnValueKind) -> CpnValueExpression:
     """Evidence ID: Owns no identifier; supports evaluator evidence.
 
     Requirement: Evaluator tests need explicit literal expressions.
@@ -68,10 +66,10 @@ def binding() -> CpnBinding:
     Acceptance: The helper returns ``x = 2`` under one synthetic transition.
     """
     return CpnBinding(
-        CpnTransitionIdentity("transition"),
+        CpnTransitionIdentifier("transition"),
         (
             CpnBindingAssignment(
-                CpnBindingVariableIdentity("x"),
+                CpnBindingVariableName("x"),
                 CpnValue(CpnValueKind.INTEGER, 2),
             ),
         ),
@@ -103,7 +101,7 @@ def test_method__evaluate_value__resolves_literal_and_bound_variable() -> None:
     literal = expression("value", CpnValueKind.STRING)
     variable = CpnValueExpression(
         CpnValueExpressionKind.VARIABLE,
-        variable_identity=CpnBindingVariableIdentity("x"),
+        variable_identity=CpnBindingVariableName("x"),
     )
     assert evaluator.evaluate_value(literal, binding()) is literal.literal
     assert evaluator.evaluate_value(variable, binding()).value == 2
@@ -118,7 +116,7 @@ def test_method__evaluate_value__rejects_absent_variable() -> None:
     """
     variable = CpnValueExpression(
         CpnValueExpressionKind.VARIABLE,
-        variable_identity=CpnBindingVariableIdentity("missing"),
+        variable_identity=CpnBindingVariableName("missing"),
     )
     with pytest.raises(KeyError):
         SUT().evaluate_value(variable, binding())

@@ -15,7 +15,7 @@ from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
     CpnBindingAssignment,
     CpnMarking,
-    CpnMarkingIdentity,
+    CpnMarkingIdentifier,
     CpnPlaceMarking,
 )
 from projectkoios.petrinet.cpn.selection import (
@@ -36,7 +36,7 @@ def predecessor(definition: CpnDefinition) -> CpnMarking:
         CpnValue(CpnValueKind.INTEGER, 1),
     )
     return CpnMarking(
-        CpnMarkingIdentity("marking"),
+        CpnMarkingIdentifier("marking"),
         definition.identity,
         (CpnPlaceMarking(definition.places[0].identity, (token,)),),
     )

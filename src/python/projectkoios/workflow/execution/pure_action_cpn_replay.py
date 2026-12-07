@@ -138,9 +138,7 @@ class ExperimentalWorkflowPureActionCpnReplayService:
             expected_successor = ExperimentalWorkflowCpnMarkingDecoder().decode(
                 bundle.successor_marking_bytes
             )
-            enablement = CpnTransitionEnabler().execute(
-                definition, predecessor
-            )
+            enablement = CpnTransitionEnabler().execute(definition, predecessor)
             directive = None
             if bundle.directive_identity is not None:
                 directive = CpnSelectionDirective(
@@ -155,8 +153,7 @@ class ExperimentalWorkflowPureActionCpnReplayService:
                 directive,
             )
             if (
-                selection.outcome
-                is not CpnSelectionOutcomeKind.SELECTED
+                selection.outcome is not CpnSelectionOutcomeKind.SELECTED
                 or selection.selected_binding != bundle.selected_binding
             ):
                 raise ValueError(

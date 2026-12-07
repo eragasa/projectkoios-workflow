@@ -25,16 +25,15 @@ from projectkoios.petrinet.cpn.definitions import (
 from projectkoios.petrinet.cpn.enablement import (
     CpnEnablementFailure,
     CpnEnablementFailureCode,
-    CpnEnablementFailureIdentity,
     CpnEnablementResult,
-    CpnEnablementResultIdentity,
-    CpnExpressionEvaluatorIdentity,
-    CpnOrderingPolicyIdentity,
-    CpnTransitionEnablerIdentity,
+    CpnEnablementResultContentIdentity,
+    CpnExpressionEvaluatorVersion,
+    CpnOrderingPolicyVersion,
+    CpnTransitionEnablerVersion,
 )
 from projectkoios.petrinet.cpn.markings import (
-    CpnDefinitionIdentity,
-    CpnMarkingIdentity,
+    CpnDefinitionIdentifier,
+    CpnMarkingIdentifier,
 )
 
 pytestmark = pytest.mark.software_verification
@@ -42,13 +41,13 @@ SUT = CpnEnablementResult
 
 
 def arguments() -> tuple[
-    CpnEnablementResultIdentity,
-    CpnDefinitionIdentity,
+    CpnEnablementResultContentIdentity,
+    CpnDefinitionIdentifier,
     CpnSelectionPolicy,
-    CpnMarkingIdentity,
-    CpnExpressionEvaluatorIdentity,
-    CpnOrderingPolicyIdentity,
-    CpnTransitionEnablerIdentity,
+    CpnMarkingIdentifier,
+    CpnExpressionEvaluatorVersion,
+    CpnOrderingPolicyVersion,
+    CpnTransitionEnablerVersion,
 ]:
     """Evidence ID: Owns no identifier; supports result examples.
 
@@ -57,13 +56,13 @@ def arguments() -> tuple[
     Acceptance: The helper returns all correlation fields in constructor order.
     """
     return (
-        CpnEnablementResultIdentity("0" * 64),
-        CpnDefinitionIdentity("definition"),
+        CpnEnablementResultContentIdentity("0" * 64),
+        CpnDefinitionIdentifier("definition"),
         CpnSelectionPolicy.DETERMINISTIC_ONLY,
-        CpnMarkingIdentity("marking"),
-        CpnExpressionEvaluatorIdentity("expression"),
-        CpnOrderingPolicyIdentity("ordering"),
-        CpnTransitionEnablerIdentity("enabler"),
+        CpnMarkingIdentifier("marking"),
+        CpnExpressionEvaluatorVersion("expression"),
+        CpnOrderingPolicyVersion("ordering"),
+        CpnTransitionEnablerVersion("enabler"),
     )
 
 
@@ -80,7 +79,7 @@ def test_constructor__outcome__requires_exactly_one_variant() -> None:
     with pytest.raises(ValueError):
         SUT(*arguments())
     failure = CpnEnablementFailure(
-        CpnEnablementFailureIdentity(arguments()[0]),
+        arguments()[0],
         CpnEnablementFailureCode.INVALID_MARKING,
         "validation",
         "valid",

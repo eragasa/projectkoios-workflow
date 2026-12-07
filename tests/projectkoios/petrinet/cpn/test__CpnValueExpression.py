@@ -26,7 +26,7 @@ from projectkoios.petrinet.cpn.expressions import (
     CpnValueExpressionKind,
 )
 from projectkoios.petrinet.cpn.markings import (
-    CpnBindingVariableIdentity,
+    CpnBindingVariableName,
 )
 from projectkoios.petrinet.cpn.values import (
     CpnValue,
@@ -38,7 +38,9 @@ pytestmark = pytest.mark.software_verification
 SUT = CpnValueExpression
 
 
-def test_constructor__variants__admits_exact_literal_and_variable_forms() -> None:
+def test_constructor__variants__admits_exact_literal_and_variable_forms() -> (
+    None
+):
     """Evidence ID: SV-PETRINET-043
 
     Requirement: The expression is exactly one literal or nominal bound variable.
@@ -46,7 +48,7 @@ def test_constructor__variants__admits_exact_literal_and_variable_forms() -> Non
     Acceptance: Both valid variants preserve their active field and clear the other.
     """
     literal = CpnValue(CpnValueKind.INTEGER, 1)
-    variable = CpnBindingVariableIdentity("x")
+    variable = CpnBindingVariableName("x")
     literal_expression = SUT(CpnValueExpressionKind.LITERAL, literal)
     variable_expression = SUT(
         CpnValueExpressionKind.VARIABLE,
@@ -70,7 +72,7 @@ def test_constructor__variants__admits_exact_literal_and_variable_forms() -> Non
             (
                 CpnValueExpressionKind.LITERAL,
                 CpnValue(CpnValueKind.NONE, None),
-                CpnBindingVariableIdentity("x"),
+                CpnBindingVariableName("x"),
             ),
             id="literal_with_variable",
         ),

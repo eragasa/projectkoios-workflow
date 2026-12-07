@@ -10,21 +10,21 @@ from projectkoios.petrinet.cpn.definitions import (
 )
 from projectkoios.petrinet.cpn.enablement import (
     CpnEnablementResult,
-    CpnEnablementResultIdentity,
-    CpnExpressionEvaluatorIdentity,
-    CpnOrderingPolicyIdentity,
-    CpnTransitionEnablerIdentity,
+    CpnEnablementResultContentIdentity,
+    CpnExpressionEvaluatorVersion,
+    CpnOrderingPolicyVersion,
+    CpnTransitionEnablerVersion,
 )
 from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
     CpnBindingAssignment,
-    CpnBindingVariableIdentity,
-    CpnDefinitionIdentity,
-    CpnMarkingIdentity,
-    CpnTransitionIdentity,
+    CpnBindingVariableName,
+    CpnDefinitionIdentifier,
+    CpnMarkingIdentifier,
+    CpnTransitionIdentifier,
 )
 from projectkoios.petrinet.cpn.selection import (
-    CpnBindingSelectorIdentity,
+    CpnBindingSelectorVersion,
     CpnSelectionOutcomeKind,
     CpnSelectionResult,
 )
@@ -128,21 +128,19 @@ def _selected_binding(
 ) -> CpnBinding:
     assignments = (
         CpnBindingAssignment(
-            variable_identity=CpnBindingVariableIdentity("count"),
+            variable_identity=CpnBindingVariableName("count"),
             value=CpnValue(
                 kind=CpnValueKind.INTEGER,
                 value=count,
             ),
         ),
         CpnBindingAssignment(
-            variable_identity=CpnBindingVariableIdentity("label"),
+            variable_identity=CpnBindingVariableName("label"),
             value=CpnValue(kind=label_kind, value=label),
         ),
     )
     return CpnBinding(
-        transition_identity=CpnTransitionIdentity(
-            "fixture.transition"
-        ),
+        transition_identity=CpnTransitionIdentifier("fixture.transition"),
         assignments=tuple(reversed(assignments)) if reverse else assignments,
     )
 
@@ -151,30 +149,24 @@ def _selected_binding_evidence(
     binding: CpnBinding | None = None,
 ) -> ExperimentalWorkflowSelectedBindingEvidence:
     selected_binding = binding or _selected_binding()
-    ordering_identity = CpnOrderingPolicyIdentity(
-        "fixture.ordering"
-    )
+    ordering_identity = CpnOrderingPolicyVersion("fixture.ordering")
     enablement = CpnEnablementResult(
-        identity=CpnEnablementResultIdentity("1" * 64),
-        definition_identity=CpnDefinitionIdentity(
-            "fixture.definition"
-        ),
+        identity=CpnEnablementResultContentIdentity("1" * 64),
+        definition_identity=CpnDefinitionIdentifier("fixture.definition"),
         selection_policy=CpnSelectionPolicy.DETERMINISTIC_ONLY,
-        marking_identity=CpnMarkingIdentity("fixture.marking"),
-        expression_evaluator_identity=CpnExpressionEvaluatorIdentity(
+        marking_identity=CpnMarkingIdentifier("fixture.marking"),
+        expression_evaluator_identity=CpnExpressionEvaluatorVersion(
             "fixture.expression"
         ),
         ordering_policy_identity=ordering_identity,
-        transition_enabler_identity=CpnTransitionEnablerIdentity(
+        transition_enabler_identity=CpnTransitionEnablerVersion(
             "fixture.enabler"
         ),
         enabled_bindings=(selected_binding,),
     )
     selection = CpnSelectionResult(
         enablement_result_identity=enablement.identity,
-        selector_identity=CpnBindingSelectorIdentity(
-            "fixture.selector"
-        ),
+        selector_identity=CpnBindingSelectorVersion("fixture.selector"),
         ordering_policy_identity=ordering_identity,
         outcome=CpnSelectionOutcomeKind.SELECTED,
         selected_binding=selected_binding,
@@ -342,9 +334,7 @@ def test_selected_binding_evidence_rejects_changed_enablement_link() -> None:
     evidence = _selected_binding_evidence()
     changed_selection = replace(
         evidence.selection_result,
-        enablement_result_identity=CpnEnablementResultIdentity(
-            "2" * 64
-        ),
+        enablement_result_identity=CpnEnablementResultContentIdentity("2" * 64),
     )
 
     with pytest.raises(ValueError, match="differs from enablement"):
@@ -358,9 +348,7 @@ def test_selected_binding_evidence_rejects_changed_ordering_policy() -> None:
     evidence = _selected_binding_evidence()
     changed_selection = replace(
         evidence.selection_result,
-        ordering_policy_identity=CpnOrderingPolicyIdentity(
-            "other.ordering"
-        ),
+        ordering_policy_identity=CpnOrderingPolicyVersion("other.ordering"),
     )
 
     with pytest.raises(ValueError, match="ordering differs"):
@@ -409,7 +397,7 @@ def test_factory_derives_context_digest_and_canonical_sdk_request() -> None:
 def test_factory_rejects_selected_binding_for_another_transition() -> None:
     selected = _selected_binding()
     wrong = CpnBinding(
-        transition_identity=CpnTransitionIdentity("other"),
+        transition_identity=CpnTransitionIdentifier("other"),
         assignments=selected.assignments,
     )
 
@@ -424,14 +412,14 @@ def test_factory_rejects_wrong_selected_definition_or_predecessor() -> None:
     wrong_definition = ExperimentalWorkflowSelectedBindingEvidence(
         enablement_result=replace(
             evidence.enablement_result,
-            definition_identity=CpnDefinitionIdentity("other"),
+            definition_identity=CpnDefinitionIdentifier("other"),
         ),
         selection_result=evidence.selection_result,
     )
     wrong_predecessor = ExperimentalWorkflowSelectedBindingEvidence(
         enablement_result=replace(
             evidence.enablement_result,
-            marking_identity=CpnMarkingIdentity("other"),
+            marking_identity=CpnMarkingIdentifier("other"),
         ),
         selection_result=evidence.selection_result,
     )
@@ -479,14 +467,10 @@ def test_predecessor_change_cannot_reuse_the_same_request_identity() -> None:
 
 def test_encoder_rejects_oversized_values_and_identities() -> None:
     oversized_string = CpnBinding(
-        transition_identity=CpnTransitionIdentity(
-            "fixture.transition"
-        ),
+        transition_identity=CpnTransitionIdentifier("fixture.transition"),
         assignments=(
             CpnBindingAssignment(
-                variable_identity=CpnBindingVariableIdentity(
-                    "value"
-                ),
+                variable_identity=CpnBindingVariableName("value"),
                 value=CpnValue(
                     CpnValueKind.STRING,
                     "x" * 4097,
@@ -495,7 +479,7 @@ def test_encoder_rejects_oversized_values_and_identities() -> None:
         ),
     )
     oversized_identity = CpnBinding(
-        transition_identity=CpnTransitionIdentity("x" * 513),
+        transition_identity=CpnTransitionIdentifier("x" * 513),
         assignments=(),
     )
 

@@ -11,7 +11,7 @@ flowchart TD
     T[Validate colors and expressions]
     C[Validate input modes and arc compatibility]
     O[Canonical ordering]
-    H[Compute definition identity]
+    H[Validate definition identifier]
     D[Immutable CpnDefinition]
 
     I --> R

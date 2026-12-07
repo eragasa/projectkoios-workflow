@@ -14,6 +14,7 @@ Their tests are software verification only.
 from dataclasses import dataclass
 from typing import Any
 
+from .identity import CpnOwnerScopedIdentifier
 from .values import (
     CpnToken,
     CpnValue,
@@ -22,8 +23,8 @@ from .values import (
 
 
 @dataclass(frozen=True, slots=True)
-class CpnDefinitionIdentity:
-    """Nominal identity of one exact generic net definition.
+class CpnDefinitionIdentifier(CpnOwnerScopedIdentifier):
+    """Owner-scoped identifier of one exact generic net definition.
 
     Parameters
     ----------
@@ -41,17 +42,22 @@ class CpnDefinitionIdentity:
 
     value: str
 
+    @classmethod
+    def identifier_domain(cls) -> str:
+        """Return the net-definition identifier domain."""
+        return "definition"
+
     def __post_init__(self) -> None:
         """Validate the exact built-in nonempty string boundary."""
         if type(self.value) is not str:
-            raise TypeError("definition identity value must be a string")
+            raise TypeError("definition identifier value must be a string")
         if not self.value:
-            raise ValueError("definition identity value must not be empty")
+            raise ValueError("definition identifier value must not be empty")
 
 
 @dataclass(frozen=True, slots=True)
-class CpnMarkingIdentity:
-    """Nominal identity of one exact semantic generic marking.
+class CpnMarkingIdentifier(CpnOwnerScopedIdentifier):
+    """Owner-scoped identifier of one exact semantic generic marking.
 
     Parameters
     ----------
@@ -69,17 +75,86 @@ class CpnMarkingIdentity:
 
     value: str
 
+    @classmethod
+    def identifier_domain(cls) -> str:
+        """Return the marking identifier domain."""
+        return "marking"
+
     def __post_init__(self) -> None:
         """Validate the exact built-in nonempty string boundary."""
         if type(self.value) is not str:
-            raise TypeError("marking identity value must be a string")
+            raise TypeError("marking identifier value must be a string")
         if not self.value:
-            raise ValueError("marking identity value must not be empty")
+            raise ValueError("marking identifier value must not be empty")
 
 
 @dataclass(frozen=True, slots=True)
-class CpnPlaceIdentity:
-    """Nominal identity of one place in a generic net definition.
+class CpnPlaceIdentifier(CpnOwnerScopedIdentifier):
+    """Owner-scoped identifier of one place in a generic net definition.
+
+    Parameters
+    ----------
+    value
+        Nonempty owner-local lexical identity.
+
+    Raises
+    ------
+    TypeError
+        ``value`` is not an exact built-in string.
+    ValueError
+        ``value`` is empty.
+    """
+
+    value: str
+
+    @classmethod
+    def identifier_domain(cls) -> str:
+        """Return the place identifier domain."""
+        return "place"
+
+    def __post_init__(self) -> None:
+        """Validate the exact built-in nonempty string boundary."""
+        if type(self.value) is not str:
+            raise TypeError("place identifier value must be a string")
+        if not self.value:
+            raise ValueError("place identifier value must not be empty")
+
+
+@dataclass(frozen=True, slots=True)
+class CpnTransitionIdentifier(CpnOwnerScopedIdentifier):
+    """Owner-scoped identifier of one transition in a generic net definition.
+
+    Parameters
+    ----------
+    value
+        Nonempty owner-local lexical identity.
+
+    Raises
+    ------
+    TypeError
+        ``value`` is not an exact built-in string.
+    ValueError
+        ``value`` is empty.
+    """
+
+    value: str
+
+    @classmethod
+    def identifier_domain(cls) -> str:
+        """Return the transition identifier domain."""
+        return "transition"
+
+    def __post_init__(self) -> None:
+        """Validate the exact built-in nonempty string boundary."""
+        if type(self.value) is not str:
+            raise TypeError("transition identifier value must be a string")
+        if not self.value:
+            raise ValueError("transition identifier value must not be empty")
+
+
+@dataclass(frozen=True, slots=True)
+class CpnBindingVariableName:
+    """Transition-local name of one variable in a transition binding.
 
     Parameters
     ----------
@@ -99,63 +174,9 @@ class CpnPlaceIdentity:
     def __post_init__(self) -> None:
         """Validate the exact built-in nonempty string boundary."""
         if type(self.value) is not str:
-            raise TypeError("place identity value must be a string")
+            raise TypeError("binding variable name value must be a string")
         if not self.value:
-            raise ValueError("place identity value must not be empty")
-
-
-@dataclass(frozen=True, slots=True)
-class CpnTransitionIdentity:
-    """Nominal identity of one transition in a generic net definition.
-
-    Parameters
-    ----------
-    value
-        Nonempty owner-local lexical identity.
-
-    Raises
-    ------
-    TypeError
-        ``value`` is not an exact built-in string.
-    ValueError
-        ``value`` is empty.
-    """
-
-    value: str
-
-    def __post_init__(self) -> None:
-        """Validate the exact built-in nonempty string boundary."""
-        if type(self.value) is not str:
-            raise TypeError("transition identity value must be a string")
-        if not self.value:
-            raise ValueError("transition identity value must not be empty")
-
-
-@dataclass(frozen=True, slots=True)
-class CpnBindingVariableIdentity:
-    """Nominal identity of one variable in a transition binding.
-
-    Parameters
-    ----------
-    value
-        Nonempty owner-local lexical identity.
-
-    Raises
-    ------
-    TypeError
-        ``value`` is not an exact built-in string.
-    ValueError
-        ``value`` is empty.
-    """
-
-    value: str
-
-    def __post_init__(self) -> None:
-        """Validate the exact built-in nonempty string boundary."""
-        if type(self.value) is not str:
-            raise TypeError("binding variable identity value must be a string")
-        if not self.value:
-            raise ValueError("binding variable identity value must not be empty")
+            raise ValueError("binding variable name value must not be empty")
 
 
 def _value_order_key(value: CpnValue) -> tuple[str, Any]:
@@ -199,13 +220,13 @@ class CpnPlaceMarking:
         One individual token identity occurs more than once.
     """
 
-    place_identity: CpnPlaceIdentity
+    place_identity: CpnPlaceIdentifier
     tokens: tuple[CpnToken, ...]
 
     def __post_init__(self) -> None:
         """Validate and canonicalize the owned semantic multiset."""
-        if type(self.place_identity) is not CpnPlaceIdentity:
-            raise TypeError("place_identity must be CpnPlaceIdentity")
+        if type(self.place_identity) is not CpnPlaceIdentifier:
+            raise TypeError("place_identity must be CpnPlaceIdentifier")
         if type(self.tokens) is not tuple or any(
             type(token) is not CpnToken for token in self.tokens
         ):
@@ -216,7 +237,9 @@ class CpnPlaceMarking:
             if token.token_identity is not None
         )
         if len(set(identities)) != len(identities):
-            raise ValueError("identified token identities must be unique at a place")
+            raise ValueError(
+                "identified token identities must be unique at a place"
+            )
         object.__setattr__(
             self, "tokens", tuple(sorted(self.tokens, key=_token_order_key))
         )
@@ -250,17 +273,17 @@ class CpnMarking:
     later validator. Revision and wire-schema state are deliberately absent.
     """
 
-    identity: CpnMarkingIdentity
-    definition_identity: CpnDefinitionIdentity
+    identity: CpnMarkingIdentifier
+    definition_identity: CpnDefinitionIdentifier
     places: tuple[CpnPlaceMarking, ...]
 
     def __post_init__(self) -> None:
         """Validate complete owned state and canonicalize place order."""
-        if type(self.identity) is not CpnMarkingIdentity:
-            raise TypeError("identity must be CpnMarkingIdentity")
-        if type(self.definition_identity) is not CpnDefinitionIdentity:
+        if type(self.identity) is not CpnMarkingIdentifier:
+            raise TypeError("identity must be CpnMarkingIdentifier")
+        if type(self.definition_identity) is not CpnDefinitionIdentifier:
             raise TypeError(
-                "definition_identity must be CpnDefinitionIdentity"
+                "definition_identity must be CpnDefinitionIdentifier"
             )
         if type(self.places) is not tuple or any(
             type(place) is not CpnPlaceMarking for place in self.places
@@ -282,7 +305,11 @@ class CpnMarking:
         object.__setattr__(
             self,
             "places",
-            tuple(sorted(self.places, key=lambda place: place.place_identity.value)),
+            tuple(
+                sorted(
+                    self.places, key=lambda place: place.place_identity.value
+                )
+            ),
         )
 
 
@@ -303,15 +330,13 @@ class CpnBindingAssignment:
         A field does not have its exact owner-local nominal type.
     """
 
-    variable_identity: CpnBindingVariableIdentity
+    variable_identity: CpnBindingVariableName
     value: CpnValue
 
     def __post_init__(self) -> None:
         """Validate exact nominal assignment components."""
-        if type(self.variable_identity) is not CpnBindingVariableIdentity:
-            raise TypeError(
-                "variable_identity must be CpnBindingVariableIdentity"
-            )
+        if type(self.variable_identity) is not CpnBindingVariableName:
+            raise TypeError("variable_identity must be CpnBindingVariableName")
         if type(self.value) is not CpnValue:
             raise TypeError("value must be CpnValue")
 
@@ -337,18 +362,17 @@ class CpnBinding:
         A variable identity occurs more than once.
     """
 
-    transition_identity: CpnTransitionIdentity
+    transition_identity: CpnTransitionIdentifier
     assignments: tuple[CpnBindingAssignment, ...]
 
     def __post_init__(self) -> None:
         """Validate the intrinsic ordered-binding structure."""
-        if type(self.transition_identity) is not CpnTransitionIdentity:
+        if type(self.transition_identity) is not CpnTransitionIdentifier:
             raise TypeError(
-                "transition_identity must be CpnTransitionIdentity"
+                "transition_identity must be CpnTransitionIdentifier"
             )
         if type(self.assignments) is not tuple or any(
-            type(item) is not CpnBindingAssignment
-            for item in self.assignments
+            type(item) is not CpnBindingAssignment for item in self.assignments
         ):
             raise TypeError(
                 "assignments must be a tuple of CpnBindingAssignment"

@@ -25,13 +25,13 @@ from dataclasses import FrozenInstanceError
 import pytest
 
 from projectkoios.petrinet.cpn.markings import (
-    CpnPlaceIdentity,
+    CpnPlaceIdentifier,
     CpnPlaceMarking,
 )
 from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentity,
+    CpnColorIdentifier,
     CpnToken,
-    CpnTokenIdentity,
+    CpnTokenIdentifier,
     CpnValue,
     CpnValueKind,
 )
@@ -49,13 +49,15 @@ def make_token(label: str, identity: str | None = None) -> CpnToken:
     Acceptance: The helper returns the corresponding public token.
     """
     return CpnToken(
-        CpnColorIdentity("color"),
+        CpnColorIdentifier("color"),
         CpnValue(CpnValueKind.STRING, label),
-        None if identity is None else CpnTokenIdentity(identity),
+        None if identity is None else CpnTokenIdentifier(identity),
     )
 
 
-def test_constructor__multiset__preserves_anonymous_multiplicity_and_order() -> None:
+def test_constructor__multiset__preserves_anonymous_multiplicity_and_order() -> (
+    None
+):
     """Evidence ID: SV-PETRINET-026
 
     Requirement: Repeated equal anonymous tokens remain present while representation
@@ -64,7 +66,7 @@ def test_constructor__multiset__preserves_anonymous_multiplicity_and_order() -> 
     Acceptance: Two equal anonymous tokens are retained and reversed constructions
     of unequal tokens produce equal canonical state.
     """
-    place = CpnPlaceIdentity("ready")
+    place = CpnPlaceIdentifier("ready")
     anonymous = make_token("a")
     first = SUT(place, (make_token("b"), anonymous, anonymous))
     second = SUT(place, (anonymous, make_token("b"), anonymous))
@@ -72,7 +74,9 @@ def test_constructor__multiset__preserves_anonymous_multiplicity_and_order() -> 
     assert first.tokens == (anonymous, anonymous, make_token("b"))
 
 
-def test_constructor__canonical_order__covers_every_token_key_dimension() -> None:
+def test_constructor__canonical_order__covers_every_token_key_dimension() -> (
+    None
+):
     """Evidence ID: SV-PETRINET-038
 
     Requirement: Canonical token order covers color, value kind/value, anonymity,
@@ -81,8 +85,8 @@ def test_constructor__canonical_order__covers_every_token_key_dimension() -> Non
     Acceptance: Reverse construction stores the exact hand-ordered sequence spanning
     every ordering-key dimension.
     """
-    color_a = CpnColorIdentity("a")
-    color_z = CpnColorIdentity("z")
+    color_a = CpnColorIdentifier("a")
+    color_z = CpnColorIdentifier("z")
     integer = CpnValue(CpnValueKind.INTEGER, 1)
     none = CpnValue(CpnValueKind.NONE, None)
     string_a = CpnValue(CpnValueKind.STRING, "a")
@@ -92,11 +96,11 @@ def test_constructor__canonical_order__covers_every_token_key_dimension() -> Non
         CpnToken(color_z, integer),
         CpnToken(color_z, none),
         CpnToken(color_z, string_a),
-        CpnToken(color_z, string_a, CpnTokenIdentity("a")),
-        CpnToken(color_z, string_a, CpnTokenIdentity("b")),
+        CpnToken(color_z, string_a, CpnTokenIdentifier("a")),
+        CpnToken(color_z, string_a, CpnTokenIdentifier("b")),
         CpnToken(color_z, string_b),
     )
-    place = SUT(CpnPlaceIdentity("ready"), tuple(reversed(ordered)))
+    place = SUT(CpnPlaceIdentifier("ready"), tuple(reversed(ordered)))
     assert place.tokens == ordered
 
 
@@ -107,7 +111,7 @@ def test_constructor__immutability__produces_frozen_record() -> None:
 
     Acceptance: Assigning its token tuple raises ``FrozenInstanceError``.
     """
-    place = SUT(CpnPlaceIdentity("ready"), ())
+    place = SUT(CpnPlaceIdentifier("ready"), ())
     with pytest.raises(FrozenInstanceError):
         place.tokens = ()  # type: ignore[misc]
 
@@ -121,7 +125,7 @@ def test_constructor__identified_tokens__rejects_duplicate_identity() -> None:
     Acceptance: Repeated equal and conflicting uses of one identity raise
     ``ValueError`` exactly.
     """
-    place = CpnPlaceIdentity("ready")
+    place = CpnPlaceIdentifier("ready")
     with pytest.raises(ValueError):
         SUT(place, (make_token("a", "token"), make_token("a", "token")))
     with pytest.raises(ValueError):
@@ -133,11 +137,11 @@ def test_constructor__identified_tokens__rejects_duplicate_identity() -> None:
     [
         pytest.param(("ready", ()), id="lexical_place_identity"),
         pytest.param(
-            (CpnPlaceIdentity("ready"), []),
+            (CpnPlaceIdentifier("ready"), []),
             id="mutable_token_collection",
         ),
         pytest.param(
-            (CpnPlaceIdentity("ready"), ("token",)),
+            (CpnPlaceIdentifier("ready"), ("token",)),
             id="non_token_member",
         ),
     ],

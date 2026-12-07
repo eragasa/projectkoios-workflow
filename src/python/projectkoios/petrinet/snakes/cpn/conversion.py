@@ -16,8 +16,8 @@ from projectkoios.petrinet.cpn.firing import (
 from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
     CpnBindingAssignment,
-    CpnBindingVariableIdentity,
-    CpnPlaceIdentity,
+    CpnBindingVariableName,
+    CpnPlaceIdentifier,
     CpnPlaceMarking,
 )
 from projectkoios.petrinet.cpn.values import CpnValue, CpnValueKind
@@ -59,7 +59,7 @@ class SnakesModeToCpnBindingConverter:
             demands = constructed.translation_for(name).inputs
             for mode in constructed.net.transition(name).modes():
                 wrappers: list[SnakesTokenOccurrence] = []
-                by_variable: dict[CpnBindingVariableIdentity, CpnValue] = {}
+                by_variable: dict[CpnBindingVariableName, CpnValue] = {}
                 read_keys: set[tuple[str, str]] = set()
                 valid = True
                 for demand in demands:
@@ -278,7 +278,7 @@ class SnakesFiringToCpnConverter:
 
     @staticmethod
     def _occurrence_ordinal(
-        place_identity: CpnPlaceIdentity,
+        place_identity: CpnPlaceIdentifier,
         wrapper: SnakesTokenOccurrence,
     ) -> int:
         """Decode only the adapter-owned canonical input occurrence key."""

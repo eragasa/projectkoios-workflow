@@ -25,7 +25,7 @@ import pytest
 
 from projectkoios.petrinet.cpn.markings import (
     CpnBindingAssignment,
-    CpnBindingVariableIdentity,
+    CpnBindingVariableName,
 )
 from projectkoios.petrinet.cpn.values import (
     CpnValue,
@@ -45,7 +45,7 @@ def test_constructor__fields__preserves_nominal_variable_and_value() -> None:
 
     Acceptance: Both public fields retain the supplied objects by identity.
     """
-    variable = CpnBindingVariableIdentity("x")
+    variable = CpnBindingVariableName("x")
     value = CpnValue(CpnValueKind.INTEGER, 1)
     assignment = SUT(variable, value)
     assert assignment.variable_identity is variable
@@ -60,7 +60,7 @@ def test_constructor__immutability__produces_frozen_record() -> None:
     Acceptance: Assigning its value raises ``FrozenInstanceError``.
     """
     assignment = SUT(
-        CpnBindingVariableIdentity("x"),
+        CpnBindingVariableName("x"),
         CpnValue(CpnValueKind.INTEGER, 1),
     )
     with pytest.raises(FrozenInstanceError):
@@ -77,7 +77,7 @@ def test_constructor__immutability__produces_frozen_record() -> None:
             id="lexical_variable_identity",
         ),
         pytest.param(
-            (CpnBindingVariableIdentity("x"), 1),
+            (CpnBindingVariableName("x"), 1),
             id="untagged_value",
         ),
     ],

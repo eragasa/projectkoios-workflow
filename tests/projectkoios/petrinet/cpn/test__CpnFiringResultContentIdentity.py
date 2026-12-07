@@ -1,12 +1,12 @@
-r"""Software verification of ``CpnSelectionResultIdentity``.
+r"""Software verification of ``CpnFiringResultContentIdentity``.
 
 Evidence profile: routine
 
-Bounded artifact scope: the public ``CpnSelectionResultIdentity`` contract.
+Bounded artifact scope: the public ``CpnFiringResultContentIdentity`` contract.
 
 Facet and represented meaning
 
-Content identity of one closed selection result.
+Content identity of one closed firing outcome.
 
 Intrinsic and cross-object scope
 
@@ -19,20 +19,20 @@ This is software verification, not scientific validation or UQ.
 
 import pytest
 
-from projectkoios.petrinet.cpn.selection import (
-    CpnSelectionResultIdentity,
+from projectkoios.petrinet.cpn.firing import (
+    CpnFiringResultContentIdentity,
 )
 
 pytestmark = pytest.mark.software_verification
-SUT = CpnSelectionResultIdentity
+SUT = CpnFiringResultContentIdentity
 
 
 def test_constructor__digest_boundary__accepts_exact_digest_only() -> None:
-    """Evidence ID: SV-PETRINET-111
+    """Evidence ID: SV-PETRINET-129
 
-    Requirement: Selection-result identities use lowercase SHA-256 spellings.
+    Requirement: Firing-result identities use lowercase SHA-256 spellings.
 
-    Acceptance: One valid digest is retained and malformed text is rejected.
+    Acceptance: A valid digest is retained and malformed text rejected.
     """
     assert SUT("0" * 64).value == "0" * 64
     with pytest.raises(ValueError):

@@ -1,12 +1,12 @@
-r"""Software verification of ``CpnTransitionFirerIdentity``.
+r"""Software verification of ``CpnBindingSelectorVersion``.
 
 Evidence profile: routine
 
-Bounded artifact scope: the public ``CpnTransitionFirerIdentity`` contract.
+Bounded artifact scope: the public ``CpnBindingSelectorVersion`` contract.
 
 Facet and represented meaning
 
-Nominal identity of exact pure-firing semantics.
+Nominal identity of exact selector semantics.
 
 Intrinsic and cross-object scope
 
@@ -14,23 +14,23 @@ The exact immutable lexical boundary is covered.
 
 VVUQ and scientific exclusions
 
-This is software verification, not external execution or scientific validation.
+This is software verification, not scientific validation or UQ.
 """
 
 import pytest
 
-from projectkoios.petrinet.cpn.firing import (
-    CpnTransitionFirerIdentity,
+from projectkoios.petrinet.cpn.selection import (
+    CpnBindingSelectorVersion,
 )
 
 pytestmark = pytest.mark.software_verification
-SUT = CpnTransitionFirerIdentity
+SUT = CpnBindingSelectorVersion
 
 
 def test_constructor__nominality__rejects_empty_and_wrong_types() -> None:
-    """Evidence ID: SV-PETRINET-130
+    """Evidence ID: SV-PETRINET-109
 
-    Requirement: Firer identities are exact nonempty strings.
+    Requirement: Selector identities are exact nonempty strings.
 
     Acceptance: Empty and non-string values raise documented exceptions.
     """

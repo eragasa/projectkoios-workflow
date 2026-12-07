@@ -1,4 +1,4 @@
-r"""Software verification of ``CpnColorIdentity``.
+r"""Software verification of ``CpnColorIdentifier``.
 
 Evidence profile: routine
 
@@ -25,12 +25,12 @@ from dataclasses import FrozenInstanceError
 import pytest
 
 from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentity,
+    CpnColorIdentifier,
 )
 
 pytestmark = pytest.mark.software_verification
 
-SUT = CpnColorIdentity
+SUT = CpnColorIdentifier
 
 
 def test_constructor__fields__preserves_nonempty_exact_string() -> None:
@@ -51,7 +51,9 @@ def test_constructor__fields__preserves_nonempty_exact_string() -> None:
         pytest.param(True, id="boolean"),
     ],
 )
-def test_constructor__semantic_types__rejects_non_strings(value: object) -> None:
+def test_constructor__semantic_types__rejects_non_strings(
+    value: object,
+) -> None:
     """Evidence ID: SV-PETRINET-002
 
     Requirement: Color identity values accept only exact built-in strings.

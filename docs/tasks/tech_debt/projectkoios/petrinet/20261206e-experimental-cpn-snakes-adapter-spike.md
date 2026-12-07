@@ -1,7 +1,7 @@
 # Implement the experimental canonical CPN and SNAKES adapter spike
 
 - **Task identity:** `20261206e-experimental-cpn-snakes-adapter-spike`
-- **Status:** reviewed implementation committed locally; authorized converter naming and package correction validated; follow-up local commit authorization pending
+- **Status:** reviewed implementation and authorized CPN terminology corrections validated locally; production adoption remains gated
 - **Owner:** `projectkoios-workflow` during Petri-net package incubation
 - **Source scopes:** `projectkoios.petrinet.cpn` and `projectkoios.petrinet.snakes`
 - **Architecture base:** `c83d34be5214ddbdb705d302c95a3588f902d964`
@@ -115,6 +115,10 @@ stateDiagram-v2
 - [x] Remove the old namespace only after all in-repository imports and tests use owning `Cpn*` modules; add no compatibility alias layer.
 - [x] Preserve canonical JSON bytes, content-identity domains, validation behavior, ordering, and semantic results while explicitly allowing Python class and module identities to change.
 - [x] Add package-boundary tests proving focused imports, the new dependency direction, minimal `__init__.py`, and absence of legacy aliases.
+- [x] Replace generic `*Identity` naming with owner-scoped `*Identifier`, transition-local `*Name`, canonical `*ContentIdentity`, or exact `*Version` terminology.
+- [x] Add nominal ABCs in focused `identity.py` without exporting them through the package initializer.
+- [x] Remove redundant enablement/firing failure-identity wrappers and retain the corresponding result content identity directly.
+- [x] Preserve historical represented-state type labels so canonical content identities remain unchanged across the Python terminology correction.
 
 ## Slice 2 — exact optional SNAKES dependency
 
@@ -180,17 +184,17 @@ stateDiagram-v2
 
 ## Current validation evidence
 
-- Workflow suite: 594 passed.
+- Workflow suite: 596 passed.
 - SDK suite: 176 passed.
 - Adapter-focused suite: 48 passed, including same-version path-shadow rejection, complete firing-audit parity, equal-successor adversarial coordinate mismatches, and a retained-input/generated-output lexical-key collision vector.
 - Independent implementation review resolved the two original blockers and the follow-up lexical-key collision; final `ReviewOutcome: NO_BLOCKING_FINDINGS` and `OperatorRequest: NONE`.
 - Ruff passed for production, Workflow tests, SDK source, and SDK tests.
-- mypy passed for 111 production source files.
+- mypy passed for 112 production source files.
 - `uv sync --locked --all-packages --all-extras` resolved the exact optional revision.
 - Wheel and sdist builds passed; wheel metadata retains `snakes-spike` as an optional direct-VCS extra and includes typed CPN and SNAKES packages.
 - A clean base wheel environment imported `CpnValue` and `SnakesExecutionEngine` with no `snakes` module installed.
 - A clean exact-SNAKES wheel environment passed all 35 real-SNAKES engine vectors.
-- All 12 SNAKES architecture Mermaid diagrams rendered successfully with Mermaid CLI after the converter package correction.
+- All 12 SNAKES architecture Mermaid diagrams and all 17 CPN architecture Mermaid diagrams rendered successfully with Mermaid CLI after the naming corrections.
 - Architecture/topology tests and `git diff --check` passed.
 
 ## Review gate

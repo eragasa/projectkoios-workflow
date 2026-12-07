@@ -22,8 +22,7 @@ import pytest
 from projectkoios.petrinet.cpn.enablement import (
     CpnEnablementFailure,
     CpnEnablementFailureCode,
-    CpnEnablementFailureIdentity,
-    CpnEnablementResultIdentity,
+    CpnEnablementResultContentIdentity,
 )
 
 pytestmark = pytest.mark.software_verification
@@ -38,9 +37,7 @@ def test_constructor__closed_failure__retains_exact_fields() -> None:
     Acceptance: Every supplied field is preserved exactly and state is frozen.
     """
     failure = SUT(
-        CpnEnablementFailureIdentity(
-            CpnEnablementResultIdentity("0" * 64)
-        ),
+        CpnEnablementResultContentIdentity("0" * 64),
         CpnEnablementFailureCode.INVALID_MARKING,
         "marking_validation",
         "compatible marking",
@@ -87,9 +84,7 @@ def test_constructor__text_fields__rejects_empty_values(field: str) -> None:
     values[field_names.index(field)] = ""
     with pytest.raises(ValueError):
         SUT(
-            CpnEnablementFailureIdentity(
-                CpnEnablementResultIdentity("0" * 64)
-            ),
+            CpnEnablementResultContentIdentity("0" * 64),
             CpnEnablementFailureCode.INVALID_MARKING,
             values[0],
             values[1],

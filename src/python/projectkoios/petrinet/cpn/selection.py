@@ -17,9 +17,10 @@ from typing import final
 from .definitions import CpnDefinition, CpnSelectionPolicy
 from .enablement import (
     CpnEnablementResult,
-    CpnEnablementResultIdentity,
-    CpnOrderingPolicyIdentity,
+    CpnEnablementResultContentIdentity,
+    CpnOrderingPolicyVersion,
 )
+from .identity import CpnContentIdentity, CpnSemanticsVersion
 from .markings import CpnBinding
 
 
@@ -62,15 +63,22 @@ def _binding_state(binding: CpnBinding) -> dict[str, object]:
 
 
 @dataclass(frozen=True, slots=True)
-class CpnSelectionDirectiveIdentity:
+class CpnSelectionDirectiveContentIdentity(CpnContentIdentity):
     """Content identity of one explicit selection directive."""
 
     value: str
 
+    @classmethod
+    def content_identity_domain(cls) -> str:
+        """Return the selection-directive content-identity domain."""
+        return "selection_directive"
+
     def __post_init__(self) -> None:
         """Require one exact lowercase SHA-256 spelling."""
         if type(self.value) is not str:
-            raise TypeError("selection directive identity value must be a string")
+            raise TypeError(
+                "selection directive identity value must be a string"
+            )
         if (
             len(self.value) != 64
             or self.value != self.value.lower()
@@ -82,10 +90,15 @@ class CpnSelectionDirectiveIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class CpnSelectionResultIdentity:
+class CpnSelectionResultContentIdentity(CpnContentIdentity):
     """Content identity of one closed selection result."""
 
     value: str
+
+    @classmethod
+    def content_identity_domain(cls) -> str:
+        """Return the selection-result content-identity domain."""
+        return "selection_result"
 
     def __post_init__(self) -> None:
         """Require one exact lowercase SHA-256 spelling."""
@@ -102,39 +115,44 @@ class CpnSelectionResultIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class CpnBindingSelectorIdentity:
-    """Nominal identity of exact binding-selection semantics."""
+class CpnBindingSelectorVersion(CpnSemanticsVersion):
+    """Version of exact binding-selection semantics."""
 
     value: str
+
+    @classmethod
+    def semantics_domain(cls) -> str:
+        """Return the binding-selection semantics domain."""
+        return "binding_selector"
 
     def __post_init__(self) -> None:
         """Require one exact nonempty built-in string."""
         if type(self.value) is not str:
-            raise TypeError("binding selector identity value must be a string")
+            raise TypeError("binding selector version value must be a string")
         if not self.value:
-            raise ValueError("binding selector identity value must not be empty")
+            raise ValueError("binding selector version value must not be empty")
 
 
 @dataclass(frozen=True, slots=True)
 class CpnSelectionDirective:
     """Explicit request for one binding from one exact enablement result."""
 
-    enablement_result_identity: CpnEnablementResultIdentity
+    enablement_result_identity: CpnEnablementResultContentIdentity
     binding: CpnBinding
-    identity: CpnSelectionDirectiveIdentity = field(init=False)
+    identity: CpnSelectionDirectiveContentIdentity = field(init=False)
 
     def __post_init__(self) -> None:
         """Validate exact fields and derive the content identity."""
         if type(self.enablement_result_identity) is not (
-            CpnEnablementResultIdentity
+            CpnEnablementResultContentIdentity
         ):
             raise TypeError(
                 "enablement_result_identity must be "
-                "CpnEnablementResultIdentity"
+                "CpnEnablementResultContentIdentity"
             )
         if type(self.binding) is not CpnBinding:
             raise TypeError("binding must be CpnBinding")
-        identity = CpnSelectionDirectiveIdentity(
+        identity = CpnSelectionDirectiveContentIdentity(
             _digest(
                 {
                     "domain": (
@@ -170,24 +188,24 @@ class CpnSelectionFailureCode(StrEnum):
 class CpnSelectionResult:
     """One identity-bound selected, empty, no-match, or failure outcome."""
 
-    enablement_result_identity: CpnEnablementResultIdentity
-    selector_identity: CpnBindingSelectorIdentity
-    ordering_policy_identity: CpnOrderingPolicyIdentity
+    enablement_result_identity: CpnEnablementResultContentIdentity
+    selector_identity: CpnBindingSelectorVersion
+    ordering_policy_identity: CpnOrderingPolicyVersion
     outcome: CpnSelectionOutcomeKind
     selected_binding: CpnBinding | None = None
     directive: CpnSelectionDirective | None = None
     failure_code: CpnSelectionFailureCode | None = None
-    identity: CpnSelectionResultIdentity = field(init=False)
+    identity: CpnSelectionResultContentIdentity = field(init=False)
 
     def __post_init__(self) -> None:
         """Enforce one closed outcome and derive its complete content identity."""
         expected = (
             (
                 "enablement_result_identity",
-                CpnEnablementResultIdentity,
+                CpnEnablementResultContentIdentity,
             ),
-            ("selector_identity", CpnBindingSelectorIdentity),
-            ("ordering_policy_identity", CpnOrderingPolicyIdentity),
+            ("selector_identity", CpnBindingSelectorVersion),
+            ("ordering_policy_identity", CpnOrderingPolicyVersion),
             ("outcome", CpnSelectionOutcomeKind),
         )
         for name, nominal_type in expected:
@@ -200,9 +218,7 @@ class CpnSelectionResult:
         if self.directive is not None and (
             type(self.directive) is not CpnSelectionDirective
         ):
-            raise TypeError(
-                "directive must be CpnSelectionDirective or None"
-            )
+            raise TypeError("directive must be CpnSelectionDirective or None")
         if self.failure_code is not None and (
             not isinstance(self.failure_code, CpnSelectionFailureCode)
         ):
@@ -228,7 +244,9 @@ class CpnSelectionResult:
             ),
         }[self.outcome]
         if not valid:
-            raise ValueError("selection fields do not match the outcome variant")
+            raise ValueError(
+                "selection fields do not match the outcome variant"
+            )
         if self.outcome is CpnSelectionOutcomeKind.SELECTED and (
             self.directive is not None
             and (
@@ -237,14 +255,18 @@ class CpnSelectionResult:
                 or self.directive.binding != self.selected_binding
             )
         ):
-            raise ValueError("selected directed result must match its exact directive")
+            raise ValueError(
+                "selected directed result must match its exact directive"
+            )
         if self.outcome is CpnSelectionOutcomeKind.NO_MATCH and (
             self.directive is None
             or self.directive.enablement_result_identity
             != self.enablement_result_identity
         ):
-            raise ValueError("no-match result requires a current exact directive")
-        identity = CpnSelectionResultIdentity(
+            raise ValueError(
+                "no-match result requires a current exact directive"
+            )
+        identity = CpnSelectionResultContentIdentity(
             _digest(
                 {
                     "domain": (
@@ -265,7 +287,9 @@ class CpnSelectionResult:
                         else self.directive.identity.value
                     ),
                     "failure": (
-                        None if self.failure_code is None else self.failure_code.value
+                        None
+                        if self.failure_code is None
+                        else self.failure_code.value
                     ),
                 }
             )
@@ -273,12 +297,12 @@ class CpnSelectionResult:
         object.__setattr__(self, "identity", identity)
 
     @property
-    def directive_identity(self) -> CpnSelectionDirectiveIdentity | None:
+    def directive_identity(self) -> CpnSelectionDirectiveContentIdentity | None:
         """Return the retained directive identity or explicit absence."""
         return None if self.directive is None else self.directive.identity
 
 
-_SELECTOR_IDENTITY = CpnBindingSelectorIdentity(
+_SELECTOR_IDENTITY = CpnBindingSelectorVersion(
     "colored-petri-net-binding-selector-v1"
 )
 
@@ -306,13 +330,11 @@ class CpnBindingSelector:
             directive is not None
             and type(directive) is not CpnSelectionDirective
         ):
-            raise TypeError(
-                "directive must be CpnSelectionDirective or None"
-            )
+            raise TypeError("directive must be CpnSelectionDirective or None")
         common: tuple[
-            CpnEnablementResultIdentity,
-            CpnBindingSelectorIdentity,
-            CpnOrderingPolicyIdentity,
+            CpnEnablementResultContentIdentity,
+            CpnBindingSelectorVersion,
+            CpnOrderingPolicyVersion,
         ] = (
             enablement.identity,
             _SELECTOR_IDENTITY,

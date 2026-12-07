@@ -23,12 +23,13 @@ from .expressions import (
     CpnInputMode,
     CpnTokenPattern,
 )
+from .identity import CpnContentIdentity, CpnSemanticsVersion
 from .markings import (
     CpnBinding,
     CpnBindingAssignment,
-    CpnDefinitionIdentity,
+    CpnDefinitionIdentifier,
     CpnMarking,
-    CpnMarkingIdentity,
+    CpnMarkingIdentifier,
 )
 from .validation import (
     CpnDefinitionValidator,
@@ -39,15 +40,15 @@ from .values import CpnToken, CpnValue, CpnValueKind
 
 
 @dataclass(frozen=True, slots=True)
-class CpnEnablementResultIdentity:
-    """Content identity of one complete enablement operation result.
-
-    ``value`` is the lowercase SHA-256 digest of the enabler-owned canonical
-    identity preimage. The digest contract is independent of the deferred public
-    result serialization format.
-    """
+class CpnEnablementResultContentIdentity(CpnContentIdentity):
+    """Content identity of one complete enablement operation result."""
 
     value: str
+
+    @classmethod
+    def content_identity_domain(cls) -> str:
+        """Return the enablement-result content-identity domain."""
+        return "enablement_result"
 
     def __post_init__(self) -> None:
         """Require one exact lowercase SHA-256 spelling."""
@@ -64,66 +65,65 @@ class CpnEnablementResultIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class CpnExpressionEvaluatorIdentity:
-    """Nominal identity of exact expression semantics used by enablement."""
+class CpnExpressionEvaluatorVersion(CpnSemanticsVersion):
+    """Version of exact expression-evaluation semantics."""
 
     value: str
+
+    @classmethod
+    def semantics_domain(cls) -> str:
+        """Return the expression-evaluation semantics domain."""
+        return "expression_evaluator"
 
     def __post_init__(self) -> None:
         """Require one exact nonempty built-in string."""
         if type(self.value) is not str:
             raise TypeError(
-                "expression evaluator identity value must be a string"
+                "expression evaluator version value must be a string"
             )
         if not self.value:
             raise ValueError(
-                "expression evaluator identity value must not be empty"
+                "expression evaluator version value must not be empty"
             )
 
 
 @dataclass(frozen=True, slots=True)
-class CpnOrderingPolicyIdentity:
-    """Nominal identity of exact enablement ordering semantics."""
+class CpnOrderingPolicyVersion(CpnSemanticsVersion):
+    """Version of exact enablement-ordering semantics."""
 
     value: str
+
+    @classmethod
+    def semantics_domain(cls) -> str:
+        """Return the enablement-ordering semantics domain."""
+        return "ordering_policy"
 
     def __post_init__(self) -> None:
         """Require one exact nonempty built-in string."""
         if type(self.value) is not str:
-            raise TypeError("ordering policy identity value must be a string")
+            raise TypeError("ordering policy version value must be a string")
         if not self.value:
-            raise ValueError("ordering policy identity value must not be empty")
+            raise ValueError("ordering policy version value must not be empty")
 
 
 @dataclass(frozen=True, slots=True)
-class CpnTransitionEnablerIdentity:
-    """Nominal identity of exact transition-enablement semantics."""
+class CpnTransitionEnablerVersion(CpnSemanticsVersion):
+    """Version of exact transition-enablement semantics."""
 
     value: str
+
+    @classmethod
+    def semantics_domain(cls) -> str:
+        """Return the transition-enablement semantics domain."""
+        return "transition_enabler"
 
     def __post_init__(self) -> None:
         """Require one exact nonempty built-in string."""
         if type(self.value) is not str:
-            raise TypeError(
-                "transition enabler identity value must be a string"
-            )
+            raise TypeError("transition enabler version value must be a string")
         if not self.value:
             raise ValueError(
-                "transition enabler identity value must not be empty"
-            )
-
-
-@dataclass(frozen=True, slots=True)
-class CpnEnablementFailureIdentity:
-    """Nominal identity of the failure variant of one enablement result."""
-
-    result_identity: CpnEnablementResultIdentity
-
-    def __post_init__(self) -> None:
-        """Bind the failure identity to one exact result identity."""
-        if type(self.result_identity) is not CpnEnablementResultIdentity:
-            raise TypeError(
-                "result_identity must be CpnEnablementResultIdentity"
+                "transition enabler version value must not be empty"
             )
 
 
@@ -141,7 +141,7 @@ class CpnEnablementFailureCode(StrEnum):
 class CpnEnablementFailure:
     """One structured failure with no enabled-binding payload."""
 
-    identity: CpnEnablementFailureIdentity
+    identity: CpnEnablementResultContentIdentity
     code: CpnEnablementFailureCode
     operation_phase: str
     expected_condition: str
@@ -156,8 +156,10 @@ class CpnEnablementFailure:
 
     def __post_init__(self) -> None:
         """Validate immutable closed failure state."""
-        if type(self.identity) is not CpnEnablementFailureIdentity:
-            raise TypeError("identity must be CpnEnablementFailureIdentity")
+        if type(self.identity) is not CpnEnablementResultContentIdentity:
+            raise TypeError(
+                "identity must be CpnEnablementResultContentIdentity"
+            )
         if not isinstance(self.code, CpnEnablementFailureCode):
             raise TypeError("code must be CpnEnablementFailureCode")
         for name in (
@@ -192,29 +194,29 @@ class CpnEnablementFailure:
 class CpnEnablementResult:
     """Closed complete success or failure for one definition and marking."""
 
-    identity: CpnEnablementResultIdentity
-    definition_identity: CpnDefinitionIdentity
+    identity: CpnEnablementResultContentIdentity
+    definition_identity: CpnDefinitionIdentifier
     selection_policy: CpnSelectionPolicy
-    marking_identity: CpnMarkingIdentity
-    expression_evaluator_identity: CpnExpressionEvaluatorIdentity
-    ordering_policy_identity: CpnOrderingPolicyIdentity
-    transition_enabler_identity: CpnTransitionEnablerIdentity
+    marking_identity: CpnMarkingIdentifier
+    expression_evaluator_identity: CpnExpressionEvaluatorVersion
+    ordering_policy_identity: CpnOrderingPolicyVersion
+    transition_enabler_identity: CpnTransitionEnablerVersion
     enabled_bindings: tuple[CpnBinding, ...] | None = None
     failure: CpnEnablementFailure | None = None
 
     def __post_init__(self) -> None:
         """Enforce exact nominal identities and one closed outcome variant."""
         expected = (
-            ("identity", CpnEnablementResultIdentity),
-            ("definition_identity", CpnDefinitionIdentity),
+            ("identity", CpnEnablementResultContentIdentity),
+            ("definition_identity", CpnDefinitionIdentifier),
             ("selection_policy", CpnSelectionPolicy),
-            ("marking_identity", CpnMarkingIdentity),
+            ("marking_identity", CpnMarkingIdentifier),
             (
                 "expression_evaluator_identity",
-                CpnExpressionEvaluatorIdentity,
+                CpnExpressionEvaluatorVersion,
             ),
-            ("ordering_policy_identity", CpnOrderingPolicyIdentity),
-            ("transition_enabler_identity", CpnTransitionEnablerIdentity),
+            ("ordering_policy_identity", CpnOrderingPolicyVersion),
+            ("transition_enabler_identity", CpnTransitionEnablerVersion),
         )
         for name, nominal_type in expected:
             if type(getattr(self, name)) is not nominal_type:
@@ -240,9 +242,7 @@ class CpnEnablementResult:
             set(self.enabled_bindings)
         ) != len(self.enabled_bindings):
             raise ValueError("enabled_bindings must be unique")
-        if self.failure is not None and (
-            self.failure.identity.result_identity != self.identity
-        ):
+        if self.failure is not None and self.failure.identity != self.identity:
             raise ValueError("failure identity must bind this result identity")
 
     @property
@@ -251,13 +251,13 @@ class CpnEnablementResult:
         return self.enabled_bindings is not None
 
 
-_EXPRESSION_EVALUATOR_IDENTITY = CpnExpressionEvaluatorIdentity(
+_EXPRESSION_EVALUATOR_IDENTITY = CpnExpressionEvaluatorVersion(
     "colored-petri-net-expression-evaluator-v1"
 )
-_ORDERING_POLICY_IDENTITY = CpnOrderingPolicyIdentity(
+_ORDERING_POLICY_IDENTITY = CpnOrderingPolicyVersion(
     "colored-petri-net-enablement-order-v1"
 )
-_TRANSITION_ENABLER_IDENTITY = CpnTransitionEnablerIdentity(
+_TRANSITION_ENABLER_IDENTITY = CpnTransitionEnablerVersion(
     "colored-petri-net-transition-enabler-v1"
 )
 
@@ -282,9 +282,41 @@ def _identity_value(value: CpnValue) -> object:
     return value.value
 
 
+_HISTORICAL_CPN_TYPE_NAMES = {
+    "CpnDefinitionIdentifier": "ColoredPetriNetDefinitionIdentity",
+    "CpnMarkingIdentifier": "ColoredPetriNetMarkingIdentity",
+    "CpnArcIdentifier": "ColoredPetriNetArcIdentity",
+    "CpnColorIdentifier": "ColoredPetriNetColorIdentity",
+    "CpnPlaceIdentifier": "ColoredPetriNetPlaceIdentity",
+    "CpnTransitionIdentifier": "ColoredPetriNetTransitionIdentity",
+    "CpnTokenIdentifier": "ColoredPetriNetTokenIdentity",
+    "CpnBindingVariableName": "ColoredPetriNetBindingVariableIdentity",
+    "CpnEnablementResultContentIdentity": (
+        "ColoredPetriNetEnablementResultIdentity"
+    ),
+    "CpnSelectionDirectiveContentIdentity": (
+        "ColoredPetriNetSelectionDirectiveIdentity"
+    ),
+    "CpnSelectionResultContentIdentity": (
+        "ColoredPetriNetSelectionResultIdentity"
+    ),
+    "CpnFiringResultContentIdentity": "ColoredPetriNetFiringResultIdentity",
+    "CpnExpressionEvaluatorVersion": (
+        "ColoredPetriNetExpressionEvaluatorIdentity"
+    ),
+    "CpnOrderingPolicyVersion": "ColoredPetriNetOrderingPolicyIdentity",
+    "CpnTransitionEnablerVersion": ("ColoredPetriNetTransitionEnablerIdentity"),
+    "CpnBindingSelectorVersion": "ColoredPetriNetBindingSelectorIdentity",
+    "CpnTransitionFirerVersion": "ColoredPetriNetTransitionFirerIdentity",
+}
+
+
 def _stable_type_name(value: object) -> str:
-    """Return the retained identity label across the CPN Python rename."""
+    """Return the retained identity label across the CPN Python renames."""
     name = type(value).__name__
+    historical = _HISTORICAL_CPN_TYPE_NAMES.get(name)
+    if historical is not None:
+        return historical
     if name.startswith("Cpn"):
         return f"ColoredPetriNet{name.removeprefix('Cpn')}"
     return name
@@ -318,12 +350,12 @@ def _represented_state(value: object) -> object:
 def _result_identity(
     definition: CpnDefinition,
     marking: CpnMarking,
-    expression_identity: CpnExpressionEvaluatorIdentity,
-    ordering_identity: CpnOrderingPolicyIdentity,
-    enabler_identity: CpnTransitionEnablerIdentity,
+    expression_identity: CpnExpressionEvaluatorVersion,
+    ordering_identity: CpnOrderingPolicyVersion,
+    enabler_identity: CpnTransitionEnablerVersion,
     bindings: tuple[CpnBinding, ...] | None,
     failure: tuple[object, ...] | None,
-) -> CpnEnablementResultIdentity:
+) -> CpnEnablementResultContentIdentity:
     """Derive an identity closed over exact represented inputs and outcome."""
     encoded_bindings = None
     if bindings is not None:
@@ -359,7 +391,7 @@ def _result_identity(
         separators=(",", ":"),
         sort_keys=True,
     ).encode("utf-8")
-    return CpnEnablementResultIdentity(sha256(encoded).hexdigest())
+    return CpnEnablementResultContentIdentity(sha256(encoded).hexdigest())
 
 
 @final
@@ -374,10 +406,10 @@ class CpnTransitionEnabler:
         self,
         definition: CpnDefinition,
         marking: CpnMarking,
-        expression_evaluator_identity: CpnExpressionEvaluatorIdentity = (
+        expression_evaluator_identity: CpnExpressionEvaluatorVersion = (
             _EXPRESSION_EVALUATOR_IDENTITY
         ),
-        ordering_policy_identity: CpnOrderingPolicyIdentity = (
+        ordering_policy_identity: CpnOrderingPolicyVersion = (
             _ORDERING_POLICY_IDENTITY
         ),
     ) -> CpnEnablementResult:
@@ -392,12 +424,12 @@ class CpnTransitionEnabler:
             (marking, CpnMarking, "marking"),
             (
                 expression_evaluator_identity,
-                CpnExpressionEvaluatorIdentity,
+                CpnExpressionEvaluatorVersion,
                 "expression_evaluator_identity",
             ),
             (
                 ordering_policy_identity,
-                CpnOrderingPolicyIdentity,
+                CpnOrderingPolicyVersion,
                 "ordering_policy_identity",
             ),
         )
@@ -566,9 +598,9 @@ class CpnTransitionEnabler:
         common: tuple[
             CpnDefinition,
             CpnMarking,
-            CpnExpressionEvaluatorIdentity,
-            CpnOrderingPolicyIdentity,
-            CpnTransitionEnablerIdentity,
+            CpnExpressionEvaluatorVersion,
+            CpnOrderingPolicyVersion,
+            CpnTransitionEnablerVersion,
         ],
         code: CpnEnablementFailureCode,
         phase: str,
@@ -597,7 +629,7 @@ class CpnTransitionEnabler:
         )
         result_identity = _result_identity(*common, None, failure_state)
         failure = CpnEnablementFailure(
-            CpnEnablementFailureIdentity(result_identity),
+            result_identity,
             code,
             phase,
             expected,
@@ -629,9 +661,9 @@ class CpnTransitionEnabler:
         common: tuple[
             CpnDefinition,
             CpnMarking,
-            CpnExpressionEvaluatorIdentity,
-            CpnOrderingPolicyIdentity,
-            CpnTransitionEnablerIdentity,
+            CpnExpressionEvaluatorVersion,
+            CpnOrderingPolicyVersion,
+            CpnTransitionEnablerVersion,
         ],
         code: CpnEnablementFailureCode,
         phase: str,

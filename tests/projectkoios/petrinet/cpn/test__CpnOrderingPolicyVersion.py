@@ -1,8 +1,8 @@
-r"""Software verification of ``CpnOrderingPolicyIdentity``.
+r"""Software verification of ``CpnOrderingPolicyVersion``.
 
 Evidence profile: routine
 
-Bounded artifact scope: the public ``CpnOrderingPolicyIdentity`` contract.
+Bounded artifact scope: the public ``CpnOrderingPolicyVersion`` contract.
 
 Facet and represented meaning
 
@@ -20,14 +20,16 @@ This is software verification, not scientific validation or UQ.
 import pytest
 
 from projectkoios.petrinet.cpn.enablement import (
-    CpnOrderingPolicyIdentity,
+    CpnOrderingPolicyVersion,
 )
 
 pytestmark = pytest.mark.software_verification
-SUT = CpnOrderingPolicyIdentity
+SUT = CpnOrderingPolicyVersion
 
 
-def test_constructor__nominality__rejects_empty_and_equal_looking_values() -> None:
+def test_constructor__nominality__rejects_empty_and_equal_looking_values() -> (
+    None
+):
     """Evidence ID: SV-PETRINET-092
 
     Requirement: Ordering identities are nonempty exact strings.

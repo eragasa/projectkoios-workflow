@@ -73,13 +73,9 @@ class ExperimentalWorkflowSelectedBindingEvidence:
 
     def __post_init__(self) -> None:
         if type(self.enablement_result) is not CpnEnablementResult:
-            raise TypeError(
-                "enablement_result must be CpnEnablementResult"
-            )
+            raise TypeError("enablement_result must be CpnEnablementResult")
         if type(self.selection_result) is not CpnSelectionResult:
-            raise TypeError(
-                "selection_result must be CpnSelectionResult"
-            )
+            raise TypeError("selection_result must be CpnSelectionResult")
         enablement = CpnEnablementResult(
             identity=self.enablement_result.identity,
             definition_identity=self.enablement_result.definition_identity,
@@ -118,10 +114,7 @@ class ExperimentalWorkflowSelectedBindingEvidence:
             raise ValueError(
                 "selected binding evidence requires successful enablement"
             )
-        if (
-            selection.outcome
-            is not CpnSelectionOutcomeKind.SELECTED
-        ):
+        if selection.outcome is not CpnSelectionOutcomeKind.SELECTED:
             raise ValueError(
                 "selected binding evidence requires a selected result"
             )

@@ -21,7 +21,7 @@ import pytest
 from _selection_fixtures import selection_enablement
 
 from projectkoios.petrinet.cpn.selection import (
-    CpnBindingSelectorIdentity,
+    CpnBindingSelectorVersion,
     CpnSelectionOutcomeKind,
     CpnSelectionResult,
 )
@@ -41,7 +41,7 @@ def test_constructor__selected_variant__derives_stable_identity() -> None:
     assert enablement.enabled_bindings is not None
     arguments = (
         enablement.identity,
-        CpnBindingSelectorIdentity("selector"),
+        CpnBindingSelectorVersion("selector"),
         enablement.ordering_policy_identity,
         CpnSelectionOutcomeKind.SELECTED,
     )
@@ -64,7 +64,7 @@ def test_constructor__empty_variant__rejects_selected_binding() -> None:
     with pytest.raises(ValueError):
         SUT(
             enablement.identity,
-            CpnBindingSelectorIdentity("selector"),
+            CpnBindingSelectorVersion("selector"),
             enablement.ordering_policy_identity,
             CpnSelectionOutcomeKind.EMPTY,
             selected_binding=enablement.enabled_bindings[0],

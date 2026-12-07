@@ -1,13 +1,13 @@
-r"""Software verification of ``CpnExpressionEvaluatorIdentity``.
+r"""Software verification of ``CpnTransitionEnablerVersion``.
 
 Evidence profile: routine
 
 Bounded artifact scope: the public
-``CpnExpressionEvaluatorIdentity`` contract.
+``CpnTransitionEnablerVersion`` contract.
 
 Facet and represented meaning
 
-Nominal identity of exact expression semantics.
+Nominal identity of exact transition-enablement semantics.
 
 Intrinsic and cross-object scope
 
@@ -21,17 +21,19 @@ This is software verification, not scientific validation or UQ.
 import pytest
 
 from projectkoios.petrinet.cpn.enablement import (
-    CpnExpressionEvaluatorIdentity,
+    CpnTransitionEnablerVersion,
 )
 
 pytestmark = pytest.mark.software_verification
-SUT = CpnExpressionEvaluatorIdentity
+SUT = CpnTransitionEnablerVersion
 
 
-def test_constructor__nominality__rejects_empty_and_equal_looking_values() -> None:
-    """Evidence ID: SV-PETRINET-091
+def test_constructor__nominality__rejects_empty_and_equal_looking_values() -> (
+    None
+):
+    """Evidence ID: SV-PETRINET-105
 
-    Requirement: Evaluator identities are nonempty exact strings.
+    Requirement: Enabler identities are nonempty exact strings.
 
     Acceptance: Empty and non-string values raise their documented exceptions.
     """

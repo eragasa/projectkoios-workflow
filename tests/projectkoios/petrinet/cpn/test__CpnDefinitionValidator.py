@@ -26,7 +26,7 @@ from _validation_fixtures import literal, valid_definition, variable
 
 from projectkoios.petrinet.cpn.definitions import (
     CpnArcDefinition,
-    CpnArcIdentity,
+    CpnArcIdentifier,
     CpnDefinition,
     CpnTransitionDefinition,
 )
@@ -40,8 +40,8 @@ from projectkoios.petrinet.cpn.expressions import (
     CpnTokenTemplate,
 )
 from projectkoios.petrinet.cpn.markings import (
-    CpnBindingVariableIdentity,
-    CpnPlaceIdentity,
+    CpnBindingVariableName,
+    CpnPlaceIdentifier,
 )
 from projectkoios.petrinet.cpn.validation import (
     CpnDefinitionValidator,
@@ -49,7 +49,7 @@ from projectkoios.petrinet.cpn.validation import (
     CpnValidationResult,
 )
 from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentity,
+    CpnColorIdentifier,
     CpnValueKind,
 )
 
@@ -94,8 +94,8 @@ def test_method__execute__returns_exact_ordered_relationship_findings() -> None:
     base = valid_definition()
     transition = CpnTransitionDefinition(
         base.transitions[0].identity,
-        (CpnBindingVariableIdentity("input"),),
-        (CpnBindingVariableIdentity("output"),),
+        (CpnBindingVariableName("input"),),
+        (CpnBindingVariableName("output"),),
         CpnGuardExpression(
             CpnGuardOperator.EQUAL,
             left=variable("output"),
@@ -103,19 +103,19 @@ def test_method__execute__returns_exact_ordered_relationship_findings() -> None:
         ),
     )
     duplicate = CpnArcDefinition(
-        CpnArcIdentity("input-2"),
+        CpnArcIdentifier("input-2"),
         base.arcs[0].place_identity,
         transition.identity,
         base.arcs[0].input_inscription,
     )
     output = CpnArcDefinition(
-        CpnArcIdentity("output"),
+        CpnArcIdentifier("output"),
         base.places[0].identity,
         transition.identity,
         output_inscription=CpnOutputInscription(
             (
                 CpnTokenTemplate(
-                    CpnColorIdentity("unknown"), variable("missing")
+                    CpnColorIdentifier("unknown"), variable("missing")
                 ),
             )
         ),
@@ -172,9 +172,7 @@ def test_method__execute__rejects_external_output_as_input_binder() -> None:
     )
     input_arc = replace(
         base.arcs[0],
-        input_inscription=CpnInputInscription(
-            CpnInputMode.CONSUME, (pattern,)
-        ),
+        input_inscription=CpnInputInscription(CpnInputMode.CONSUME, (pattern,)),
     )
     definition = replace(base, arcs=(input_arc, base.arcs[1]))
     assert issue_signatures(SUT().execute(definition)) == (
@@ -204,7 +202,7 @@ def test_method__execute__suppresses_cascades_from_unknown_references() -> None:
     """
     base = valid_definition()
     invalid_input = replace(
-        base.arcs[0], place_identity=CpnPlaceIdentity("unknown-place")
+        base.arcs[0], place_identity=CpnPlaceIdentifier("unknown-place")
     )
     definition = replace(base, arcs=(invalid_input, base.arcs[1]))
     assert issue_signatures(SUT().execute(definition)) == (
@@ -257,10 +255,12 @@ def test_method__execute__retains_repeated_and_nominal_findings() -> None:
     same = "same"
     unknown_transition_arc = replace(
         base.arcs[0],
-        identity=CpnArcIdentity(same),
+        identity=CpnArcIdentifier(same),
         transition_identity=base.transitions[0].identity.__class__(same),
     )
-    nominal_result = SUT().execute(replace(base, arcs=(unknown_transition_arc,)))
+    nominal_result = SUT().execute(
+        replace(base, arcs=(unknown_transition_arc,))
+    )
     assert issue_signatures(nominal_result) == (
         (
             ("arcs", same, "transition"),

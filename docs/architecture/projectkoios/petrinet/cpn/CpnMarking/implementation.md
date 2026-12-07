@@ -11,7 +11,7 @@ flowchart TD
     C[Validate color and canonical value]
     U[Validate occurrence uniqueness]
     O[Canonical multiset ordering]
-    H[Compute marking identity]
+    H[Assign or derive marking identifier]
     M[Immutable CpnMarking]
 
     I --> P
@@ -22,4 +22,4 @@ flowchart TD
     H --> M
 ```
 
-Persistence stores complete predecessor and successor marking identities with firing evidence. Database projections may optimize queries but never replace the marking as semantic state.
+Persistence stores complete predecessor and successor marking identifiers with firing evidence. Database read models may optimize queries but never replace the marking as semantic state.

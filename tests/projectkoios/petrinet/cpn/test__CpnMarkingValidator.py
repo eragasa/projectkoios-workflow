@@ -29,10 +29,10 @@ from projectkoios.petrinet.cpn.definitions import (
     CpnPlaceDefinition,
 )
 from projectkoios.petrinet.cpn.markings import (
-    CpnDefinitionIdentity,
+    CpnDefinitionIdentifier,
     CpnMarking,
-    CpnMarkingIdentity,
-    CpnPlaceIdentity,
+    CpnMarkingIdentifier,
+    CpnPlaceIdentifier,
     CpnPlaceMarking,
 )
 from projectkoios.petrinet.cpn.validation import (
@@ -40,7 +40,7 @@ from projectkoios.petrinet.cpn.validation import (
     CpnValidationIssueCode,
 )
 from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentity,
+    CpnColorIdentifier,
     CpnToken,
     CpnValue,
     CpnValueKind,
@@ -63,7 +63,7 @@ def test_method__execute__accepts_anonymous_multiplicity() -> None:
         CpnValue(CpnValueKind.INTEGER, 1),
     )
     marking = CpnMarking(
-        CpnMarkingIdentity("marking"),
+        CpnMarkingIdentifier("marking"),
         definition.identity,
         (CpnPlaceMarking(definition.places[0].identity, (token, token)),),
     )
@@ -84,17 +84,15 @@ def test_method__execute__returns_exact_ordered_relationship_findings() -> None:
         CpnValue(CpnValueKind.STRING, "wrong"),
     )
     unknown = CpnToken(
-        CpnColorIdentity("unknown"),
+        CpnColorIdentifier("unknown"),
         CpnValue(CpnValueKind.NONE, None),
     )
     marking = CpnMarking(
-        CpnMarkingIdentity("marking"),
-        CpnDefinitionIdentity("other-definition"),
+        CpnMarkingIdentifier("marking"),
+        CpnDefinitionIdentifier("other-definition"),
         (
             CpnPlaceMarking(definition.places[0].identity, (wrong_kind,)),
-            CpnPlaceMarking(
-                CpnPlaceIdentity("extra"), (unknown,)
-            ),
+            CpnPlaceMarking(CpnPlaceIdentifier("extra"), (unknown,)),
         ),
     )
     assert tuple(
@@ -138,21 +136,23 @@ def test_method__execute__retains_equal_nominal_spellings() -> None:
     """
     base = valid_definition()
     same_color = CpnColorDefinition(
-        CpnColorIdentity("same"), (CpnValueKind.NONE,)
+        CpnColorIdentifier("same"), (CpnValueKind.NONE,)
     )
     admitted = CpnColorDefinition(
-        CpnColorIdentity("admitted"), (CpnValueKind.NONE,)
+        CpnColorIdentifier("admitted"), (CpnValueKind.NONE,)
     )
     same_place = CpnPlaceDefinition(
-        CpnPlaceIdentity("same"), (admitted.identity,)
+        CpnPlaceIdentifier("same"), (admitted.identity,)
     )
-    definition = replace(base, colors=(same_color, admitted), places=(same_place,))
+    definition = replace(
+        base, colors=(same_color, admitted), places=(same_place,)
+    )
     token = CpnToken(
         same_color.identity,
         CpnValue(CpnValueKind.NONE, None),
     )
     marking = CpnMarking(
-        CpnMarkingIdentity("marking"),
+        CpnMarkingIdentifier("marking"),
         definition.identity,
         (CpnPlaceMarking(same_place.identity, (token,)),),
     )
@@ -179,7 +179,7 @@ def test_method__execute__rejects_wrong_nominal_types() -> None:
     """
     definition = valid_definition()
     marking = CpnMarking(
-        CpnMarkingIdentity("marking"), definition.identity, ()
+        CpnMarkingIdentifier("marking"), definition.identity, ()
     )
     with pytest.raises(TypeError):
         SUT().execute("definition", marking)  # type: ignore[arg-type]

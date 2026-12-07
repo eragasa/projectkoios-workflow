@@ -29,25 +29,27 @@ from projectkoios.petrinet.cpn.expressions import (
     CpnGuardOperator,
 )
 from projectkoios.petrinet.cpn.markings import (
-    CpnBindingVariableIdentity,
-    CpnTransitionIdentity,
+    CpnBindingVariableName,
+    CpnTransitionIdentifier,
 )
 
 pytestmark = pytest.mark.software_verification
 SUT = CpnTransitionDefinition
 
 
-def test_constructor__variable_roles__preserves_order_and_disjointness() -> None:
+def test_constructor__variable_roles__preserves_order_and_disjointness() -> (
+    None
+):
     """Evidence ID: SV-PETRINET-060
 
     Requirement: Input/external-output variables are ordered, unique, and disjoint.
 
     Acceptance: Exact order stores and duplicate/overlapping declarations reject.
     """
-    z = CpnBindingVariableIdentity("z")
-    a = CpnBindingVariableIdentity("a")
+    z = CpnBindingVariableName("z")
+    a = CpnBindingVariableName("a")
     guard = CpnGuardExpression(CpnGuardOperator.TRUE)
-    transition = SUT(CpnTransitionIdentity("t"), (z, a), (), guard)
+    transition = SUT(CpnTransitionIdentifier("t"), (z, a), (), guard)
     assert transition.input_variable_identities == (z, a)
     with pytest.raises(ValueError):
         SUT(transition.identity, (z, z), (), guard)

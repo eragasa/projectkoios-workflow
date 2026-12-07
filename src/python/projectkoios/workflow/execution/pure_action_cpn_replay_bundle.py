@@ -11,17 +11,17 @@ from typing import final
 from projectkoios.petrinet.cpn.firing import (
     CpnFiringOutcomeKind,
     CpnFiringResult,
-    CpnFiringResultIdentity,
+    CpnFiringResultContentIdentity,
     CpnTransitionFirer,
 )
 from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
     CpnBindingAssignment,
-    CpnBindingVariableIdentity,
-    CpnTransitionIdentity,
+    CpnBindingVariableName,
+    CpnTransitionIdentifier,
 )
 from projectkoios.petrinet.cpn.selection import (
-    CpnSelectionDirectiveIdentity,
+    CpnSelectionDirectiveContentIdentity,
 )
 from projectkoios.workflow.compilation import (
     ExperimentalWorkflowCpnDefinitionDecoder,
@@ -79,11 +79,11 @@ class ExperimentalWorkflowPureActionCpnReplayBundle:
         ExperimentalWorkflowCpnMarkingRepresentationProfileIdentity
     )
     successor_marking_bytes: bytes = field(repr=False)
-    transition_identity: CpnTransitionIdentity
+    transition_identity: CpnTransitionIdentifier
     selected_binding: CpnBinding
-    directive_identity: CpnSelectionDirectiveIdentity | None
+    directive_identity: CpnSelectionDirectiveContentIdentity | None
     external_output_binding: CpnBinding
-    expected_firing_result_identity: CpnFiringResultIdentity
+    expected_firing_result_identity: CpnFiringResultContentIdentity
 
     def __post_init__(self) -> None:
         if type(self.cpn_plan_identity) is not (
@@ -148,12 +148,9 @@ class ExperimentalWorkflowPureActionCpnReplayBundle:
         )
         if reconstructed_plan.identity != self.cpn_plan_identity:
             raise ValueError("CPN plan identity differs from replay state")
-        if (
-            type(self.transition_identity)
-            is not CpnTransitionIdentity
-        ):
+        if type(self.transition_identity) is not CpnTransitionIdentifier:
             raise TypeError(
-                "transition_identity must be CpnTransitionIdentity"
+                "transition_identity must be CpnTransitionIdentifier"
             )
         selected = _reconstruct_binding(self.selected_binding)
         external = _reconstruct_binding(self.external_output_binding)
@@ -164,18 +161,18 @@ class ExperimentalWorkflowPureActionCpnReplayBundle:
             raise ValueError("replay bindings differ from the transition")
         if self.directive_identity is not None and (
             type(self.directive_identity)
-            is not CpnSelectionDirectiveIdentity
+            is not CpnSelectionDirectiveContentIdentity
         ):
             raise TypeError(
                 "directive_identity must be "
-                "CpnSelectionDirectiveIdentity or None"
+                "CpnSelectionDirectiveContentIdentity or None"
             )
         if type(self.expected_firing_result_identity) is not (
-            CpnFiringResultIdentity
+            CpnFiringResultContentIdentity
         ):
             raise TypeError(
                 "expected_firing_result_identity must be "
-                "CpnFiringResultIdentity"
+                "CpnFiringResultContentIdentity"
             )
         object.__setattr__(
             self,
@@ -233,14 +230,11 @@ class ExperimentalWorkflowPureActionCpnReplayBundleFactory:
             )
         if type(firing_result) is not CpnFiringResult:
             raise TypeError("firing_result must be CpnFiringResult")
-        replayed = CpnTransitionFirer().execute(
-            firing_result.firing_input
-        )
+        replayed = CpnTransitionFirer().execute(firing_result.firing_input)
         if replayed != firing_result:
             raise ValueError("firing_result differs from pure refiring")
         if (
-            firing_result.outcome
-            is not CpnFiringOutcomeKind.SUCCESS
+            firing_result.outcome is not CpnFiringOutcomeKind.SUCCESS
             or firing_result.successor_marking is None
         ):
             raise ValueError("CPN replay bundle requires successful firing")
@@ -312,12 +306,12 @@ def _reconstruct_binding(
     if len(value.assignments) > _MAX_BINDING_ASSIGNMENTS:
         raise ValueError("binding assignments exceed their count bound")
     reconstructed = CpnBinding(
-        transition_identity=CpnTransitionIdentity(
+        transition_identity=CpnTransitionIdentifier(
             value.transition_identity.value
         ),
         assignments=tuple(
             CpnBindingAssignment(
-                variable_identity=CpnBindingVariableIdentity(
+                variable_identity=CpnBindingVariableName(
                     item.variable_identity.value
                 ),
                 value=value_from_state(value_state(item.value)),

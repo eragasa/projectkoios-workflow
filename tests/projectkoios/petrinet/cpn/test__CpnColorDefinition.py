@@ -25,7 +25,7 @@ from projectkoios.petrinet.cpn.definitions import (
     CpnColorDefinition,
 )
 from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentity,
+    CpnColorIdentifier,
     CpnValueKind,
 )
 
@@ -33,17 +33,17 @@ pytestmark = pytest.mark.software_verification
 SUT = CpnColorDefinition
 
 
-def test_constructor__allowed_value_kinds__canonicalizes_unique_nonempty_set() -> None:
+def test_constructor__allowed_value_kinds__canonicalizes_unique_nonempty_set() -> (
+    None
+):
     """Evidence ID: SV-PETRINET-059
 
     Requirement: A color admits a canonical nonempty unique set of value kinds.
 
     Acceptance: Reversed kinds sort; empty and duplicate tuples reject exactly.
     """
-    identity = CpnColorIdentity("color")
-    color = SUT(
-        identity, (CpnValueKind.STRING, CpnValueKind.INTEGER)
-    )
+    identity = CpnColorIdentifier("color")
+    color = SUT(identity, (CpnValueKind.STRING, CpnValueKind.INTEGER))
     assert color.allowed_value_kinds == (
         CpnValueKind.INTEGER,
         CpnValueKind.STRING,

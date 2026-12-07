@@ -10,7 +10,7 @@ import pytest
 from _pure_action_fixtures import _cpn_firing_fixture
 from projectkoios.petrinet.cpn.definitions import (
     CpnArcDefinition,
-    CpnArcIdentity,
+    CpnArcIdentifier,
 )
 from projectkoios.petrinet.cpn.expressions import (
     CpnGuardExpression,
@@ -23,8 +23,8 @@ from projectkoios.petrinet.cpn.expressions import (
 )
 from projectkoios.petrinet.cpn.markings import (
     CpnMarking,
-    CpnMarkingIdentity,
-    CpnPlaceIdentity,
+    CpnMarkingIdentifier,
+    CpnPlaceIdentifier,
     CpnPlaceMarking,
 )
 from projectkoios.petrinet.cpn.validation import (
@@ -32,9 +32,9 @@ from projectkoios.petrinet.cpn.validation import (
     CpnMarkingValidator,
 )
 from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentity,
+    CpnColorIdentifier,
     CpnToken,
-    CpnTokenIdentity,
+    CpnTokenIdentifier,
     CpnValue,
     CpnValueKind,
 )
@@ -74,9 +74,7 @@ def test_definition_codec_round_trips_closed_expression_variants() -> None:
     definition, _, _ = _cpn_firing_fixture()
     literal = CpnValueExpression(
         kind=CpnValueExpressionKind.LITERAL,
-        literal=CpnValue(
-            CpnValueKind.STRING, "literal"
-        ),
+        literal=CpnValue(CpnValueKind.STRING, "literal"),
     )
     guard_literal = CpnValueExpression(
         kind=CpnValueExpressionKind.LITERAL,
@@ -105,16 +103,12 @@ def test_definition_codec_round_trips_closed_expression_variants() -> None:
         ),
     )
     inhibitor_arc = CpnArcDefinition(
-        identity=CpnArcIdentity("fixture.inhibitor"),
+        identity=CpnArcIdentifier("fixture.inhibitor"),
         place_identity=definition.places[0].identity,
         transition_identity=transition.identity,
         input_inscription=CpnInputInscription(
             mode=CpnInputMode.INHIBIT,
-            patterns=(
-                CpnInhibitorPattern(
-                    (definition.colors[0].identity,)
-                ),
-            ),
+            patterns=(CpnInhibitorPattern((definition.colors[0].identity,)),),
         ),
     )
     changed = replace(
@@ -160,44 +154,34 @@ def test_definition_decoder_rejects_noncanonical_or_changed_documents(
 
 def test_marking_codec_round_trips_every_closed_value_kind() -> None:
     definition, _, _ = _cpn_firing_fixture()
-    color = CpnColorIdentity("fixture.all-values")
+    color = CpnColorIdentifier("fixture.all-values")
     marking = CpnMarking(
-        identity=CpnMarkingIdentity("fixture.all-values-marking"),
+        identity=CpnMarkingIdentifier("fixture.all-values-marking"),
         definition_identity=definition.identity,
         places=(
             CpnPlaceMarking(
-                place_identity=CpnPlaceIdentity("fixture.values"),
+                place_identity=CpnPlaceIdentifier("fixture.values"),
                 tokens=(
                     CpnToken(
                         color,
-                        CpnValue(
-                            CpnValueKind.NONE, None
-                        ),
+                        CpnValue(CpnValueKind.NONE, None),
                     ),
                     CpnToken(
                         color,
-                        CpnValue(
-                            CpnValueKind.BOOLEAN, True
-                        ),
+                        CpnValue(CpnValueKind.BOOLEAN, True),
                     ),
                     CpnToken(
                         color,
-                        CpnValue(
-                            CpnValueKind.INTEGER, -(2**63)
-                        ),
+                        CpnValue(CpnValueKind.INTEGER, -(2**63)),
                     ),
                     CpnToken(
                         color,
-                        CpnValue(
-                            CpnValueKind.REAL, -0.0
-                        ),
+                        CpnValue(CpnValueKind.REAL, -0.0),
                     ),
                     CpnToken(
                         color,
-                        CpnValue(
-                            CpnValueKind.STRING, "artifact:α"
-                        ),
-                        CpnTokenIdentity("fixture.identified"),
+                        CpnValue(CpnValueKind.STRING, "artifact:α"),
+                        CpnTokenIdentifier("fixture.identified"),
                     ),
                     CpnToken(
                         color,
@@ -227,9 +211,7 @@ def test_marking_codec_round_trips_a_definition_valid_marking() -> None:
     decoded = ExperimentalWorkflowCpnMarkingDecoder().decode(encoded)
 
     assert decoded == marking
-    assert (
-        CpnMarkingValidator().execute(definition, decoded).is_valid
-    )
+    assert CpnMarkingValidator().execute(definition, decoded).is_valid
     assert hashlib.sha256(encoded).hexdigest() == (
         "93b117ab8a206d638e9138a9f3862e759495404b945d1650853ae45e5a19139b"
     )

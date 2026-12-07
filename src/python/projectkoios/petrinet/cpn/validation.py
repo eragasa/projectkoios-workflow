@@ -25,10 +25,10 @@ from .expressions import (
     CpnValueExpressionKind,
 )
 from .markings import (
-    CpnBindingVariableIdentity,
+    CpnBindingVariableName,
     CpnMarking,
 )
-from .values import CpnColorIdentity
+from .values import CpnColorIdentifier
 
 
 class CpnValidationIssueCode(StrEnum):
@@ -182,7 +182,7 @@ def _issue(
 
 def _value_variables(
     expression: CpnValueExpression,
-) -> tuple[CpnBindingVariableIdentity, ...]:
+) -> tuple[CpnBindingVariableName, ...]:
     """Return the variable referenced by one closed value expression, if any."""
     if expression.kind is CpnValueExpressionKind.VARIABLE:
         assert expression.variable_identity is not None
@@ -192,7 +192,7 @@ def _value_variables(
 
 def _guard_variables(
     guard: CpnGuardExpression,
-) -> tuple[CpnBindingVariableIdentity, ...]:
+) -> tuple[CpnBindingVariableName, ...]:
     """Return every variable reference in deterministic guard-tree order."""
     values = tuple(
         variable
@@ -201,7 +201,9 @@ def _guard_variables(
         for variable in _value_variables(expression)
     )
     nested = tuple(
-        variable for operand in guard.operands for variable in _guard_variables(operand)
+        variable
+        for operand in guard.operands
+        for variable in _guard_variables(operand)
     )
     return values + nested
 
@@ -209,9 +211,7 @@ def _guard_variables(
 class CpnDefinitionValidator:
     """ActionObject for deterministic generic definition validation."""
 
-    def execute(
-        self, definition: CpnDefinition
-    ) -> CpnValidationResult:
+    def execute(self, definition: CpnDefinition) -> CpnValidationResult:
         """Return all declared cross-object definition findings.
 
         Parameters
@@ -252,7 +252,10 @@ class CpnDefinitionValidator:
                                 place_definition.identity.value,
                                 "allowed_colors",
                             ),
-                            (place_definition.identity.value, color_identity.value),
+                            (
+                                place_definition.identity.value,
+                                color_identity.value,
+                            ),
                             "place admits an unknown color",
                         )
                     )
@@ -281,13 +284,19 @@ class CpnDefinitionValidator:
                 )
             if place is not None and transition is not None:
                 if arc.input_inscription is not None:
-                    self._validate_input_arc(arc, place, transition, colors, issues)
+                    self._validate_input_arc(
+                        arc, place, transition, colors, issues
+                    )
                 if arc.output_inscription is not None:
-                    self._validate_output_arc(arc, place, transition, colors, issues)
+                    self._validate_output_arc(
+                        arc, place, transition, colors, issues
+                    )
 
         for transition in definition.transitions:
             input_variables = set(transition.input_variable_identities)
-            external_variables = set(transition.external_output_variable_identities)
+            external_variables = set(
+                transition.external_output_variable_identities
+            )
             guard_variables = _guard_variables(transition.guard)
             for variable in guard_variables:
                 if variable in external_variables:
@@ -323,7 +332,11 @@ class CpnDefinitionValidator:
                     issues.append(
                         _issue(
                             CpnValidationIssueCode.UNBOUND_BINDING_VARIABLE,
-                            ("transitions", transition.identity.value, "variables"),
+                            (
+                                "transitions",
+                                transition.identity.value,
+                                "variables",
+                            ),
                             (transition.identity.value, variable.value),
                             "declared input variable has no binding pattern",
                         )
@@ -332,7 +345,11 @@ class CpnDefinitionValidator:
                     issues.append(
                         _issue(
                             CpnValidationIssueCode.DUPLICATE_BINDING_VARIABLE,
-                            ("transitions", transition.identity.value, "variables"),
+                            (
+                                "transitions",
+                                transition.identity.value,
+                                "variables",
+                            ),
                             (transition.identity.value, variable.value),
                             "declared input variable has multiple binding patterns",
                         )
@@ -344,7 +361,7 @@ class CpnDefinitionValidator:
         arc: CpnArcDefinition,
         place: CpnPlaceDefinition | None,
         transition: CpnTransitionDefinition | None,
-        colors: dict[CpnColorIdentity, CpnColorDefinition],
+        colors: dict[CpnColorIdentifier, CpnColorDefinition],
         issues: list[CpnValidationIssue],
     ) -> None:
         """Append structural findings for one input arc."""
@@ -396,7 +413,7 @@ class CpnDefinitionValidator:
         arc: CpnArcDefinition,
         place: CpnPlaceDefinition | None,
         transition: CpnTransitionDefinition | None,
-        colors: dict[CpnColorIdentity, CpnColorDefinition],
+        colors: dict[CpnColorIdentifier, CpnColorDefinition],
         issues: list[CpnValidationIssue],
     ) -> None:
         """Append structural findings for one output arc."""
@@ -418,7 +435,8 @@ class CpnDefinitionValidator:
                 )
             elif (
                 place is not None
-                and template.color_identity not in place.allowed_color_identities
+                and template.color_identity
+                not in place.allowed_color_identities
             ):
                 issues.append(
                     _issue(
@@ -485,7 +503,10 @@ class CpnMarkingValidator:
                 _issue(
                     CpnValidationIssueCode.DEFINITION_IDENTITY_MISMATCH,
                     ("marking", "definition_identity"),
-                    (marking.definition_identity.value, definition.identity.value),
+                    (
+                        marking.definition_identity.value,
+                        definition.identity.value,
+                    ),
                     "marking and supplied definition identities differ",
                 )
             )
@@ -496,7 +517,10 @@ class CpnMarkingValidator:
                 _issue(
                     CpnValidationIssueCode.PLACE_SET_MISMATCH,
                     ("marking", "places"),
-                    tuple(item.value for item in marking_places ^ definition_places),
+                    tuple(
+                        item.value
+                        for item in marking_places ^ definition_places
+                    ),
                     "marking place set differs from definition place set",
                 )
             )
@@ -523,7 +547,8 @@ class CpnMarkingValidator:
                     continue
                 if (
                     place is not None
-                    and token.color_identity not in place.allowed_color_identities
+                    and token.color_identity
+                    not in place.allowed_color_identities
                 ):
                     issues.append(
                         _issue(
@@ -538,7 +563,10 @@ class CpnMarkingValidator:
                         _issue(
                             CpnValidationIssueCode.VALUE_KIND_NOT_ALLOWED,
                             path + ("value_kind",),
-                            (token.color_identity.value, token.value.kind.value),
+                            (
+                                token.color_identity.value,
+                                token.value.kind.value,
+                            ),
                             "token value kind is not admitted by its color",
                         )
                     )

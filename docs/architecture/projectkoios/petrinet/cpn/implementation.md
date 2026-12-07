@@ -2,7 +2,7 @@
 
 ## Responsibility
 
-Implement canonical CPN values as frozen, bounded, nominal records with deterministic validation and canonical JSON identities. The package has no dependency on SNAKES, Workflow persistence, scientific owners, or effect adapters.
+Implement canonical CPN values as frozen, bounded, nominal records with deterministic validation, owner-scoped identifiers, canonical content identities, and exact semantics versions. The package has no dependency on SNAKES, Workflow persistence, scientific owners, or effect adapters.
 
 The former `projectkoios.workflow.petrinet.colored` source was the migration baseline, not the target API. The unreleased migration moves its implementation into focused `projectkoios.petrinet.cpn` modules and declares actual `Cpn*` classes. It preserves canonical JSON bytes, content-identity domains, validation behavior, and semantic results; it intentionally does not preserve Python class names or module identities through aliases.
 
@@ -10,8 +10,9 @@ The former `projectkoios.workflow.petrinet.colored` source was the migration bas
 
 | Module | Owned declarations |
 | --- | --- |
-| `values.py` | `CpnValueKind`, `CpnValue`, `CpnColorIdentity`, `CpnTokenIdentity`, `CpnToken` |
-| `markings.py` | definition/place/transition/binding/marking identities, `CpnPlaceMarking`, `CpnMarking`, `CpnBindingAssignment`, `CpnBinding` |
+| `identity.py` | nominal ABCs `CpnOwnerScopedIdentifier`, `CpnContentIdentity`, and `CpnSemanticsVersion` |
+| `values.py` | `CpnValueKind`, `CpnValue`, `CpnColorIdentifier`, `CpnTokenIdentifier`, `CpnToken` |
+| `markings.py` | definition/place/transition/marking identifiers, `CpnBindingVariableName`, `CpnPlaceMarking`, `CpnMarking`, `CpnBindingAssignment`, `CpnBinding` |
 | `expressions.py` | closed value and guard expressions, token patterns/templates, input/output inscriptions |
 | `definitions.py` | color/place/transition/arc definitions, selection policy, `CpnDefinition` |
 | `validation.py` | definition and marking validators plus structured validation results |
@@ -23,6 +24,7 @@ The old `projectkoios.workflow.petrinet.colored` namespace is removed only after
 
 ```mermaid
 flowchart TD
+    Y[identity.py]
     V[values.py]
     M[markings.py]
     X[expressions.py]
@@ -33,6 +35,12 @@ flowchart TD
     F[firing.py]
     I[__init__.py: no class re-exports]
 
+    Y --> V
+    Y --> M
+    Y --> D
+    Y --> E
+    Y --> S
+    Y --> F
     V --> M
     M --> X
     X --> D
@@ -64,7 +72,7 @@ flowchart TD
     P -->|one selected backend per run| R[Workflow runtime]
 ```
 
-Construction and deserialization validate closed references, identity uniqueness, color compatibility, token multiplicity, expression typing, variable binding, and canonical ordering. Definitions and markings are immutable; correction creates a new identity rather than mutating retained state. Place capacity is not part of the current migration baseline and requires a separate schema and compatibility task before introduction.
+Construction and deserialization validate closed references, identifier uniqueness, color compatibility, token multiplicity, expression typing, variable binding, and canonical ordering. Definitions and markings are immutable; correction creates a new identifier or content identity rather than mutating retained state. Place capacity is not part of the current migration baseline and requires a separate schema and compatibility task before introduction.
 
 The native transition enabler and firer remain available only for validation and conformance comparison after SNAKES becomes authoritative. Production code must not choose both engines or silently fall back between them.
 

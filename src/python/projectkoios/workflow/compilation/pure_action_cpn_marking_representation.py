@@ -7,16 +7,16 @@ from dataclasses import dataclass
 from typing import final
 
 from projectkoios.petrinet.cpn.markings import (
-    CpnDefinitionIdentity,
+    CpnDefinitionIdentifier,
     CpnMarking,
-    CpnMarkingIdentity,
-    CpnPlaceIdentity,
+    CpnMarkingIdentifier,
+    CpnPlaceIdentifier,
     CpnPlaceMarking,
 )
 from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentity,
+    CpnColorIdentifier,
     CpnToken,
-    CpnTokenIdentity,
+    CpnTokenIdentifier,
 )
 
 from ._cpn_representation import (
@@ -225,8 +225,8 @@ def _marking_from_state(value: object) -> CpnMarking:
             raise ValueError("marking tokens exceed their count bound")
         places.append(place)
     return CpnMarking(
-        identity=CpnMarkingIdentity(_text(state["identity"])),
-        definition_identity=CpnDefinitionIdentity(
+        identity=CpnMarkingIdentifier(_text(state["identity"])),
+        definition_identity=CpnDefinitionIdentifier(
             _text(state["definition_identity"])
         ),
         places=tuple(places),
@@ -243,9 +243,7 @@ def _place_from_state(value: object) -> tuple[CpnPlaceMarking, int]:
     tokens = tuple(_token_from_state(item) for item in represented_tokens)
     return (
         CpnPlaceMarking(
-            place_identity=CpnPlaceIdentity(
-                _text(state["place_identity"])
-            ),
+            place_identity=CpnPlaceIdentifier(_text(state["place_identity"])),
             tokens=tokens,
         ),
         len(tokens),
@@ -256,14 +254,12 @@ def _token_from_state(value: object) -> CpnToken:
     state = _object(value, {"color_identity", "token_identity", "value"})
     represented_identity = state["token_identity"]
     return CpnToken(
-        color_identity=CpnColorIdentity(
-            _text(state["color_identity"])
-        ),
+        color_identity=CpnColorIdentifier(_text(state["color_identity"])),
         value=_value_from_state(state["value"]),
         token_identity=(
             None
             if represented_identity is None
-            else CpnTokenIdentity(_text(represented_identity))
+            else CpnTokenIdentifier(_text(represented_identity))
         ),
     )
 

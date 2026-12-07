@@ -12,7 +12,7 @@ from typing import final
 
 from .definitions import (
     CpnArcDefinition,
-    CpnArcIdentity,
+    CpnArcIdentifier,
     CpnDefinition,
 )
 from .enablement import (
@@ -25,17 +25,18 @@ from .expressions import (
     CpnInputMode,
     CpnTokenPattern,
 )
+from .identity import CpnContentIdentity, CpnSemanticsVersion
 from .markings import (
     CpnBinding,
     CpnMarking,
-    CpnMarkingIdentity,
-    CpnPlaceIdentity,
+    CpnMarkingIdentifier,
+    CpnPlaceIdentifier,
     CpnPlaceMarking,
-    CpnTransitionIdentity,
+    CpnTransitionIdentifier,
 )
 from .selection import (
     CpnBindingSelector,
-    CpnSelectionDirectiveIdentity,
+    CpnSelectionDirectiveContentIdentity,
     CpnSelectionOutcomeKind,
     CpnSelectionResult,
 )
@@ -46,7 +47,7 @@ from .validation import (
 )
 from .values import (
     CpnToken,
-    CpnTokenIdentity,
+    CpnTokenIdentifier,
     CpnValueKind,
 )
 
@@ -104,10 +105,15 @@ def _token_state(token: CpnToken) -> dict[str, object]:
 
 
 @dataclass(frozen=True, slots=True)
-class CpnFiringResultIdentity:
+class CpnFiringResultContentIdentity(CpnContentIdentity):
     """Content identity of one closed firing result."""
 
     value: str
+
+    @classmethod
+    def content_identity_domain(cls) -> str:
+        """Return the firing-result content-identity domain."""
+        return "firing_result"
 
     def __post_init__(self) -> None:
         """Require one exact lowercase SHA-256 spelling."""
@@ -124,25 +130,30 @@ class CpnFiringResultIdentity:
 
 
 @dataclass(frozen=True, slots=True)
-class CpnTransitionFirerIdentity:
-    """Nominal identity of exact pure-firing semantics."""
+class CpnTransitionFirerVersion(CpnSemanticsVersion):
+    """Version of exact pure-firing semantics."""
 
     value: str
+
+    @classmethod
+    def semantics_domain(cls) -> str:
+        """Return the transition-firing semantics domain."""
+        return "transition_firer"
 
     def __post_init__(self) -> None:
         """Require one exact nonempty built-in string."""
         if type(self.value) is not str:
-            raise TypeError("transition firer identity value must be a string")
+            raise TypeError("transition firer version value must be a string")
         if not self.value:
-            raise ValueError("transition firer identity value must not be empty")
+            raise ValueError("transition firer version value must not be empty")
 
 
 @dataclass(frozen=True, slots=True)
 class CpnTokenOccurrence:
     """One exact predecessor token occurrence used by an input inscription."""
 
-    arc_identity: CpnArcIdentity
-    place_identity: CpnPlaceIdentity
+    arc_identity: CpnArcIdentifier
+    place_identity: CpnPlaceIdentifier
     pattern_index: int
     occurrence_ordinal: int
     token: CpnToken
@@ -150,8 +161,8 @@ class CpnTokenOccurrence:
     def __post_init__(self) -> None:
         """Validate exact nominal occurrence coordinates."""
         expected = (
-            (self.arc_identity, CpnArcIdentity, "arc_identity"),
-            (self.place_identity, CpnPlaceIdentity, "place_identity"),
+            (self.arc_identity, CpnArcIdentifier, "arc_identity"),
+            (self.place_identity, CpnPlaceIdentifier, "place_identity"),
             (self.token, CpnToken, "token"),
         )
         for value, nominal_type, name in expected:
@@ -169,17 +180,17 @@ class CpnTokenOccurrence:
 class CpnInhibitorEvaluation:
     """One audited nonbinding inhibitor absence evaluation."""
 
-    arc_identity: CpnArcIdentity
-    place_identity: CpnPlaceIdentity
+    arc_identity: CpnArcIdentifier
+    place_identity: CpnPlaceIdentifier
     pattern_index: int
     matching_count: int
 
     def __post_init__(self) -> None:
         """Validate exact nonnegative inhibitor audit coordinates."""
-        if type(self.arc_identity) is not CpnArcIdentity:
-            raise TypeError("arc_identity must be CpnArcIdentity")
-        if type(self.place_identity) is not CpnPlaceIdentity:
-            raise TypeError("place_identity must be CpnPlaceIdentity")
+        if type(self.arc_identity) is not CpnArcIdentifier:
+            raise TypeError("arc_identity must be CpnArcIdentifier")
+        if type(self.place_identity) is not CpnPlaceIdentifier:
+            raise TypeError("place_identity must be CpnPlaceIdentifier")
         for name in ("pattern_index", "matching_count"):
             value = getattr(self, name)
             if type(value) is not int:
@@ -192,17 +203,17 @@ class CpnInhibitorEvaluation:
 class CpnProducedToken:
     """One exact produced token and destination output coordinate."""
 
-    arc_identity: CpnArcIdentity
-    place_identity: CpnPlaceIdentity
+    arc_identity: CpnArcIdentifier
+    place_identity: CpnPlaceIdentifier
     template_index: int
     token: CpnToken
 
     def __post_init__(self) -> None:
         """Validate exact produced-token audit state."""
-        if type(self.arc_identity) is not CpnArcIdentity:
-            raise TypeError("arc_identity must be CpnArcIdentity")
-        if type(self.place_identity) is not CpnPlaceIdentity:
-            raise TypeError("place_identity must be CpnPlaceIdentity")
+        if type(self.arc_identity) is not CpnArcIdentifier:
+            raise TypeError("arc_identity must be CpnArcIdentifier")
+        if type(self.place_identity) is not CpnPlaceIdentifier:
+            raise TypeError("place_identity must be CpnPlaceIdentifier")
         if type(self.template_index) is not int:
             raise TypeError("template_index must be an integer")
         if self.template_index < 0:
@@ -216,19 +227,19 @@ class CpnFiringInput:
     """Exact immutable derivation inputs for one pure firing attempt."""
 
     definition: CpnDefinition
-    transition_identity: CpnTransitionIdentity
+    transition_identity: CpnTransitionIdentifier
     predecessor_marking: CpnMarking
     enablement_result: CpnEnablementResult
     selection_result: CpnSelectionResult
     selected_binding: CpnBinding
-    directive_identity: CpnSelectionDirectiveIdentity | None
+    directive_identity: CpnSelectionDirectiveContentIdentity | None
     external_output_binding: CpnBinding
 
     def __post_init__(self) -> None:
         """Validate exact public nominal argument types only."""
         expected = (
             ("definition", CpnDefinition),
-            ("transition_identity", CpnTransitionIdentity),
+            ("transition_identity", CpnTransitionIdentifier),
             ("predecessor_marking", CpnMarking),
             ("enablement_result", CpnEnablementResult),
             ("selection_result", CpnSelectionResult),
@@ -240,10 +251,10 @@ class CpnFiringInput:
                 raise TypeError(f"{name} must be {nominal_type.__name__}")
         if self.directive_identity is not None and (
             type(self.directive_identity)
-            is not CpnSelectionDirectiveIdentity
+            is not CpnSelectionDirectiveContentIdentity
         ):
             raise TypeError(
-                "directive_identity must be CpnSelectionDirectiveIdentity "
+                "directive_identity must be CpnSelectionDirectiveContentIdentity "
                 "or None"
             )
 
@@ -258,31 +269,19 @@ class CpnFiringFailureCode(StrEnum):
     DIRECTIVE_MISMATCH = "directive_mismatch"
     TRANSITION_OR_BINDING_MISMATCH = "transition_or_binding_mismatch"
     EXTERNAL_OUTPUT_BINDING_MISMATCH = "external_output_binding_mismatch"
-    INPUT_OCCURRENCE_RECONSTRUCTION_FAILED = "input_occurrence_reconstruction_failed"
+    INPUT_OCCURRENCE_RECONSTRUCTION_FAILED = (
+        "input_occurrence_reconstruction_failed"
+    )
     OUTPUT_EVALUATION_FAILED = "output_evaluation_failed"
     PRODUCED_TOKEN_INVALID = "produced_token_invalid"
     TOKEN_IDENTITY_COLLISION = "token_identity_collision"
 
 
 @dataclass(frozen=True, slots=True)
-class CpnFiringFailureIdentity:
-    """Nominal identity of the failure variant of one firing result."""
-
-    result_identity: CpnFiringResultIdentity
-
-    def __post_init__(self) -> None:
-        """Bind to one exact firing-result identity."""
-        if type(self.result_identity) is not CpnFiringResultIdentity:
-            raise TypeError(
-                "result_identity must be CpnFiringResultIdentity"
-            )
-
-
-@dataclass(frozen=True, slots=True)
 class CpnFiringFailure:
     """Structured pure-firing failure with no successor."""
 
-    identity: CpnFiringFailureIdentity
+    identity: CpnFiringResultContentIdentity
     code: CpnFiringFailureCode
     operation_phase: str
     expected_condition: str
@@ -297,8 +296,8 @@ class CpnFiringFailure:
 
     def __post_init__(self) -> None:
         """Validate immutable structured failure state."""
-        if type(self.identity) is not CpnFiringFailureIdentity:
-            raise TypeError("identity must be CpnFiringFailureIdentity")
+        if type(self.identity) is not CpnFiringResultContentIdentity:
+            raise TypeError("identity must be CpnFiringResultContentIdentity")
         if not isinstance(self.code, CpnFiringFailureCode):
             raise TypeError("code must be CpnFiringFailureCode")
         for name in (
@@ -323,7 +322,9 @@ class CpnFiringFailure:
             type(item) is not str for item in self.claim_boundary
         ):
             raise TypeError("claim_boundary must be a tuple of strings")
-        if not self.claim_boundary or any(not item for item in self.claim_boundary):
+        if not self.claim_boundary or any(
+            not item for item in self.claim_boundary
+        ):
             raise ValueError("claim_boundary must contain nonempty strings")
 
 
@@ -335,7 +336,7 @@ class CpnFiringAudit:
     read_occurrences: tuple[CpnTokenOccurrence, ...]
     inhibitor_evaluations: tuple[CpnInhibitorEvaluation, ...]
     produced_tokens: tuple[CpnProducedToken, ...]
-    firer_identity: CpnTransitionFirerIdentity
+    firer_identity: CpnTransitionFirerVersion
 
     def __post_init__(self) -> None:
         """Validate exact immutable audit collections."""
@@ -350,11 +351,11 @@ class CpnFiringAudit:
             if type(values) is not tuple or any(
                 type(item) is not member_type for item in values
             ):
-                raise TypeError(f"{name} must be a tuple of {member_type.__name__}")
-        if type(self.firer_identity) is not CpnTransitionFirerIdentity:
-            raise TypeError(
-                "firer_identity must be CpnTransitionFirerIdentity"
-            )
+                raise TypeError(
+                    f"{name} must be a tuple of {member_type.__name__}"
+                )
+        if type(self.firer_identity) is not CpnTransitionFirerVersion:
+            raise TypeError("firer_identity must be CpnTransitionFirerVersion")
 
 
 class CpnFiringOutcomeKind(StrEnum):
@@ -368,7 +369,7 @@ class CpnFiringOutcomeKind(StrEnum):
 class CpnFiringResult:
     """One identity-bound pure-firing success or failure."""
 
-    identity: CpnFiringResultIdentity
+    identity: CpnFiringResultContentIdentity
     firing_input: CpnFiringInput
     outcome: CpnFiringOutcomeKind
     successor_marking: CpnMarking | None = None
@@ -377,8 +378,8 @@ class CpnFiringResult:
 
     def __post_init__(self) -> None:
         """Enforce exact nominal types and one closed outcome."""
-        if type(self.identity) is not CpnFiringResultIdentity:
-            raise TypeError("identity must be CpnFiringResultIdentity")
+        if type(self.identity) is not CpnFiringResultContentIdentity:
+            raise TypeError("identity must be CpnFiringResultContentIdentity")
         if type(self.firing_input) is not CpnFiringInput:
             raise TypeError("firing_input must be CpnFiringInput")
         if not isinstance(self.outcome, CpnFiringOutcomeKind):
@@ -396,13 +397,11 @@ class CpnFiringResult:
         )
         if not valid:
             raise ValueError("firing fields do not match the outcome variant")
-        if self.failure is not None and (
-            self.failure.identity.result_identity != self.identity
-        ):
+        if self.failure is not None and self.failure.identity != self.identity:
             raise ValueError("failure identity must bind this result identity")
 
 
-_FIRER_IDENTITY = CpnTransitionFirerIdentity(
+_FIRER_IDENTITY = CpnTransitionFirerVersion(
     "colored-petri-net-transition-firer-v1"
 )
 
@@ -415,9 +414,7 @@ class CpnTransitionFirer:
         """Reject subclass-injected firing policy."""
         raise TypeError("CpnTransitionFirer does not support subclasses")
 
-    def execute(
-        self, firing_input: CpnFiringInput
-    ) -> CpnFiringResult:
+    def execute(self, firing_input: CpnFiringInput) -> CpnFiringResult:
         """Validate the complete derivation and return success or structured failure."""
         if type(firing_input) is not CpnFiringInput:
             raise TypeError("firing_input must be CpnFiringInput")
@@ -433,9 +430,7 @@ class CpnTransitionFirer:
                 "definition validation returned findings",
                 definition_validation.issues,
             )
-        marking_validation = CpnMarkingValidator().execute(
-            definition, marking
-        )
+        marking_validation = CpnMarkingValidator().execute(definition, marking)
         if not marking_validation.is_valid:
             return self._failure(
                 firing_input,
@@ -548,7 +543,9 @@ class CpnTransitionFirer:
                     or arc.output_inscription is None
                 ):
                     continue
-                for index, template in enumerate(arc.output_inscription.templates):
+                for index, template in enumerate(
+                    arc.output_inscription.templates
+                ):
                     value = evaluator.evaluate_value(
                         template.value_expression, combined
                     )
@@ -562,10 +559,8 @@ class CpnTransitionFirer:
                                 "token identity expression must produce string"
                             )
                         assert type(identity_value.value) is str
-                        identity = CpnTokenIdentity(identity_value.value)
-                    token = CpnToken(
-                        template.color_identity, value, identity
-                    )
+                        identity = CpnTokenIdentifier(identity_value.value)
+                    token = CpnToken(template.color_identity, value, identity)
                     produced.append(
                         CpnProducedToken(
                             arc.identity, arc.place_identity, index, token
@@ -604,11 +599,11 @@ class CpnTransitionFirer:
                 "new unique identities or identities released by consumption",
                 "produced identity is duplicate or collides with a retained token",
             )
-        produced_by_place: dict[
-            CpnPlaceIdentity, list[CpnToken]
-        ] = {}
+        produced_by_place: dict[CpnPlaceIdentifier, list[CpnToken]] = {}
         for item in produced:
-            produced_by_place.setdefault(item.place_identity, []).append(item.token)
+            produced_by_place.setdefault(item.place_identity, []).append(
+                item.token
+            )
         successor_places = tuple(
             CpnPlaceMarking(
                 place.place_identity,
@@ -621,7 +616,7 @@ class CpnTransitionFirer:
             )
             for place in marking.places
         )
-        successor_identity = CpnMarkingIdentity(
+        successor_identity = CpnMarkingIdentifier(
             _digest(
                 {
                     "domain": "ksdft2effmass.petrinet.colored.successor-marking-v1",
@@ -630,7 +625,9 @@ class CpnTransitionFirer:
                     "places": [
                         {
                             "place": place.place_identity.value,
-                            "tokens": [_token_state(token) for token in place.tokens],
+                            "tokens": [
+                                _token_state(token) for token in place.tokens
+                            ],
                         }
                         for place in successor_places
                     ],
@@ -640,11 +637,7 @@ class CpnTransitionFirer:
         successor = CpnMarking(
             successor_identity, definition.identity, successor_places
         )
-        if (
-            not CpnMarkingValidator()
-            .execute(definition, successor)
-            .is_valid
-        ):
+        if not CpnMarkingValidator().execute(definition, successor).is_valid:
             return self._failure(
                 firing_input,
                 CpnFiringFailureCode.PRODUCED_TOKEN_INVALID,
@@ -655,14 +648,16 @@ class CpnTransitionFirer:
         audit = CpnFiringAudit(
             consumed, read, inhibitors, tuple(produced), _FIRER_IDENTITY
         )
-        result_identity = CpnFiringResultIdentity(
+        result_identity = CpnFiringResultContentIdentity(
             _digest(
                 {
                     "domain": "ksdft2effmass.petrinet.colored.firing-result-v1",
                     "enablement": firing_input.enablement_result.identity.value,
                     "selection": firing_input.selection_result.identity.value,
                     "transition": firing_input.transition_identity.value,
-                    "selected_binding": _binding_state(firing_input.selected_binding),
+                    "selected_binding": _binding_state(
+                        firing_input.selected_binding
+                    ),
                     "external_output_binding": _binding_state(
                         firing_input.external_output_binding
                     ),
@@ -672,7 +667,9 @@ class CpnTransitionFirer:
                         else firing_input.directive_identity.value
                     ),
                     "successor": successor.identity.value,
-                    "consumed": [self._occurrence_state(item) for item in consumed],
+                    "consumed": [
+                        self._occurrence_state(item) for item in consumed
+                    ],
                     "read": [self._occurrence_state(item) for item in read],
                     "inhibitors": [
                         {
@@ -718,7 +715,9 @@ class CpnTransitionFirer:
         | None
     ):
         """Return the least feasible occurrence assignment for one value binding."""
-        values = {item.variable_identity: item.value for item in binding.assignments}
+        values = {
+            item.variable_identity: item.value for item in binding.assignments
+        }
         by_place = {item.place_identity: item.tokens for item in marking.places}
         demands: list[
             tuple[
@@ -760,7 +759,8 @@ class CpnTransitionFirer:
                     tuple(
                         (ordinal, token)
                         for ordinal, token in enumerate(tokens)
-                        if token.color_identity in pattern.allowed_color_identities
+                        if token.color_identity
+                        in pattern.allowed_color_identities
                         and token.value == expected
                     )
                 )
@@ -810,7 +810,7 @@ class CpnTransitionFirer:
         issues: tuple[CpnValidationIssue, ...] = (),
     ) -> CpnFiringResult:
         """Return one content-identified closed failure with no successor."""
-        result_identity = CpnFiringResultIdentity(
+        result_identity = CpnFiringResultContentIdentity(
             _digest(
                 {
                     "domain": "ksdft2effmass.petrinet.colored.firing-result-v1",
@@ -820,7 +820,9 @@ class CpnTransitionFirer:
                     "enablement": firing_input.enablement_result.identity.value,
                     "selection": firing_input.selection_result.identity.value,
                     "transition": firing_input.transition_identity.value,
-                    "selected_binding": _binding_state(firing_input.selected_binding),
+                    "selected_binding": _binding_state(
+                        firing_input.selected_binding
+                    ),
                     "external_output_binding": _binding_state(
                         firing_input.external_output_binding
                     ),
@@ -847,7 +849,7 @@ class CpnTransitionFirer:
             )
         )
         failure = CpnFiringFailure(
-            CpnFiringFailureIdentity(result_identity),
+            result_identity,
             code,
             phase,
             expected,

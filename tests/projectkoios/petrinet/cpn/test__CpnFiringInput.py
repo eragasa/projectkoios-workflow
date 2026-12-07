@@ -37,7 +37,8 @@ def test_constructor__fields__preserves_complete_derivation() -> None:
     """
     firing_input = valid_firing_input()
     assert (
-        firing_input.selection_result.selected_binding == firing_input.selected_binding
+        firing_input.selection_result.selected_binding
+        == firing_input.selected_binding
     )
     assert (
         firing_input.enablement_result.definition_identity

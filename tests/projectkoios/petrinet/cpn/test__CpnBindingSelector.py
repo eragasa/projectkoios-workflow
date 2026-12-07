@@ -49,7 +49,9 @@ def test_method__execute__default__selects_first_canonical_binding() -> None:
     assert result.directive_identity is None
 
 
-def test_method__execute__directed__requires_permission_and_exact_match() -> None:
+def test_method__execute__directed__requires_permission_and_exact_match() -> (
+    None
+):
     """Evidence ID: SV-PETRINET-117
 
     Requirement: Directed choice is explicit, definition-permitted, and exact.
@@ -73,7 +75,9 @@ def test_method__execute__directed__requires_permission_and_exact_match() -> Non
     permitted_directive = CpnSelectionDirective(
         permitted_enablement.identity, permitted_enablement.enabled_bindings[1]
     )
-    selected = SUT().execute(permitted, permitted_enablement, permitted_directive)
+    selected = SUT().execute(
+        permitted, permitted_enablement, permitted_directive
+    )
     assert selected.outcome is CpnSelectionOutcomeKind.SELECTED
     assert selected.selected_binding == permitted_directive.binding
     assert selected.directive == permitted_directive
@@ -86,7 +90,9 @@ def test_method__execute__directed__requires_permission_and_exact_match() -> Non
     )
 
 
-def test_method__execute__directed_absence__distinguishes_no_match_and_stale() -> None:
+def test_method__execute__directed_absence__distinguishes_no_match_and_stale() -> (
+    None
+):
     """Evidence ID: SV-PETRINET-121
 
     Requirement: A current unmatched directive differs from a stale directive.

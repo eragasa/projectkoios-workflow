@@ -10,7 +10,7 @@ from projectkoios.petrinet.cpn.definitions import (
     CpnDefinition,
 )
 from projectkoios.petrinet.cpn.markings import (
-    CpnDefinitionIdentity,
+    CpnDefinitionIdentifier,
 )
 from projectkoios.petrinet.cpn.validation import (
     CpnDefinitionValidator,
@@ -107,7 +107,7 @@ class ExperimentalWorkflowPureActionCpnPlan:
     definition_sha256: str = field(init=False)
     definition_byte_length: int = field(init=False)
     input_plan_identity: ExperimentalWorkflowPureActionInputPlanIdentity
-    definition_identity: CpnDefinitionIdentity
+    definition_identity: CpnDefinitionIdentifier
     definition_representation_profile_identity: (
         ExperimentalWorkflowCpnDefinitionRepresentationProfileIdentity
     )
@@ -122,12 +122,9 @@ class ExperimentalWorkflowPureActionCpnPlan:
                 "input_plan_identity must be "
                 "ExperimentalWorkflowPureActionInputPlanIdentity"
             )
-        if (
-            type(self.definition_identity)
-            is not CpnDefinitionIdentity
-        ):
+        if type(self.definition_identity) is not CpnDefinitionIdentifier:
             raise TypeError(
-                "definition_identity must be CpnDefinitionIdentity"
+                "definition_identity must be CpnDefinitionIdentifier"
             )
         if type(self.definition_representation_profile_identity) is not (
             ExperimentalWorkflowCpnDefinitionRepresentationProfileIdentity

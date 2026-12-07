@@ -4,7 +4,7 @@
 
 `projectkoios.petrinet.cpn` owns the canonical Project Koios colored-Petri-net model. It is independent of Workflow scheduling and independent of any execution backend.
 
-The package contains immutable flat definitions, closed color and token values, place-indexed multiset markings, transition bindings, consumed/read/inhibited occurrence evidence, successor markings, validation results, and deterministic identities. It contains no live SNAKES object, plugin, callable, repository, effect handler, Task definition, scientific provider, or mutable run state.
+The package contains immutable flat definitions, closed color and token values, place-indexed multiset markings, transition bindings, consumed/read/inhibited occurrence evidence, successor markings, validation results, owner-scoped identifiers, content identities, and exact semantics versions. It contains no live SNAKES object, plugin, callable, repository, effect handler, Task definition, scientific provider, or mutable run state.
 
 The principal canonical classes are:
 
@@ -16,12 +16,12 @@ The principal canonical classes are:
 
 ## Naming and import boundary
 
-Canonical classes use actual `Cpn*` declarations. `CpnBindingVariableIdentity`, `CpnDefinition`, `CpnMarking`, and the other canonical names are not aliases for `ColoredPetriNet*` classes.
+Canonical classes use actual `Cpn*` declarations. Owner-scoped lexical keys use `*Identifier`, transition-local variables use `*Name`, canonical SHA-256 identities use `*ContentIdentity`, and algorithm or policy markers use `*Version`. Redundant failure-identity wrappers are prohibited. These declarations are not aliases for `ColoredPetriNet*` classes.
 
 `projectkoios.petrinet.cpn.__init__` is not an export registry. It contains only package documentation and metadata required by packaging. Callers import classes from their owning modules, for example:
 
 - `projectkoios.petrinet.cpn.definitions.CpnDefinition`;
-- `projectkoios.petrinet.cpn.markings.CpnBindingVariableIdentity`;
+- `projectkoios.petrinet.cpn.markings.CpnBindingVariableName`;
 - `projectkoios.petrinet.cpn.enablement.CpnTransitionEnabler`;
 - `projectkoios.petrinet.cpn.selection.CpnBindingSelector`; and
 - `projectkoios.petrinet.cpn.firing.CpnTransitionFirer`.

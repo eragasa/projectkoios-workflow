@@ -26,9 +26,9 @@ from dataclasses import FrozenInstanceError, fields
 import pytest
 
 from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentity,
+    CpnColorIdentifier,
     CpnToken,
-    CpnTokenIdentity,
+    CpnTokenIdentifier,
     CpnValue,
     CpnValueKind,
 )
@@ -48,7 +48,9 @@ def make_value() -> CpnValue:
     return CpnValue(CpnValueKind.STRING, "available")
 
 
-def test_constructor__fields__preserves_anonymous_and_identified_tokens() -> None:
+def test_constructor__fields__preserves_anonymous_and_identified_tokens() -> (
+    None
+):
     """Evidence ID: SV-PETRINET-013
 
     Requirement: Tokens preserve exact nominal color, value, and optional identity.
@@ -56,9 +58,9 @@ def test_constructor__fields__preserves_anonymous_and_identified_tokens() -> Non
     Acceptance: Anonymous and individually identified constructions retain all
     supplied components exactly.
     """
-    color = CpnColorIdentity("color.available")
+    color = CpnColorIdentifier("color.available")
     value = make_value()
-    identity = CpnTokenIdentity("token.1")
+    identity = CpnTokenIdentifier("token.1")
     anonymous = SUT(color, value)
     identified = SUT(color, value, identity)
     assert anonymous == SUT(color, value, None)
@@ -86,7 +88,7 @@ def test_constructor__nominal_types__rejects_equal_looking_values(
     Acceptance: Every named equal-looking non-nominal input raises ``TypeError``.
     """
     arguments: dict[str, object] = {
-        "color_identity": CpnColorIdentity("color.available"),
+        "color_identity": CpnColorIdentifier("color.available"),
         "value": make_value(),
         "token_identity": None,
     }
@@ -118,6 +120,6 @@ def test_constructor__immutability__produces_frozen_record() -> None:
 
     Acceptance: Assigning a public field raises ``FrozenInstanceError``.
     """
-    token = SUT(CpnColorIdentity("color.available"), make_value())
+    token = SUT(CpnColorIdentifier("color.available"), make_value())
     with pytest.raises(FrozenInstanceError):
-        token.token_identity = CpnTokenIdentity("token.2")  # type: ignore[misc]
+        token.token_identity = CpnTokenIdentifier("token.2")  # type: ignore[misc]

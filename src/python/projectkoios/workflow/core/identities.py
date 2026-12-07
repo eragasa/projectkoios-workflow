@@ -273,9 +273,41 @@ def stable_identity(domain: str, *parts: object) -> str:
     ).hexdigest()
 
 
+_HISTORICAL_CPN_IDENTITY_TYPE_NAMES = {
+    "CpnDefinitionIdentifier": "ColoredPetriNetDefinitionIdentity",
+    "CpnMarkingIdentifier": "ColoredPetriNetMarkingIdentity",
+    "CpnArcIdentifier": "ColoredPetriNetArcIdentity",
+    "CpnColorIdentifier": "ColoredPetriNetColorIdentity",
+    "CpnPlaceIdentifier": "ColoredPetriNetPlaceIdentity",
+    "CpnTransitionIdentifier": "ColoredPetriNetTransitionIdentity",
+    "CpnTokenIdentifier": "ColoredPetriNetTokenIdentity",
+    "CpnBindingVariableName": "ColoredPetriNetBindingVariableIdentity",
+    "CpnEnablementResultContentIdentity": (
+        "ColoredPetriNetEnablementResultIdentity"
+    ),
+    "CpnSelectionDirectiveContentIdentity": (
+        "ColoredPetriNetSelectionDirectiveIdentity"
+    ),
+    "CpnSelectionResultContentIdentity": (
+        "ColoredPetriNetSelectionResultIdentity"
+    ),
+    "CpnFiringResultContentIdentity": "ColoredPetriNetFiringResultIdentity",
+    "CpnExpressionEvaluatorVersion": (
+        "ColoredPetriNetExpressionEvaluatorIdentity"
+    ),
+    "CpnOrderingPolicyVersion": "ColoredPetriNetOrderingPolicyIdentity",
+    "CpnTransitionEnablerVersion": ("ColoredPetriNetTransitionEnablerIdentity"),
+    "CpnBindingSelectorVersion": "ColoredPetriNetBindingSelectorIdentity",
+    "CpnTransitionFirerVersion": "ColoredPetriNetTransitionFirerIdentity",
+}
+
+
 def _identity_type_name(value: object) -> str:
-    """Return the stable identity label across the unreleased CPN rename."""
+    """Return the stable identity label across the unreleased CPN renames."""
     name = type(value).__name__
+    historical = _HISTORICAL_CPN_IDENTITY_TYPE_NAMES.get(name)
+    if historical is not None:
+        return historical
     if name.startswith("Cpn"):
         return f"ColoredPetriNet{name.removeprefix('Cpn')}"
     return name

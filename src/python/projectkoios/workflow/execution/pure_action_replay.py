@@ -8,7 +8,7 @@ from hashlib import sha256
 from typing import final
 
 from projectkoios.petrinet.cpn.firing import (
-    CpnFiringResultIdentity,
+    CpnFiringResultContentIdentity,
 )
 from projectkoios.workflow.actions import (
     ExperimentalWorkflowMappedActionResultIdentity,
@@ -217,7 +217,7 @@ def _reconstruct_commit(
         firing_outcome_identity=ExperimentalWorkflowPureActionFiringOutcomeIdentity(
             record.firing_outcome_identity
         ),
-        cpn_firing_result_identity=CpnFiringResultIdentity(
+        cpn_firing_result_identity=CpnFiringResultContentIdentity(
             record.cpn_firing_result_identity
         ),
         predecessor_marking_identity=record.predecessor_marking_identity,

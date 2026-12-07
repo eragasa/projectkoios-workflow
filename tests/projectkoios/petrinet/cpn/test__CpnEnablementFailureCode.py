@@ -37,7 +37,10 @@ def test_property__members__matches_exact_values() -> None:
     assert tuple((item.name, item.value) for item in SUT) == (
         ("INVALID_DEFINITION", "invalid_definition"),
         ("INVALID_MARKING", "invalid_marking"),
-        ("UNSUPPORTED_EXPRESSION_EVALUATOR", "unsupported_expression_evaluator"),
+        (
+            "UNSUPPORTED_EXPRESSION_EVALUATOR",
+            "unsupported_expression_evaluator",
+        ),
         ("UNSUPPORTED_ORDERING_POLICY", "unsupported_ordering_policy"),
         ("GUARD_EVALUATION_FAILED", "guard_evaluation_failed"),
     )

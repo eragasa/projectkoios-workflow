@@ -35,4 +35,8 @@ def test_property__members__matches_exact_values() -> None:
 
     Acceptance: Iteration returns the fixed value tuple exactly.
     """
-    assert tuple(member.value for member in SUT) == ("consume", "read", "inhibit")
+    assert tuple(member.value for member in SUT) == (
+        "consume",
+        "read",
+        "inhibit",
+    )

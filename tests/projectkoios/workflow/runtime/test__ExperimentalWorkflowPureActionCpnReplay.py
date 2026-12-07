@@ -14,11 +14,11 @@ from projectkoios.petrinet.cpn.enablement import (
     CpnTransitionEnabler,
 )
 from projectkoios.petrinet.cpn.firing import (
-    CpnFiringResultIdentity,
+    CpnFiringResultContentIdentity,
     CpnTransitionFirer,
 )
 from projectkoios.petrinet.cpn.markings import (
-    CpnMarkingIdentity,
+    CpnMarkingIdentifier,
 )
 from projectkoios.petrinet.cpn.selection import (
     CpnBindingSelector,
@@ -149,7 +149,7 @@ def test_replay_rejects_changed_expected_result_identity() -> None:
     _, bundle, _ = _bundle_and_bytes()
     changed = replace(
         bundle,
-        expected_firing_result_identity=CpnFiringResultIdentity(
+        expected_firing_result_identity=CpnFiringResultContentIdentity(
             "0" * 64
         ),
     )
@@ -201,7 +201,7 @@ def test_replay_rejects_changed_successor_body() -> None:
     successor = decoder.decode(bundle.successor_marking_bytes)
     changed_successor = replace(
         successor,
-        identity=CpnMarkingIdentity("changed.successor"),
+        identity=CpnMarkingIdentifier("changed.successor"),
     )
     changed = replace(
         bundle,

@@ -28,27 +28,27 @@ from projectkoios.petrinet.cpn.expressions import (
     CpnTokenPattern,
 )
 from projectkoios.petrinet.cpn.markings import (
-    CpnBindingVariableIdentity,
+    CpnBindingVariableName,
 )
 from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentity,
+    CpnColorIdentifier,
 )
 
 pytestmark = pytest.mark.software_verification
 SUT = CpnInputInscription
 
 
-def test_constructor__mode_and_patterns__preserves_multiplicity_and_types() -> None:
+def test_constructor__mode_and_patterns__preserves_multiplicity_and_types() -> (
+    None
+):
     """Evidence ID: SV-PETRINET-053
 
     Requirement: Consume/read use binding patterns and inhibit uses absence patterns.
 
     Acceptance: Repetition is retained while empty and mismatched modes reject.
     """
-    color = CpnColorIdentity("color")
-    token = CpnTokenPattern(
-        CpnBindingVariableIdentity("x"), (color,)
-    )
+    color = CpnColorIdentifier("color")
+    token = CpnTokenPattern(CpnBindingVariableName("x"), (color,))
     inhibitor = CpnInhibitorPattern((color,))
     assert SUT(CpnInputMode.READ, (token, token)).patterns == (token, token)
     assert SUT(CpnInputMode.INHIBIT, (inhibitor,)).patterns == (inhibitor,)

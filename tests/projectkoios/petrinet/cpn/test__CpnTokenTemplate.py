@@ -27,7 +27,7 @@ from projectkoios.petrinet.cpn.expressions import (
     CpnValueExpressionKind,
 )
 from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentity,
+    CpnColorIdentifier,
     CpnValue,
     CpnValueKind,
 )
@@ -51,7 +51,9 @@ def literal() -> CpnValueExpression:
     )
 
 
-def test_constructor__expressions__preserves_optional_identity_expression() -> None:
+def test_constructor__expressions__preserves_optional_identity_expression() -> (
+    None
+):
     """Evidence ID: SV-PETRINET-056
 
     Requirement: A template has a nominal color/value expression and optional identity.
@@ -59,7 +61,7 @@ def test_constructor__expressions__preserves_optional_identity_expression() -> N
     Acceptance: Exact fields store and non-nominal color rejects without coercion.
     """
     expression = literal()
-    template = SUT(CpnColorIdentity("color"), expression, expression)
+    template = SUT(CpnColorIdentifier("color"), expression, expression)
     assert template.value_expression is expression
     assert template.token_identity_expression is expression
     with pytest.raises(TypeError):

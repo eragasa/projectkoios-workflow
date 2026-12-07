@@ -12,7 +12,7 @@ from projectkoios.petrinet.cpn.enablement import (
 )
 from projectkoios.petrinet.cpn.markings import (
     CpnMarking,
-    CpnMarkingIdentity,
+    CpnMarkingIdentifier,
     CpnPlaceMarking,
 )
 from projectkoios.petrinet.cpn.values import (
@@ -23,9 +23,7 @@ from projectkoios.petrinet.cpn.values import (
 
 
 def selection_definition(
-    policy: CpnSelectionPolicy = (
-        CpnSelectionPolicy.DETERMINISTIC_ONLY
-    ),
+    policy: CpnSelectionPolicy = (CpnSelectionPolicy.DETERMINISTIC_ONLY),
 ) -> CpnDefinition:
     """Return one structurally valid definition with the requested policy."""
     base = valid_definition()
@@ -41,9 +39,7 @@ def selection_definition(
 
 
 def selection_enablement(
-    policy: CpnSelectionPolicy = (
-        CpnSelectionPolicy.DETERMINISTIC_ONLY
-    ),
+    policy: CpnSelectionPolicy = (CpnSelectionPolicy.DETERMINISTIC_ONLY),
     values: tuple[int, ...] = (2, 1),
 ) -> tuple[CpnDefinition, CpnEnablementResult]:
     """Return one definition and successful complete enablement result."""
@@ -56,7 +52,7 @@ def selection_enablement(
         for value in values
     )
     marking = CpnMarking(
-        CpnMarkingIdentity("marking"),
+        CpnMarkingIdentifier("marking"),
         definition.identity,
         (CpnPlaceMarking(definition.places[0].identity, tokens),),
     )

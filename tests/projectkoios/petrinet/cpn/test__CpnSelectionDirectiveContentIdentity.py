@@ -1,9 +1,9 @@
-r"""Software verification of ``CpnSelectionDirectiveIdentity``.
+r"""Software verification of ``CpnSelectionDirectiveContentIdentity``.
 
 Evidence profile: routine
 
 Bounded artifact scope: the public
-``CpnSelectionDirectiveIdentity`` contract.
+``CpnSelectionDirectiveContentIdentity`` contract.
 
 Facet and represented meaning
 
@@ -21,11 +21,11 @@ This is software verification, not scientific validation or UQ.
 import pytest
 
 from projectkoios.petrinet.cpn.selection import (
-    CpnSelectionDirectiveIdentity,
+    CpnSelectionDirectiveContentIdentity,
 )
 
 pytestmark = pytest.mark.software_verification
-SUT = CpnSelectionDirectiveIdentity
+SUT = CpnSelectionDirectiveContentIdentity
 
 
 def test_constructor__digest_boundary__accepts_exact_digest_only() -> None:

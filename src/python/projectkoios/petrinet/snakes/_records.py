@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
-from projectkoios.petrinet.cpn.definitions import CpnArcIdentity
+from projectkoios.petrinet.cpn.definitions import CpnArcIdentifier
 from projectkoios.petrinet.cpn.expressions import CpnInputMode
 from projectkoios.petrinet.cpn.firing import (
     CpnInhibitorEvaluation,
@@ -14,13 +14,13 @@ from projectkoios.petrinet.cpn.firing import (
 )
 from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
-    CpnBindingVariableIdentity,
-    CpnPlaceIdentity,
+    CpnBindingVariableName,
+    CpnPlaceIdentifier,
 )
 from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentity,
+    CpnColorIdentifier,
     CpnToken,
-    CpnTokenIdentity,
+    CpnTokenIdentifier,
     CpnValue,
     CpnValueKind,
 )
@@ -71,10 +71,10 @@ class SnakesTokenOccurrence:
         identity = (
             None
             if self.token_identity is None
-            else CpnTokenIdentity(self.token_identity)
+            else CpnTokenIdentifier(self.token_identity)
         )
         return CpnToken(
-            CpnColorIdentity(self.color_identity),
+            CpnColorIdentifier(self.color_identity),
             CpnValue(CpnValueKind(self.value_kind), self.value),
             identity,
         )
@@ -84,10 +84,10 @@ class SnakesTokenOccurrence:
 class InputDemand:
     """Translation coordinates for one canonical input-pattern demand."""
 
-    variable_identity: CpnBindingVariableIdentity
+    variable_identity: CpnBindingVariableName
     snake_variable: str
-    arc_identity: CpnArcIdentity
-    place_identity: CpnPlaceIdentity
+    arc_identity: CpnArcIdentifier
+    place_identity: CpnPlaceIdentifier
     pattern_index: int
     mode: CpnInputMode
     allowed_colors: tuple[str, ...]
@@ -97,8 +97,8 @@ class InputDemand:
 class InhibitorDemand:
     """Translation coordinates for one canonical inhibitor pattern."""
 
-    arc_identity: CpnArcIdentity
-    place_identity: CpnPlaceIdentity
+    arc_identity: CpnArcIdentifier
+    place_identity: CpnPlaceIdentifier
     pattern_index: int
     allowed_colors: tuple[str, ...]
 
@@ -107,8 +107,8 @@ class InhibitorDemand:
 class OutputCoordinate:
     """Translation coordinates for one generated output occurrence."""
 
-    arc_identity: CpnArcIdentity
-    place_identity: CpnPlaceIdentity
+    arc_identity: CpnArcIdentifier
+    place_identity: CpnPlaceIdentifier
     template_index: int
     occurrence_key: str
 

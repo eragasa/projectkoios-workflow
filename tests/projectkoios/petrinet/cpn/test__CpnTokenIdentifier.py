@@ -1,4 +1,4 @@
-r"""Software verification of ``CpnTokenIdentity``.
+r"""Software verification of ``CpnTokenIdentifier``.
 
 Evidence profile: routine
 
@@ -25,13 +25,13 @@ from dataclasses import FrozenInstanceError
 import pytest
 
 from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentity,
-    CpnTokenIdentity,
+    CpnColorIdentifier,
+    CpnTokenIdentifier,
 )
 
 pytestmark = pytest.mark.software_verification
 
-SUT = CpnTokenIdentity
+SUT = CpnTokenIdentifier
 
 
 def test_constructor__fields__preserves_nonempty_exact_string() -> None:
@@ -52,7 +52,9 @@ def test_constructor__fields__preserves_nonempty_exact_string() -> None:
         pytest.param(True, id="boolean"),
     ],
 )
-def test_constructor__semantic_types__rejects_non_strings(value: object) -> None:
+def test_constructor__semantic_types__rejects_non_strings(
+    value: object,
+) -> None:
     """Evidence ID: SV-PETRINET-006
 
     Requirement: Token identity values accept only exact built-in strings.
@@ -93,4 +95,4 @@ def test_method__eq__rejects_equal_looking_color_identity() -> None:
 
     Acceptance: Equal lexical values in the two identity classes are unequal.
     """
-    assert SUT("shared") != CpnColorIdentity("shared")
+    assert SUT("shared") != CpnColorIdentifier("shared")

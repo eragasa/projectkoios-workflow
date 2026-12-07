@@ -8,16 +8,16 @@ import json
 from typing import final
 
 from projectkoios.petrinet.cpn.firing import (
-    CpnFiringResultIdentity,
+    CpnFiringResultContentIdentity,
 )
 from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
     CpnBindingAssignment,
-    CpnBindingVariableIdentity,
-    CpnTransitionIdentity,
+    CpnBindingVariableName,
+    CpnTransitionIdentifier,
 )
 from projectkoios.petrinet.cpn.selection import (
-    CpnSelectionDirectiveIdentity,
+    CpnSelectionDirectiveContentIdentity,
 )
 from projectkoios.workflow.compilation import (
     ExperimentalWorkflowCpnDefinitionRepresentationProfileIdentity,
@@ -216,7 +216,7 @@ class ExperimentalWorkflowPureActionCpnReplayBundleJsonCodec:
                 successor_marking_bytes=_base64_decode(
                     bundle["successor_marking_bytes_base64"]
                 ),
-                transition_identity=CpnTransitionIdentity(
+                transition_identity=CpnTransitionIdentifier(
                     exact_text(bundle["transition_identity"])
                 ),
                 selected_binding=_binding_from_state(
@@ -225,14 +225,14 @@ class ExperimentalWorkflowPureActionCpnReplayBundleJsonCodec:
                 directive_identity=(
                     None
                     if directive_value is None
-                    else CpnSelectionDirectiveIdentity(
+                    else CpnSelectionDirectiveContentIdentity(
                         exact_text(directive_value)
                     )
                 ),
                 external_output_binding=_binding_from_state(
                     bundle["external_output_binding"]
                 ),
-                expected_firing_result_identity=CpnFiringResultIdentity(
+                expected_firing_result_identity=CpnFiringResultContentIdentity(
                     exact_text(bundle["expected_firing_result_identity"])
                 ),
             )
@@ -278,14 +278,14 @@ def _binding_from_state(value: object) -> CpnBinding:
         assignment = closed_object(item, {"value", "variable_identity"})
         assignments.append(
             CpnBindingAssignment(
-                variable_identity=CpnBindingVariableIdentity(
+                variable_identity=CpnBindingVariableName(
                     exact_text(assignment["variable_identity"])
                 ),
                 value=value_from_state(assignment["value"]),
             )
         )
     return CpnBinding(
-        transition_identity=CpnTransitionIdentity(
+        transition_identity=CpnTransitionIdentifier(
             exact_text(state["transition_identity"])
         ),
         assignments=tuple(assignments),

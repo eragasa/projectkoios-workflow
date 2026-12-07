@@ -94,7 +94,9 @@ def test_constructor__operator_arity__admits_every_guard_family() -> None:
         ),
     ],
 )
-def test_constructor__operator_arity__rejects_invalid_shapes(guard: object) -> None:
+def test_constructor__operator_arity__rejects_invalid_shapes(
+    guard: object,
+) -> None:
     """Evidence ID: SV-PETRINET-046
 
     Requirement: Every operator family rejects missing or extra fields.

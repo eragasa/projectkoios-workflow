@@ -117,7 +117,7 @@ and bounds MUST contribute to the execution plan.
 - `CpnExpressionGrammarIdentity`, including every admitted expression variant
   and path/constructor rule;
 - `CpnControlRecordSchemaValidatorIdentity`;
-- `CpnExpressionEvaluatorIdentity`, including projection and constructor
+- `CpnExpressionEvaluatorVersion`, including projection and constructor
   evaluation;
 - `CpnExternalOutputValidatorIdentity`; and
 - the existing definition validator, marking validator, complete enabler,

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 from projectkoios.petrinet.cpn.definitions import (
     CpnArcDefinition,
-    CpnArcIdentity,
+    CpnArcIdentifier,
     CpnColorDefinition,
     CpnDefinition,
     CpnPlaceDefinition,
@@ -17,11 +17,11 @@ from projectkoios.petrinet.cpn.definitions import (
 )
 from projectkoios.petrinet.cpn.enablement import (
     CpnEnablementResult,
-    CpnEnablementResultIdentity,
-    CpnExpressionEvaluatorIdentity,
-    CpnOrderingPolicyIdentity,
+    CpnEnablementResultContentIdentity,
+    CpnExpressionEvaluatorVersion,
+    CpnOrderingPolicyVersion,
     CpnTransitionEnabler,
-    CpnTransitionEnablerIdentity,
+    CpnTransitionEnablerVersion,
 )
 from projectkoios.petrinet.cpn.expressions import (
     CpnGuardExpression,
@@ -37,22 +37,22 @@ from projectkoios.petrinet.cpn.expressions import (
 from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
     CpnBindingAssignment,
-    CpnBindingVariableIdentity,
-    CpnDefinitionIdentity,
+    CpnBindingVariableName,
+    CpnDefinitionIdentifier,
     CpnMarking,
-    CpnMarkingIdentity,
-    CpnPlaceIdentity,
+    CpnMarkingIdentifier,
+    CpnPlaceIdentifier,
     CpnPlaceMarking,
-    CpnTransitionIdentity,
+    CpnTransitionIdentifier,
 )
 from projectkoios.petrinet.cpn.selection import (
     CpnBindingSelector,
-    CpnBindingSelectorIdentity,
+    CpnBindingSelectorVersion,
     CpnSelectionOutcomeKind,
     CpnSelectionResult,
 )
 from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentity,
+    CpnColorIdentifier,
     CpnToken,
     CpnValue,
     CpnValueKind,
@@ -381,7 +381,7 @@ def _bindings(
         transition_binding=transition_binding,
         firer_descriptor=descriptor,
         output_role="artifact_set_identity",
-        external_variable_identity=CpnBindingVariableIdentity(
+        external_variable_identity=CpnBindingVariableName(
             "artifact_set_identity"
         ),
         external_value_kind=CpnValueKind.STRING,
@@ -412,14 +412,10 @@ def _bindings(
 
 def _evidence() -> ExperimentalWorkflowSelectedBindingEvidence:
     binding = CpnBinding(
-        transition_identity=CpnTransitionIdentity(
-            "fixture.transition"
-        ),
+        transition_identity=CpnTransitionIdentifier("fixture.transition"),
         assignments=(
             CpnBindingAssignment(
-                variable_identity=CpnBindingVariableIdentity(
-                    "candidate"
-                ),
+                variable_identity=CpnBindingVariableName("candidate"),
                 value=CpnValue(
                     kind=CpnValueKind.STRING,
                     value="alpha",
@@ -427,28 +423,24 @@ def _evidence() -> ExperimentalWorkflowSelectedBindingEvidence:
             ),
         ),
     )
-    ordering = CpnOrderingPolicyIdentity("fixture.ordering")
+    ordering = CpnOrderingPolicyVersion("fixture.ordering")
     enablement = CpnEnablementResult(
-        identity=CpnEnablementResultIdentity("1" * 64),
-        definition_identity=CpnDefinitionIdentity(
-            "fixture.definition"
-        ),
+        identity=CpnEnablementResultContentIdentity("1" * 64),
+        definition_identity=CpnDefinitionIdentifier("fixture.definition"),
         selection_policy=CpnSelectionPolicy.DETERMINISTIC_ONLY,
-        marking_identity=CpnMarkingIdentity("fixture.marking"),
-        expression_evaluator_identity=CpnExpressionEvaluatorIdentity(
+        marking_identity=CpnMarkingIdentifier("fixture.marking"),
+        expression_evaluator_identity=CpnExpressionEvaluatorVersion(
             "fixture.expression"
         ),
         ordering_policy_identity=ordering,
-        transition_enabler_identity=CpnTransitionEnablerIdentity(
+        transition_enabler_identity=CpnTransitionEnablerVersion(
             "fixture.enabler"
         ),
         enabled_bindings=(binding,),
     )
     selection = CpnSelectionResult(
         enablement_result_identity=enablement.identity,
-        selector_identity=CpnBindingSelectorIdentity(
-            "fixture.selector"
-        ),
+        selector_identity=CpnBindingSelectorVersion("fixture.selector"),
         ordering_policy_identity=ordering,
         outcome=CpnSelectionOutcomeKind.SELECTED,
         selected_binding=binding,
@@ -478,11 +470,9 @@ def _transition(
     variable: str = "artifact_set_identity",
 ) -> CpnTransitionDefinition:
     return CpnTransitionDefinition(
-        identity=CpnTransitionIdentity("fixture.transition"),
+        identity=CpnTransitionIdentifier("fixture.transition"),
         input_variable_identities=(),
-        external_output_variable_identities=(
-            CpnBindingVariableIdentity(variable),
-        ),
+        external_output_variable_identities=(CpnBindingVariableName(variable),),
         guard=CpnGuardExpression(CpnGuardOperator.TRUE),
     )
 
@@ -496,25 +486,23 @@ def _cpn_firing_fixture(
     ExperimentalWorkflowSelectedBindingEvidence,
 ]:
     color = CpnColorDefinition(
-        CpnColorIdentity("fixture.value"),
+        CpnColorIdentifier("fixture.value"),
         (color_kind,),
     )
     place = CpnPlaceDefinition(
-        CpnPlaceIdentity("fixture.place"),
+        CpnPlaceIdentifier("fixture.place"),
         (color.identity,),
     )
-    input_variable = CpnBindingVariableIdentity("candidate")
-    output_variable = CpnBindingVariableIdentity(
-        "artifact_set_identity"
-    )
+    input_variable = CpnBindingVariableName("candidate")
+    output_variable = CpnBindingVariableName("artifact_set_identity")
     transition = CpnTransitionDefinition(
-        identity=CpnTransitionIdentity("fixture.transition"),
+        identity=CpnTransitionIdentifier("fixture.transition"),
         input_variable_identities=(input_variable,),
         external_output_variable_identities=(output_variable,),
         guard=CpnGuardExpression(CpnGuardOperator.TRUE),
     )
     input_arc = CpnArcDefinition(
-        CpnArcIdentity("fixture.input"),
+        CpnArcIdentifier("fixture.input"),
         place.identity,
         transition.identity,
         CpnInputInscription(
@@ -532,7 +520,7 @@ def _cpn_firing_fixture(
         variable_identity=output_variable,
     )
     output_arc = CpnArcDefinition(
-        CpnArcIdentity("fixture.output"),
+        CpnArcIdentifier("fixture.output"),
         place.identity,
         transition.identity,
         output_inscription=CpnOutputInscription(
@@ -545,7 +533,7 @@ def _cpn_firing_fixture(
         ),
     )
     definition = CpnDefinition(
-        CpnDefinitionIdentity("fixture.definition"),
+        CpnDefinitionIdentifier("fixture.definition"),
         (color,),
         (place,),
         (transition,),
@@ -556,7 +544,7 @@ def _cpn_firing_fixture(
         "alpha" if color_kind is (CpnValueKind.STRING) else 1
     )
     marking = CpnMarking(
-        CpnMarkingIdentity("fixture.marking"),
+        CpnMarkingIdentifier("fixture.marking"),
         definition.identity,
         (
             CpnPlaceMarking(
@@ -674,7 +662,7 @@ def _two_input_bindings() -> ExperimentalWorkflowPureActionInputBindings:
         transition_binding=transition_binding,
         firer_descriptor=descriptor,
         output_role="artifact_set_identity",
-        external_variable_identity=CpnBindingVariableIdentity(
+        external_variable_identity=CpnBindingVariableName(
             "artifact_set_identity"
         ),
         external_value_kind=CpnValueKind.STRING,

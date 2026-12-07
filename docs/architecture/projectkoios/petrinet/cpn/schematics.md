@@ -8,6 +8,7 @@ The package initializer is intentionally not the public class surface. Callers i
 flowchart LR
     I[__init__.py: package documentation and metadata only]
     C[Caller]
+    Y[identity.py]
     V[values.py]
     M[markings.py]
     X[expressions.py]
@@ -17,6 +18,7 @@ flowchart LR
     S[selection.py]
     F[firing.py]
 
+    C --> Y
     C --> V
     C --> M
     C --> X
@@ -32,6 +34,22 @@ The class model is backend-independent and contains only canonical values and pu
 
 ```mermaid
 classDiagram
+    class CpnOwnerScopedIdentifier {
+        <<abstract>>
+        +identifier_domain()
+    }
+    class CpnContentIdentity {
+        <<abstract>>
+        +content_identity_domain()
+    }
+    class CpnSemanticsVersion {
+        <<abstract>>
+        +semantics_domain()
+    }
+    class CpnDefinitionIdentifier
+    class CpnMarkingIdentifier
+    class CpnFiringResultContentIdentity
+    class CpnTransitionFirerVersion
     class CpnDefinition {
         +identity
         +colors
@@ -71,6 +89,10 @@ classDiagram
         +audit
     }
 
+    CpnOwnerScopedIdentifier <|-- CpnDefinitionIdentifier
+    CpnOwnerScopedIdentifier <|-- CpnMarkingIdentifier
+    CpnContentIdentity <|-- CpnFiringResultContentIdentity
+    CpnSemanticsVersion <|-- CpnTransitionFirerVersion
     CpnDefinition "1" --> "many" CpnMarking : constrains
     CpnTransitionEnabler --> CpnDefinition
     CpnTransitionEnabler --> CpnMarking

@@ -27,8 +27,8 @@ import pytest
 from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
     CpnBindingAssignment,
-    CpnBindingVariableIdentity,
-    CpnTransitionIdentity,
+    CpnBindingVariableName,
+    CpnTransitionIdentifier,
 )
 from projectkoios.petrinet.cpn.values import (
     CpnValue,
@@ -48,12 +48,14 @@ def make_assignment(variable: str, value: int) -> CpnBindingAssignment:
     Acceptance: The helper returns the corresponding public assignment.
     """
     return CpnBindingAssignment(
-        CpnBindingVariableIdentity(variable),
+        CpnBindingVariableName(variable),
         CpnValue(CpnValueKind.INTEGER, value),
     )
 
 
-def test_constructor__assignment_order__preserves_definition_owned_order() -> None:
+def test_constructor__assignment_order__preserves_definition_owned_order() -> (
+    None
+):
     """Evidence ID: SV-PETRINET-035
 
     Requirement: Binding order is supplied by the definition owner and must not be
@@ -63,7 +65,7 @@ def test_constructor__assignment_order__preserves_definition_owned_order() -> No
     """
     z = make_assignment("z", 1)
     a = make_assignment("a", 2)
-    binding = SUT(CpnTransitionIdentity("transition"), (z, a))
+    binding = SUT(CpnTransitionIdentifier("transition"), (z, a))
     assert binding.assignments == (z, a)
 
 
@@ -74,7 +76,7 @@ def test_constructor__immutability__produces_frozen_record() -> None:
 
     Acceptance: Assigning its assignment tuple raises ``FrozenInstanceError``.
     """
-    binding = SUT(CpnTransitionIdentity("transition"), ())
+    binding = SUT(CpnTransitionIdentifier("transition"), ())
     with pytest.raises(FrozenInstanceError):
         binding.assignments = ()  # type: ignore[misc]
 
@@ -88,7 +90,7 @@ def test_constructor__variable_identity__rejects_duplicates() -> None:
     """
     with pytest.raises(ValueError):
         SUT(
-            CpnTransitionIdentity("transition"),
+            CpnTransitionIdentifier("transition"),
             (make_assignment("x", 1), make_assignment("x", 2)),
         )
 
@@ -98,11 +100,11 @@ def test_constructor__variable_identity__rejects_duplicates() -> None:
     [
         pytest.param(("transition", ()), id="lexical_transition_identity"),
         pytest.param(
-            (CpnTransitionIdentity("transition"), []),
+            (CpnTransitionIdentifier("transition"), []),
             id="mutable_assignments",
         ),
         pytest.param(
-            (CpnTransitionIdentity("transition"), ("assignment",)),
+            (CpnTransitionIdentifier("transition"), ("assignment",)),
             id="non_assignment_member",
         ),
     ],

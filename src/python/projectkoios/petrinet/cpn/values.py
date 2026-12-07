@@ -18,64 +18,48 @@ import math
 from dataclasses import dataclass
 from enum import StrEnum
 
+from .identity import CpnOwnerScopedIdentifier
+
 _I64_MIN = -(2**63)
 _I64_MAX = 2**63 - 1
 
 
 @dataclass(frozen=True, slots=True)
-class CpnColorIdentity:
-    """Nominal identity of one token color in a colored-Petri-net definition.
-
-    Parameters
-    ----------
-    value
-        Nonempty owner-local lexical identity. No canonical encoding or wire
-        representation is selected by this in-memory contract.
-
-    Raises
-    ------
-    TypeError
-        ``value`` is not an exact built-in string.
-    ValueError
-        ``value`` is empty.
-    """
+class CpnColorIdentifier(CpnOwnerScopedIdentifier):
+    """Owner-scoped identifier of one token color in a CPN definition."""
 
     value: str
+
+    @classmethod
+    def identifier_domain(cls) -> str:
+        """Return the token-color identifier domain."""
+        return "color"
 
     def __post_init__(self) -> None:
         """Validate the owner-local lexical boundary."""
         if type(self.value) is not str:
-            raise TypeError("color identity value must be a string")
+            raise TypeError("color identifier value must be a string")
         if not self.value:
-            raise ValueError("color identity value must not be empty")
+            raise ValueError("color identifier value must not be empty")
 
 
 @dataclass(frozen=True, slots=True)
-class CpnTokenIdentity:
-    """Nominal identity of one individually correlated generic token.
-
-    Parameters
-    ----------
-    value
-        Nonempty owner-local lexical identity. No canonical encoding or wire
-        representation is selected by this in-memory contract.
-
-    Raises
-    ------
-    TypeError
-        ``value`` is not an exact built-in string.
-    ValueError
-        ``value`` is empty.
-    """
+class CpnTokenIdentifier(CpnOwnerScopedIdentifier):
+    """Owner-scoped identifier of one individually correlated token."""
 
     value: str
+
+    @classmethod
+    def identifier_domain(cls) -> str:
+        """Return the correlated-token identifier domain."""
+        return "token"
 
     def __post_init__(self) -> None:
         """Validate the owner-local lexical boundary."""
         if type(self.value) is not str:
-            raise TypeError("token identity value must be a string")
+            raise TypeError("token identifier value must be a string")
         if not self.value:
-            raise ValueError("token identity value must not be empty")
+            raise ValueError("token identifier value must not be empty")
 
 
 class CpnValueKind(StrEnum):
@@ -204,19 +188,17 @@ class CpnToken:
     package.
     """
 
-    color_identity: CpnColorIdentity
+    color_identity: CpnColorIdentifier
     value: CpnValue
-    token_identity: CpnTokenIdentity | None = None
+    token_identity: CpnTokenIdentifier | None = None
 
     def __post_init__(self) -> None:
         """Validate nominal owner-local token components."""
-        if type(self.color_identity) is not CpnColorIdentity:
-            raise TypeError("color_identity must be CpnColorIdentity")
+        if type(self.color_identity) is not CpnColorIdentifier:
+            raise TypeError("color_identity must be CpnColorIdentifier")
         if type(self.value) is not CpnValue:
             raise TypeError("value must be CpnValue")
         if self.token_identity is not None and (
-            type(self.token_identity) is not CpnTokenIdentity
+            type(self.token_identity) is not CpnTokenIdentifier
         ):
-            raise TypeError(
-                "token_identity must be CpnTokenIdentity or None"
-            )
+            raise TypeError("token_identity must be CpnTokenIdentifier or None")

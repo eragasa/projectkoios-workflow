@@ -1,8 +1,8 @@
-r"""Software verification of ``CpnEnablementResultIdentity``.
+r"""Software verification of ``CpnEnablementResultContentIdentity``.
 
 Evidence profile: routine
 
-Bounded artifact scope: the public ``CpnEnablementResultIdentity`` contract.
+Bounded artifact scope: the public ``CpnEnablementResultContentIdentity`` contract.
 
 Facet and represented meaning
 
@@ -20,11 +20,11 @@ This is software verification, not scientific validation or UQ.
 import pytest
 
 from projectkoios.petrinet.cpn.enablement import (
-    CpnEnablementResultIdentity,
+    CpnEnablementResultContentIdentity,
 )
 
 pytestmark = pytest.mark.software_verification
-SUT = CpnEnablementResultIdentity
+SUT = CpnEnablementResultContentIdentity
 
 
 @pytest.mark.parametrize(

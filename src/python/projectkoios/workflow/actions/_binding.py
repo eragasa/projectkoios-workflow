@@ -10,8 +10,8 @@ from typing import final
 from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
     CpnBindingAssignment,
-    CpnBindingVariableIdentity,
-    CpnTransitionIdentity,
+    CpnBindingVariableName,
+    CpnTransitionIdentifier,
 )
 from projectkoios.petrinet.cpn.values import (
     CpnValue,
@@ -103,14 +103,14 @@ def _reconstruct_binding(
         validated_value = _reconstruct_value(assignment.value, index)
         assignments.append(
             CpnBindingAssignment(
-                variable_identity=CpnBindingVariableIdentity(
+                variable_identity=CpnBindingVariableName(
                     assignment.variable_identity.value
                 ),
                 value=validated_value,
             )
         )
     return CpnBinding(
-        transition_identity=CpnTransitionIdentity(
+        transition_identity=CpnTransitionIdentifier(
             value.transition_identity.value
         ),
         assignments=tuple(assignments),

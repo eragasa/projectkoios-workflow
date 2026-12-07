@@ -1,4 +1,4 @@
-r"""Software verification of ``CpnArcIdentity``.
+r"""Software verification of ``CpnPlaceIdentifier``.
 
 Evidence profile: routine
 
@@ -21,16 +21,16 @@ scientific validity, UQ, authority, execution, or human acceptance.
 
 import pytest
 
-from projectkoios.petrinet.cpn.definitions import (
-    CpnArcIdentity,
+from projectkoios.petrinet.cpn.markings import (
+    CpnPlaceIdentifier,
 )
 
 pytestmark = pytest.mark.software_verification
-SUT = CpnArcIdentity
+SUT = CpnPlaceIdentifier
 
 
 def test_constructor__identity_value__enforces_exact_lexical_boundary() -> None:
-    """Evidence ID: SV-PETRINET-075
+    """Evidence ID: SV-PETRINET-072
 
     Requirement: The nominal identity preserves a nonempty exact built-in string.
 

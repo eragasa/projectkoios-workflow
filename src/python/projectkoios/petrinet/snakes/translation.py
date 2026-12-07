@@ -15,7 +15,7 @@ from projectkoios.petrinet.cpn.expressions import (
     CpnTokenPattern,
 )
 from projectkoios.petrinet.cpn.markings import (
-    CpnBindingVariableIdentity,
+    CpnBindingVariableName,
     CpnMarking,
 )
 
@@ -95,7 +95,7 @@ class SnakesNetTranslator:
         ] = {}
         demands: list[InputDemand] = []
         inhibitors: list[InhibitorDemand] = []
-        variable_sources: dict[CpnBindingVariableIdentity, str] = {}
+        variable_sources: dict[CpnBindingVariableName, str] = {}
         demand_index = 0
         for arc in definition.arcs:
             if (
@@ -240,7 +240,7 @@ class SnakesNetTranslator:
         net: Any,
         definition: CpnDefinition,
         transition_identity: str,
-        variable_sources: dict[CpnBindingVariableIdentity, str],
+        variable_sources: dict[CpnBindingVariableName, str],
     ) -> tuple[OutputCoordinate, ...]:
         outputs = tuple(
             OutputCoordinate(

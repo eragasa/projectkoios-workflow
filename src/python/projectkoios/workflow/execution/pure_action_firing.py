@@ -112,12 +112,8 @@ class ExperimentalWorkflowPureActionFiringOutcome:
         result = self.firing_result
         if result is not None:
             if type(result) is not CpnFiringResult:
-                raise TypeError(
-                    "firing_result must be CpnFiringResult"
-                )
-            replayed = CpnTransitionFirer().execute(
-                result.firing_input
-            )
+                raise TypeError("firing_result must be CpnFiringResult")
+            replayed = CpnTransitionFirer().execute(result.firing_input)
             if replayed != result:
                 raise ValueError("firing result differs from pure replay")
         if self.status is (
@@ -125,8 +121,7 @@ class ExperimentalWorkflowPureActionFiringOutcome:
         ):
             if (
                 result is None
-                or result.outcome
-                is not CpnFiringOutcomeKind.SUCCESS
+                or result.outcome is not CpnFiringOutcomeKind.SUCCESS
             ):
                 raise ValueError("fired_candidate requires CPN success")
             if self.diagnostics:
@@ -136,8 +131,7 @@ class ExperimentalWorkflowPureActionFiringOutcome:
         ):
             if (
                 result is None
-                or result.outcome
-                is not CpnFiringOutcomeKind.FAILURE
+                or result.outcome is not CpnFiringOutcomeKind.FAILURE
             ):
                 raise ValueError("cpn_rejected requires CPN failure")
             if self.diagnostics:

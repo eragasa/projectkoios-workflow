@@ -25,26 +25,28 @@ from projectkoios.petrinet.cpn.definitions import (
     CpnPlaceDefinition,
 )
 from projectkoios.petrinet.cpn.markings import (
-    CpnPlaceIdentity,
+    CpnPlaceIdentifier,
 )
 from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentity,
+    CpnColorIdentifier,
 )
 
 pytestmark = pytest.mark.software_verification
 SUT = CpnPlaceDefinition
 
 
-def test_constructor__allowed_colors__canonicalizes_unique_nonempty_set() -> None:
+def test_constructor__allowed_colors__canonicalizes_unique_nonempty_set() -> (
+    None
+):
     """Evidence ID: SV-PETRINET-082
 
     Requirement: A place admits a canonical nonempty unique color set.
 
     Acceptance: Reversed colors sort; empty and duplicate tuples reject exactly.
     """
-    a = CpnColorIdentity("a")
-    b = CpnColorIdentity("b")
-    place = SUT(CpnPlaceIdentity("place"), (b, a))
+    a = CpnColorIdentifier("a")
+    b = CpnColorIdentifier("b")
+    place = SUT(CpnPlaceIdentifier("place"), (b, a))
     assert place.allowed_color_identities == (a, b)
     with pytest.raises(ValueError):
         SUT(place.identity, ())

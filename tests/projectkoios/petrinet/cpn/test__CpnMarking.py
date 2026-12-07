@@ -25,16 +25,16 @@ from dataclasses import FrozenInstanceError
 import pytest
 
 from projectkoios.petrinet.cpn.markings import (
-    CpnDefinitionIdentity,
+    CpnDefinitionIdentifier,
     CpnMarking,
-    CpnMarkingIdentity,
-    CpnPlaceIdentity,
+    CpnMarkingIdentifier,
+    CpnPlaceIdentifier,
     CpnPlaceMarking,
 )
 from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentity,
+    CpnColorIdentifier,
     CpnToken,
-    CpnTokenIdentity,
+    CpnTokenIdentifier,
     CpnValue,
     CpnValueKind,
 )
@@ -52,9 +52,9 @@ def make_identified_token(identity: str) -> CpnToken:
     Acceptance: The helper returns a public token with the chosen nominal identity.
     """
     return CpnToken(
-        CpnColorIdentity("color"),
+        CpnColorIdentifier("color"),
         CpnValue(CpnValueKind.NONE, None),
-        CpnTokenIdentity(identity),
+        CpnTokenIdentifier(identity),
     )
 
 
@@ -66,8 +66,8 @@ def make_marking(*places: CpnPlaceMarking) -> CpnMarking:
     Acceptance: The helper returns a public marking containing supplied places.
     """
     return SUT(
-        CpnMarkingIdentity("marking"),
-        CpnDefinitionIdentity("definition"),
+        CpnMarkingIdentifier("marking"),
+        CpnDefinitionIdentifier("definition"),
         places,
     )
 
@@ -80,8 +80,8 @@ def test_constructor__places__canonicalizes_representation_order() -> None:
     Acceptance: Reversed input order produces equal markings stored by lexical nominal
     place identity.
     """
-    a = CpnPlaceMarking(CpnPlaceIdentity("a"), ())
-    b = CpnPlaceMarking(CpnPlaceIdentity("b"), ())
+    a = CpnPlaceMarking(CpnPlaceIdentifier("a"), ())
+    b = CpnPlaceMarking(CpnPlaceIdentifier("b"), ())
     assert make_marking(b, a) == make_marking(a, b)
     assert make_marking(b, a).places == (a, b)
 
@@ -105,7 +105,7 @@ def test_constructor__place_identity__rejects_duplicate_places() -> None:
 
     Acceptance: Repeating a nominal place identity raises ``ValueError`` exactly.
     """
-    place = CpnPlaceMarking(CpnPlaceIdentity("a"), ())
+    place = CpnPlaceMarking(CpnPlaceIdentifier("a"), ())
     with pytest.raises(ValueError):
         make_marking(place, place)
 
@@ -119,8 +119,8 @@ def test_constructor__token_identity__rejects_cross_place_duplication() -> None:
     Acceptance: The duplicate nominal token identity raises ``ValueError`` exactly.
     """
     token = make_identified_token("token")
-    a = CpnPlaceMarking(CpnPlaceIdentity("a"), (token,))
-    b = CpnPlaceMarking(CpnPlaceIdentity("b"), (token,))
+    a = CpnPlaceMarking(CpnPlaceIdentifier("a"), (token,))
+    b = CpnPlaceMarking(CpnPlaceIdentifier("b"), (token,))
     with pytest.raises(ValueError):
         make_marking(a, b)
 
@@ -129,17 +129,17 @@ def test_constructor__token_identity__rejects_cross_place_duplication() -> None:
     "arguments",
     [
         pytest.param(
-            ("marking", CpnDefinitionIdentity("definition"), ()),
+            ("marking", CpnDefinitionIdentifier("definition"), ()),
             id="lexical_marking_identity",
         ),
         pytest.param(
-            (CpnMarkingIdentity("marking"), "definition", ()),
+            (CpnMarkingIdentifier("marking"), "definition", ()),
             id="lexical_definition_identity",
         ),
         pytest.param(
             (
-                CpnMarkingIdentity("marking"),
-                CpnDefinitionIdentity("definition"),
+                CpnMarkingIdentifier("marking"),
+                CpnDefinitionIdentifier("definition"),
                 [],
             ),
             id="mutable_place_collection",

@@ -28,7 +28,7 @@ from projectkoios.petrinet.cpn.expressions import (
     CpnValueExpressionKind,
 )
 from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentity,
+    CpnColorIdentifier,
     CpnValue,
     CpnValueKind,
 )
@@ -48,8 +48,8 @@ def test_constructor__templates__preserves_nonempty_order() -> None:
         CpnValueExpressionKind.LITERAL,
         CpnValue(CpnValueKind.NONE, None),
     )
-    first = CpnTokenTemplate(CpnColorIdentity("a"), expression)
-    second = CpnTokenTemplate(CpnColorIdentity("b"), expression)
+    first = CpnTokenTemplate(CpnColorIdentifier("a"), expression)
+    second = CpnTokenTemplate(CpnColorIdentifier("b"), expression)
     assert SUT((first, second)).templates == (first, second)
     with pytest.raises(ValueError):
         SUT(())

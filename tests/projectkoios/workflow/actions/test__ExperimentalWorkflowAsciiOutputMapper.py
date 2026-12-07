@@ -13,8 +13,8 @@ from projectkoios.petrinet.cpn.expressions import (
     CpnGuardOperator,
 )
 from projectkoios.petrinet.cpn.markings import (
-    CpnBindingVariableIdentity,
-    CpnTransitionIdentity,
+    CpnBindingVariableName,
+    CpnTransitionIdentifier,
 )
 from projectkoios.petrinet.cpn.values import (
     CpnValueKind,
@@ -54,9 +54,7 @@ from projectkoios.workflow_sdk.payloads import (
     WorkflowPayloadContract,
 )
 
-_EXTERNAL_VARIABLE = CpnBindingVariableIdentity(
-    "artifact_set_identity"
-)
+_EXTERNAL_VARIABLE = CpnBindingVariableName("artifact_set_identity")
 _OWNER_IDENTITY_TEXT = "fixture.saved-state-semantic-identity:1:" + "a" * 64
 
 
@@ -249,10 +247,10 @@ def _result(
 
 
 def _transition(
-    variable: CpnBindingVariableIdentity = _EXTERNAL_VARIABLE,
+    variable: CpnBindingVariableName = _EXTERNAL_VARIABLE,
 ) -> CpnTransitionDefinition:
     return CpnTransitionDefinition(
-        identity=CpnTransitionIdentity("fixture.transition"),
+        identity=CpnTransitionIdentifier("fixture.transition"),
         input_variable_identities=(),
         external_output_variable_identities=(variable,),
         guard=CpnGuardExpression(CpnGuardOperator.TRUE),
@@ -291,9 +289,7 @@ def test_descriptor_content_identity_closes_exact_sdk_contracts() -> None:
     assert (
         replace(
             mapping,
-            external_variable_identity=CpnBindingVariableIdentity(
-                "other"
-            ),
+            external_variable_identity=CpnBindingVariableName("other"),
         ).identity
         != mapping.identity
     )
@@ -487,9 +483,7 @@ def test_mapper_rejects_an_unregistered_external_variable() -> None:
     mapping = _mapping()
     request = _request(mapping)
     result = _result(mapping, request)
-    wrong_transition = _transition(
-        CpnBindingVariableIdentity("unregistered")
-    )
+    wrong_transition = _transition(CpnBindingVariableName("unregistered"))
 
     with pytest.raises(ValueError, match="external variables differ"):
         _execute(

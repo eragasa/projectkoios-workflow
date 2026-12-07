@@ -23,7 +23,7 @@ import pytest
 
 from projectkoios.petrinet.cpn.definitions import (
     CpnArcDefinition,
-    CpnArcIdentity,
+    CpnArcIdentifier,
 )
 from projectkoios.petrinet.cpn.expressions import (
     CpnInputInscription,
@@ -35,12 +35,12 @@ from projectkoios.petrinet.cpn.expressions import (
     CpnValueExpressionKind,
 )
 from projectkoios.petrinet.cpn.markings import (
-    CpnBindingVariableIdentity,
-    CpnPlaceIdentity,
-    CpnTransitionIdentity,
+    CpnBindingVariableName,
+    CpnPlaceIdentifier,
+    CpnTransitionIdentifier,
 )
 from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentity,
+    CpnColorIdentifier,
     CpnValue,
     CpnValueKind,
 )
@@ -49,7 +49,9 @@ pytestmark = pytest.mark.software_verification
 SUT = CpnArcDefinition
 
 
-def test_constructor__direction_variant__requires_exactly_one_inscription() -> None:
+def test_constructor__direction_variant__requires_exactly_one_inscription() -> (
+    None
+):
     """Evidence ID: SV-PETRINET-061
 
     Requirement: Arc direction is represented by exactly one inscription variant.
@@ -57,16 +59,14 @@ def test_constructor__direction_variant__requires_exactly_one_inscription() -> N
     Acceptance: Input constructs while absent and duplicated variants reject exactly.
     """
     pattern = CpnTokenPattern(
-        CpnBindingVariableIdentity("x"),
-        (CpnColorIdentity("color"),),
+        CpnBindingVariableName("x"),
+        (CpnColorIdentifier("color"),),
     )
-    inscription = CpnInputInscription(
-        CpnInputMode.CONSUME, (pattern,)
-    )
+    inscription = CpnInputInscription(CpnInputMode.CONSUME, (pattern,))
     args = (
-        CpnArcIdentity("arc"),
-        CpnPlaceIdentity("place"),
-        CpnTransitionIdentity("transition"),
+        CpnArcIdentifier("arc"),
+        CpnPlaceIdentifier("place"),
+        CpnTransitionIdentifier("transition"),
     )
     assert SUT(*args, inscription).input_inscription is inscription
     with pytest.raises(ValueError):
@@ -76,11 +76,7 @@ def test_constructor__direction_variant__requires_exactly_one_inscription() -> N
         CpnValue(CpnValueKind.NONE, None),
     )
     output = CpnOutputInscription(
-        (
-            CpnTokenTemplate(
-                CpnColorIdentity("color"), expression
-            ),
-        )
+        (CpnTokenTemplate(CpnColorIdentifier("color"), expression),)
     )
     with pytest.raises(ValueError):
         SUT(*args, inscription, output_inscription=output)

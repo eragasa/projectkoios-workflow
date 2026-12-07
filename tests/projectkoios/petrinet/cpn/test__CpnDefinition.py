@@ -23,7 +23,7 @@ import pytest
 
 from projectkoios.petrinet.cpn.definitions import (
     CpnArcDefinition,
-    CpnArcIdentity,
+    CpnArcIdentifier,
     CpnDefinition,
     CpnSelectionPolicy,
     CpnTransitionDefinition,
@@ -36,13 +36,13 @@ from projectkoios.petrinet.cpn.expressions import (
     CpnTokenPattern,
 )
 from projectkoios.petrinet.cpn.markings import (
-    CpnBindingVariableIdentity,
-    CpnDefinitionIdentity,
-    CpnPlaceIdentity,
-    CpnTransitionIdentity,
+    CpnBindingVariableName,
+    CpnDefinitionIdentifier,
+    CpnPlaceIdentifier,
+    CpnTransitionIdentifier,
 )
 from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentity,
+    CpnColorIdentifier,
 )
 
 pytestmark = pytest.mark.software_verification
@@ -59,14 +59,16 @@ def transition(name: str) -> CpnTransitionDefinition:
     Acceptance: Return one public transition with no declared variables.
     """
     return CpnTransitionDefinition(
-        CpnTransitionIdentity(name),
+        CpnTransitionIdentifier(name),
         (),
         (),
         CpnGuardExpression(CpnGuardOperator.TRUE),
     )
 
 
-def test_constructor__components__canonicalizes_without_reordering_priority() -> None:
+def test_constructor__components__canonicalizes_without_reordering_priority() -> (
+    None
+):
     """Evidence ID: SV-PETRINET-062
 
     Requirement: Components are canonical while priority remains explicit policy order.
@@ -76,7 +78,7 @@ def test_constructor__components__canonicalizes_without_reordering_priority() ->
     a = transition("a")
     b = transition("b")
     definition = SUT(
-        CpnDefinitionIdentity("definition"),
+        CpnDefinitionIdentifier("definition"),
         (),
         (),
         (b, a),
@@ -99,7 +101,7 @@ def test_constructor__selection_policy__requires_closed_enum() -> None:
     """
     item = transition("transition")
     args = (
-        CpnDefinitionIdentity("definition"),
+        CpnDefinitionIdentifier("definition"),
         (),
         (),
         (item,),
@@ -123,13 +125,13 @@ def test_constructor__priority__requires_total_exact_permutation() -> None:
     """
     a = transition("a")
     b = transition("b")
-    args = (CpnDefinitionIdentity("definition"), (), (), (a, b), ())
+    args = (CpnDefinitionIdentifier("definition"), (), (), (a, b), ())
     with pytest.raises(ValueError):
         SUT(*args, (a.identity,))
     with pytest.raises(ValueError):
         SUT(*args, (a.identity, a.identity))
     with pytest.raises(ValueError):
-        SUT(*args, (a.identity, CpnTransitionIdentity("extra")))
+        SUT(*args, (a.identity, CpnTransitionIdentifier("extra")))
 
 
 def test_constructor__component_identities__rejects_duplicates() -> None:
@@ -140,16 +142,16 @@ def test_constructor__component_identities__rejects_duplicates() -> None:
     Acceptance: Duplicate transition and duplicate arc identities reject exactly.
     """
     item = transition("transition")
-    identity = CpnDefinitionIdentity("definition")
+    identity = CpnDefinitionIdentifier("definition")
     with pytest.raises(ValueError):
         SUT(identity, (), (), (item, item), (), (item.identity,))
     pattern = CpnTokenPattern(
-        CpnBindingVariableIdentity("x"),
-        (CpnColorIdentity("color"),),
+        CpnBindingVariableName("x"),
+        (CpnColorIdentifier("color"),),
     )
     arc = CpnArcDefinition(
-        CpnArcIdentity("arc"),
-        CpnPlaceIdentity("place"),
+        CpnArcIdentifier("arc"),
+        CpnPlaceIdentifier("place"),
         item.identity,
         CpnInputInscription(CpnInputMode.CONSUME, (pattern,)),
     )

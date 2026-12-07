@@ -10,7 +10,7 @@ from projectkoios.petrinet.cpn.definitions import (
 from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
     CpnBindingAssignment,
-    CpnTransitionIdentity,
+    CpnTransitionIdentifier,
 )
 from projectkoios.petrinet.cpn.values import (
     CpnValue,
@@ -84,9 +84,7 @@ class ExperimentalWorkflowAsciiOutputMapper:
         if validated_mapping != mapping:
             raise ValueError("mapping differs from its content identity")
         if type(transition) is not CpnTransitionDefinition:
-            raise TypeError(
-                "transition must be CpnTransitionDefinition"
-            )
+            raise TypeError("transition must be CpnTransitionDefinition")
         if type(expected_context) is not WorkflowOccurrenceContext:
             raise TypeError(
                 "expected_context must be WorkflowOccurrenceContext"
@@ -176,7 +174,7 @@ class ExperimentalWorkflowAsciiOutputMapper:
             mapping.output_contract.maximum_byte_length,
         )
         external_output_binding = CpnBinding(
-            transition_identity=CpnTransitionIdentity(
+            transition_identity=CpnTransitionIdentifier(
                 binding.transition_identity.value
             ),
             assignments=(

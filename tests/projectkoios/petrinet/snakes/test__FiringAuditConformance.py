@@ -7,7 +7,7 @@ from dataclasses import replace
 import pytest
 from projectkoios.petrinet.cpn.definitions import (
     CpnArcDefinition,
-    CpnArcIdentity,
+    CpnArcIdentifier,
     CpnColorDefinition,
     CpnDefinition,
     CpnPlaceDefinition,
@@ -30,18 +30,18 @@ from projectkoios.petrinet.cpn.firing import (
     CpnTransitionFirer,
 )
 from projectkoios.petrinet.cpn.markings import (
-    CpnBindingVariableIdentity,
-    CpnDefinitionIdentity,
+    CpnBindingVariableName,
+    CpnDefinitionIdentifier,
     CpnMarking,
-    CpnMarkingIdentity,
-    CpnPlaceIdentity,
+    CpnMarkingIdentifier,
+    CpnPlaceIdentifier,
     CpnPlaceMarking,
-    CpnTransitionIdentity,
+    CpnTransitionIdentifier,
 )
 from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentity,
+    CpnColorIdentifier,
     CpnToken,
-    CpnTokenIdentity,
+    CpnTokenIdentifier,
     CpnValue,
     CpnValueKind,
 )
@@ -136,7 +136,7 @@ def test__inhibitor_and_output__convert_complete_audit() -> None:
     token = CpnToken(
         output_definition.colors[0].identity,
         CpnValue(CpnValueKind.STRING, "token-1"),
-        token_identity=CpnTokenIdentity("token-1"),
+        token_identity=CpnTokenIdentifier("token-1"),
     )
     canonical, observed, _ = _convert_audit(
         output_definition,
@@ -150,22 +150,22 @@ def test__output_coordinate__is_disjoint_from_colliding_predecessor_key() -> (
     None
 ):
     color = CpnColorDefinition(
-        CpnColorIdentity("color"),
+        CpnColorIdentifier("color"),
         (CpnValueKind.STRING,),
     )
     place = CpnPlaceDefinition(
-        CpnPlaceIdentity("output:t:a"),
+        CpnPlaceIdentifier("output:t:a"),
         (color.identity,),
     )
-    variable = CpnBindingVariableIdentity("value")
+    variable = CpnBindingVariableName("value")
     transition = CpnTransitionDefinition(
-        CpnTransitionIdentity("t"),
+        CpnTransitionIdentifier("t"),
         (variable,),
         (),
         CpnGuardExpression(CpnGuardOperator.TRUE),
     )
     read_arc = CpnArcDefinition(
-        CpnArcIdentity("read"),
+        CpnArcIdentifier("read"),
         place.identity,
         transition.identity,
         CpnInputInscription(
@@ -174,7 +174,7 @@ def test__output_coordinate__is_disjoint_from_colliding_predecessor_key() -> (
         ),
     )
     output_arc = CpnArcDefinition(
-        CpnArcIdentity("a"),
+        CpnArcIdentifier("a"),
         place.identity,
         transition.identity,
         output_inscription=CpnOutputInscription(
@@ -190,7 +190,7 @@ def test__output_coordinate__is_disjoint_from_colliding_predecessor_key() -> (
         ),
     )
     definition = CpnDefinition(
-        CpnDefinitionIdentity("coordinate-collision"),
+        CpnDefinitionIdentifier("coordinate-collision"),
         (color,),
         (place,),
         (transition,),
@@ -202,7 +202,7 @@ def test__output_coordinate__is_disjoint_from_colliding_predecessor_key() -> (
         CpnValue(CpnValueKind.STRING, "retained"),
     )
     marking = CpnMarking(
-        CpnMarkingIdentity("collision-start"),
+        CpnMarkingIdentifier("collision-start"),
         definition.identity,
         (CpnPlaceMarking(place.identity, (token,)),),
     )
@@ -234,7 +234,7 @@ def test__wrong_input_coordinates__fail_even_when_successor_is_equal() -> None:
     translation = constructed.transition_demands[0]
     wrong_input = replace(
         translation.inputs[0],
-        arc_identity=CpnArcIdentity("b-read"),
+        arc_identity=CpnArcIdentifier("b-read"),
     )
     tampered = ConstructedSnakesNet(
         constructed.net,
@@ -266,7 +266,7 @@ def test__wrong_output_coordinates__fail_even_when_successor_is_equal() -> None:
     token = CpnToken(
         definition.colors[0].identity,
         CpnValue(CpnValueKind.STRING, "token-1"),
-        token_identity=CpnTokenIdentity("token-1"),
+        token_identity=CpnTokenIdentifier("token-1"),
     )
     marking = _one_place_marking(definition, (token,))
     runtime = ExactSnakesRuntimeLoader().load()

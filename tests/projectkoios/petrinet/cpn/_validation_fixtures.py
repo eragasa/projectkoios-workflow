@@ -2,7 +2,7 @@
 
 from projectkoios.petrinet.cpn.definitions import (
     CpnArcDefinition,
-    CpnArcIdentity,
+    CpnArcIdentifier,
     CpnColorDefinition,
     CpnDefinition,
     CpnPlaceDefinition,
@@ -20,21 +20,19 @@ from projectkoios.petrinet.cpn.expressions import (
     CpnValueExpressionKind,
 )
 from projectkoios.petrinet.cpn.markings import (
-    CpnBindingVariableIdentity,
-    CpnDefinitionIdentity,
-    CpnPlaceIdentity,
-    CpnTransitionIdentity,
+    CpnBindingVariableName,
+    CpnDefinitionIdentifier,
+    CpnPlaceIdentifier,
+    CpnTransitionIdentifier,
 )
 from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentity,
+    CpnColorIdentifier,
     CpnValue,
     CpnValueKind,
 )
 
 
-def literal(
-    kind: CpnValueKind, value: object
-) -> CpnValueExpression:
+def literal(kind: CpnValueKind, value: object) -> CpnValueExpression:
     """Return one explicit generic literal expression."""
     return CpnValueExpression(
         CpnValueExpressionKind.LITERAL,
@@ -46,41 +44,39 @@ def variable(name: str) -> CpnValueExpression:
     """Return one nominal variable expression."""
     return CpnValueExpression(
         CpnValueExpressionKind.VARIABLE,
-        variable_identity=CpnBindingVariableIdentity(name),
+        variable_identity=CpnBindingVariableName(name),
     )
 
 
 def valid_definition() -> CpnDefinition:
     """Return a complete definition with separated input/external variables."""
     color = CpnColorDefinition(
-        CpnColorIdentity("number"),
+        CpnColorIdentifier("number"),
         (CpnValueKind.INTEGER,),
     )
-    place = CpnPlaceDefinition(
-        CpnPlaceIdentity("place"), (color.identity,)
-    )
+    place = CpnPlaceDefinition(CpnPlaceIdentifier("place"), (color.identity,))
     transition = CpnTransitionDefinition(
-        CpnTransitionIdentity("transition"),
-        (CpnBindingVariableIdentity("input"),),
-        (CpnBindingVariableIdentity("output"),),
+        CpnTransitionIdentifier("transition"),
+        (CpnBindingVariableName("input"),),
+        (CpnBindingVariableName("output"),),
         CpnGuardExpression(CpnGuardOperator.TRUE),
     )
     input_arc = CpnArcDefinition(
-        CpnArcIdentity("input"),
+        CpnArcIdentifier("input"),
         place.identity,
         transition.identity,
         CpnInputInscription(
             CpnInputMode.CONSUME,
             (
                 CpnTokenPattern(
-                    CpnBindingVariableIdentity("input"),
+                    CpnBindingVariableName("input"),
                     (color.identity,),
                 ),
             ),
         ),
     )
     output_arc = CpnArcDefinition(
-        CpnArcIdentity("output"),
+        CpnArcIdentifier("output"),
         place.identity,
         transition.identity,
         output_inscription=CpnOutputInscription(
@@ -88,7 +84,7 @@ def valid_definition() -> CpnDefinition:
         ),
     )
     return CpnDefinition(
-        CpnDefinitionIdentity("definition"),
+        CpnDefinitionIdentifier("definition"),
         (color,),
         (place,),
         (transition,),

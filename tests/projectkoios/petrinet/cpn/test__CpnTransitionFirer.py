@@ -25,7 +25,7 @@ from _validation_fixtures import literal, variable
 
 from projectkoios.petrinet.cpn.definitions import (
     CpnArcDefinition,
-    CpnArcIdentity,
+    CpnArcIdentifier,
     CpnPlaceDefinition,
 )
 from projectkoios.petrinet.cpn.expressions import (
@@ -44,17 +44,17 @@ from projectkoios.petrinet.cpn.firing import (
 from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
     CpnBindingAssignment,
-    CpnBindingVariableIdentity,
-    CpnPlaceIdentity,
+    CpnBindingVariableName,
+    CpnPlaceIdentifier,
     CpnPlaceMarking,
-    CpnTransitionIdentity,
+    CpnTransitionIdentifier,
 )
 from projectkoios.petrinet.cpn.selection import (
-    CpnSelectionDirectiveIdentity,
+    CpnSelectionDirectiveContentIdentity,
 )
 from projectkoios.petrinet.cpn.values import (
     CpnToken,
-    CpnTokenIdentity,
+    CpnTokenIdentifier,
     CpnValue,
     CpnValueKind,
 )
@@ -63,7 +63,9 @@ pytestmark = pytest.mark.software_verification
 SUT = CpnTransitionFirer
 
 
-def test_method__execute__success__consumes_and_produces_pure_successor() -> None:
+def test_method__execute__success__consumes_and_produces_pure_successor() -> (
+    None
+):
     """Evidence ID: SV-PETRINET-122
 
     Requirement: Firing removes exact consume occurrences and evaluates outputs.
@@ -84,7 +86,9 @@ def test_method__execute__success__consumes_and_produces_pure_successor() -> Non
     assert firing_input.predecessor_marking.places[0].tokens[0].value.value == 1
 
 
-def test_method__execute__external_binding__returns_closed_mismatch_failure() -> None:
+def test_method__execute__external_binding__returns_closed_mismatch_failure() -> (
+    None
+):
     """Evidence ID: SV-PETRINET-123
 
     Requirement: External output assignments exactly match declared order and identity.
@@ -117,7 +121,9 @@ def test_method__execute__selection_replay__rejects_stale_predecessor() -> None:
     assert result.failure.code is CpnFiringFailureCode.ENABLEMENT_MISMATCH
 
 
-def test_method__execute__selection_replay__rejects_changed_representation() -> None:
+def test_method__execute__selection_replay__rejects_changed_representation() -> (
+    None
+):
     """Evidence ID: SV-PETRINET-138
 
     Requirement: Enablement identity binds exact represented predecessor state, not
@@ -130,13 +136,13 @@ def test_method__execute__selection_replay__rejects_changed_representation() -> 
     firing_input = valid_firing_input()
     place = firing_input.predecessor_marking.places[0]
     identified = replace(
-        place.tokens[0], token_identity=CpnTokenIdentity("replacement")
+        place.tokens[0], token_identity=CpnTokenIdentifier("replacement")
     )
     changed_place = replace(place, tokens=(identified,))
     changed = replace(firing_input.predecessor_marking, places=(changed_place,))
     result = SUT().execute(replace(firing_input, predecessor_marking=changed))
     other_token = replace(
-        place.tokens[0], token_identity=CpnTokenIdentity("other")
+        place.tokens[0], token_identity=CpnTokenIdentifier("other")
     )
     other_marking = replace(
         firing_input.predecessor_marking,
@@ -154,7 +160,9 @@ def test_method__execute__selection_replay__rejects_changed_representation() -> 
     assert result.identity != other_result.identity
 
 
-def test_method__execute__definition_replay__rejects_changed_representation() -> None:
+def test_method__execute__definition_replay__rejects_changed_representation() -> (
+    None
+):
     """Evidence ID: SV-PETRINET-139
 
     Requirement: Enablement identity binds exact represented definition state.
@@ -171,7 +179,9 @@ def test_method__execute__definition_replay__rejects_changed_representation() ->
             CpnValueKind.STRING,
         ),
     )
-    changed_definition = replace(firing_input.definition, colors=(changed_color,))
+    changed_definition = replace(
+        firing_input.definition, colors=(changed_color,)
+    )
     result = SUT().execute(replace(firing_input, definition=changed_definition))
     assert result.failure is not None
     assert result.failure.code is CpnFiringFailureCode.ENABLEMENT_MISMATCH
@@ -188,7 +198,7 @@ def test_method__execute__occurrence_capacity__shares_across_modes() -> None:
     base = valid_firing_input()
     definition = base.definition
     transition = definition.transitions[0]
-    read_variable = CpnBindingVariableIdentity("read")
+    read_variable = CpnBindingVariableName("read")
     changed_transition = replace(
         transition,
         input_variable_identities=(
@@ -197,16 +207,12 @@ def test_method__execute__occurrence_capacity__shares_across_modes() -> None:
         ),
     )
     read_arc = CpnArcDefinition(
-        CpnArcIdentity("read"),
+        CpnArcIdentifier("read"),
         definition.places[0].identity,
         transition.identity,
         CpnInputInscription(
             CpnInputMode.READ,
-            (
-                CpnTokenPattern(
-                    read_variable, (definition.colors[0].identity,)
-                ),
-            ),
+            (CpnTokenPattern(read_variable, (definition.colors[0].identity,)),),
         ),
     )
     changed_definition = replace(
@@ -215,7 +221,8 @@ def test_method__execute__occurrence_capacity__shares_across_modes() -> None:
         arcs=definition.arcs + (read_arc,),
     )
     marking = replace(
-        base.predecessor_marking, definition_identity=changed_definition.identity
+        base.predecessor_marking,
+        definition_identity=changed_definition.identity,
     )
     firing_input = firing_input_for(
         changed_definition,
@@ -228,7 +235,9 @@ def test_method__execute__occurrence_capacity__shares_across_modes() -> None:
     assert result.audit.read_occurrences[0].occurrence_ordinal == 0
 
 
-def test_method__execute__occurrence_ordering__uses_distinct_least_tuple() -> None:
+def test_method__execute__occurrence_ordering__uses_distinct_least_tuple() -> (
+    None
+):
     """Evidence ID: SV-PETRINET-141
 
     Requirement: Multiple consume demands reserve distinct occurrences and choose the
@@ -239,7 +248,7 @@ def test_method__execute__occurrence_ordering__uses_distinct_least_tuple() -> No
     base = valid_firing_input()
     definition = base.definition
     transition = definition.transitions[0]
-    second = CpnBindingVariableIdentity("second")
+    second = CpnBindingVariableName("second")
     changed_transition = replace(
         transition,
         input_variable_identities=(
@@ -265,13 +274,16 @@ def test_method__execute__occurrence_ordering__uses_distinct_least_tuple() -> No
         definition,
         transitions=(changed_transition,),
         arcs=tuple(
-            changed_input if arc is input_arc else arc for arc in definition.arcs
+            changed_input if arc is input_arc else arc
+            for arc in definition.arcs
         ),
     )
     token = base.predecessor_marking.places[0].tokens[0]
     marking = replace(
         base.predecessor_marking,
-        places=(replace(base.predecessor_marking.places[0], tokens=(token, token)),),
+        places=(
+            replace(base.predecessor_marking.places[0], tokens=(token, token)),
+        ),
     )
     firing_input = firing_input_for(
         changed_definition,
@@ -285,7 +297,9 @@ def test_method__execute__occurrence_ordering__uses_distinct_least_tuple() -> No
     ) == (0, 1)
 
 
-def test_method__execute__inhibitor__audits_absence_and_rejects_presence() -> None:
+def test_method__execute__inhibitor__audits_absence_and_rejects_presence() -> (
+    None
+):
     """Evidence ID: SV-PETRINET-142
 
     Requirement: Inhibitors are nonbinding absence constraints with explicit success
@@ -296,11 +310,11 @@ def test_method__execute__inhibitor__audits_absence_and_rejects_presence() -> No
     base = valid_firing_input()
     definition = base.definition
     empty_place = CpnPlaceDefinition(
-        CpnPlaceIdentity("inhibitor-place"),
+        CpnPlaceIdentifier("inhibitor-place"),
         (definition.colors[0].identity,),
     )
     inhibitor_arc = CpnArcDefinition(
-        CpnArcIdentity("inhibitor"),
+        CpnArcIdentifier("inhibitor"),
         empty_place.identity,
         definition.transitions[0].identity,
         CpnInputInscription(
@@ -348,7 +362,9 @@ def test_method__execute__inhibitor__audits_absence_and_rejects_presence() -> No
     ["extra", "wrong_transition", "wrong_value"],
     ids=["extra_assignment", "wrong_transition", "wrong_value_kind"],
 )
-def test_method__execute__external_binding__rejects_defects(variant: str) -> None:
+def test_method__execute__external_binding__rejects_defects(
+    variant: str,
+) -> None:
     """Evidence ID: SV-PETRINET-143
 
     Requirement: External outputs match exact transition, variables, order, and
@@ -364,7 +380,7 @@ def test_method__execute__external_binding__rejects_defects(variant: str) -> Non
             assignments=firing_input.external_output_binding.assignments
             + (
                 CpnBindingAssignment(
-                    CpnBindingVariableIdentity("extra"), assignment.value
+                    CpnBindingVariableName("extra"), assignment.value
                 ),
             ),
         )
@@ -372,7 +388,7 @@ def test_method__execute__external_binding__rejects_defects(variant: str) -> Non
     elif variant == "wrong_transition":
         external = replace(
             firing_input.external_output_binding,
-            transition_identity=CpnTransitionIdentity("other"),
+            transition_identity=CpnTransitionIdentifier("other"),
         )
         expected = CpnFiringFailureCode.EXTERNAL_OUTPUT_BINDING_MISMATCH
     else:
@@ -381,14 +397,14 @@ def test_method__execute__external_binding__rejects_defects(variant: str) -> Non
             assignments=(
                 replace(
                     assignment,
-                    value=CpnValue(
-                        CpnValueKind.STRING, "wrong-kind"
-                    ),
+                    value=CpnValue(CpnValueKind.STRING, "wrong-kind"),
                 ),
             ),
         )
         expected = CpnFiringFailureCode.PRODUCED_TOKEN_INVALID
-    result = SUT().execute(replace(firing_input, external_output_binding=external))
+    result = SUT().execute(
+        replace(firing_input, external_output_binding=external)
+    )
     assert result.failure is not None
     assert result.failure.code is expected
 
@@ -404,8 +420,8 @@ def test_method__execute__external_order__rejects_reordering() -> None:
     definition = base.definition
     transition = definition.transitions[0]
     first, second = (
-        CpnBindingVariableIdentity("first"),
-        CpnBindingVariableIdentity("second"),
+        CpnBindingVariableName("first"),
+        CpnBindingVariableName("second"),
     )
     changed_transition = replace(
         transition, external_output_variable_identities=(first, second)
@@ -428,7 +444,8 @@ def test_method__execute__external_order__rejects_reordering() -> None:
         definition,
         transitions=(changed_transition,),
         arcs=tuple(
-            changed_output if arc is output_arc else arc for arc in definition.arcs
+            changed_output if arc is output_arc else arc
+            for arc in definition.arcs
         ),
     )
     firing_input = firing_input_for(
@@ -441,7 +458,9 @@ def test_method__execute__external_order__rejects_reordering() -> None:
     )
     reversed_external = replace(
         firing_input.external_output_binding,
-        assignments=tuple(reversed(firing_input.external_output_binding.assignments)),
+        assignments=tuple(
+            reversed(firing_input.external_output_binding.assignments)
+        ),
     )
     result = SUT().execute(
         replace(firing_input, external_output_binding=reversed_external)
@@ -452,7 +471,9 @@ def test_method__execute__external_order__rejects_reordering() -> None:
     )
 
 
-def test_method__execute__output_evaluation__closes_identity_type_failure() -> None:
+def test_method__execute__output_evaluation__closes_identity_type_failure() -> (
+    None
+):
     """Evidence ID: SV-PETRINET-145
 
     Requirement: Output evaluation type defects return a closed failure.
@@ -473,7 +494,8 @@ def test_method__execute__output_evaluation__closes_identity_type_failure() -> N
     changed_definition = replace(
         definition,
         arcs=tuple(
-            changed_output if arc is output_arc else arc for arc in definition.arcs
+            changed_output if arc is output_arc else arc
+            for arc in definition.arcs
         ),
     )
     firing_input = firing_input_for(
@@ -483,9 +505,7 @@ def test_method__execute__output_evaluation__closes_identity_type_failure() -> N
     )
     result = SUT().execute(firing_input)
     assert result.failure is not None
-    assert (
-        result.failure.code is CpnFiringFailureCode.OUTPUT_EVALUATION_FAILED
-    )
+    assert result.failure.code is CpnFiringFailureCode.OUTPUT_EVALUATION_FAILED
 
 
 @pytest.mark.parametrize(
@@ -522,12 +542,13 @@ def test_method__execute__token_identity__handles_collision_and_reuse(
     changed_definition = replace(
         definition,
         arcs=tuple(
-            changed_output if arc is output_arc else arc for arc in definition.arcs
+            changed_output if arc is output_arc else arc
+            for arc in definition.arcs
         ),
     )
     consumed = replace(
         base.predecessor_marking.places[0].tokens[0],
-        token_identity=(None if retained else CpnTokenIdentity("shared")),
+        token_identity=(None if retained else CpnTokenIdentifier("shared")),
     )
     tokens: tuple[CpnToken, ...] = (consumed,)
     if retained:
@@ -535,7 +556,7 @@ def test_method__execute__token_identity__handles_collision_and_reuse(
             CpnToken(
                 definition.colors[0].identity,
                 CpnValue(CpnValueKind.INTEGER, 9),
-                CpnTokenIdentity("shared"),
+                CpnTokenIdentifier("shared"),
             ),
         )
     marking = replace(
@@ -562,7 +583,9 @@ def test_method__execute__token_identity__handles_collision_and_reuse(
     ["selection", "directive", "binding", "transition"],
     ids=["selection", "directive", "binding", "transition"],
 )
-def test_method__execute__derivation_links__rejects_mismatch(variant: str) -> None:
+def test_method__execute__derivation_links__rejects_mismatch(
+    variant: str,
+) -> None:
     """Evidence ID: SV-PETRINET-147
 
     Requirement: Firing rejects altered selection, directive, and selected binding.
@@ -591,7 +614,7 @@ def test_method__execute__derivation_links__rejects_mismatch(variant: str) -> No
     elif variant == "directive":
         changed = replace(
             firing_input,
-            directive_identity=CpnSelectionDirectiveIdentity("0" * 64),
+            directive_identity=CpnSelectionDirectiveContentIdentity("0" * 64),
         )
         expected = CpnFiringFailureCode.DIRECTIVE_MISMATCH
     elif variant == "binding":
@@ -600,7 +623,7 @@ def test_method__execute__derivation_links__rejects_mismatch(variant: str) -> No
     else:
         changed = replace(
             firing_input,
-            transition_identity=CpnTransitionIdentity("other"),
+            transition_identity=CpnTransitionIdentifier("other"),
         )
         expected = CpnFiringFailureCode.TRANSITION_OR_BINDING_MISMATCH
     result = SUT().execute(changed)

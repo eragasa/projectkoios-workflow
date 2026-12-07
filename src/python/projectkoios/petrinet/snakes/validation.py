@@ -14,7 +14,7 @@ from projectkoios.petrinet.cpn.expressions import (
     CpnValueExpressionKind,
 )
 from projectkoios.petrinet.cpn.markings import (
-    CpnBindingVariableIdentity,
+    CpnBindingVariableName,
     CpnMarking,
 )
 from projectkoios.petrinet.cpn.validation import (
@@ -25,9 +25,9 @@ from projectkoios.petrinet.cpn.values import CpnValueKind
 
 from .errors import SnakesUnsupportedProfileError
 
-VariableSources = dict[CpnBindingVariableIdentity, str]
+VariableSources = dict[CpnBindingVariableName, str]
 VariableKinds = dict[
-    CpnBindingVariableIdentity,
+    CpnBindingVariableName,
     frozenset[CpnValueKind],
 ]
 

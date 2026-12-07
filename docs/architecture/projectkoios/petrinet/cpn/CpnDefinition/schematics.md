@@ -44,4 +44,4 @@ classDiagram
     CpnArcDefinition --> CpnTransitionDefinition
 ```
 
-Every reference closes within one immutable definition and contributes to its canonical content identity.
+Every reference closes within one immutable definition identified by its owner-scoped `CpnDefinitionIdentifier`.

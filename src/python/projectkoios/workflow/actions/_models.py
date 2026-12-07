@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 
 from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
-    CpnBindingVariableIdentity,
+    CpnBindingVariableName,
 )
 from projectkoios.petrinet.cpn.values import (
     CpnValueKind,
@@ -83,7 +83,7 @@ class ExperimentalWorkflowAsciiOutputMappingDescriptor:
     transition_binding: WorkflowTransitionFirerBinding
     firer_descriptor: WorkflowFirerDescriptor
     output_role: str
-    external_variable_identity: CpnBindingVariableIdentity
+    external_variable_identity: CpnBindingVariableName
     external_value_kind: CpnValueKind
     mapping_version: str
     decoder_profile_identity: str = _ASCII_DECODER_PROFILE
@@ -96,16 +96,13 @@ class ExperimentalWorkflowAsciiOutputMappingDescriptor:
         if type(self.firer_descriptor) is not WorkflowFirerDescriptor:
             raise TypeError("firer_descriptor must be WorkflowFirerDescriptor")
         if type(self.external_variable_identity) is not (
-            CpnBindingVariableIdentity
+            CpnBindingVariableName
         ):
             raise TypeError(
-                "external_variable_identity must be "
-                "CpnBindingVariableIdentity"
+                "external_variable_identity must be CpnBindingVariableName"
             )
         if type(self.external_value_kind) is not CpnValueKind:
-            raise TypeError(
-                "external_value_kind must be CpnValueKind"
-            )
+            raise TypeError("external_value_kind must be CpnValueKind")
         if self.external_value_kind is not CpnValueKind.STRING:
             raise ValueError(
                 "experimental ASCII output mapping requires STRING"

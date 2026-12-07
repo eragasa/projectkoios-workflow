@@ -25,7 +25,7 @@ from projectkoios.petrinet.cpn.expressions import (
     CpnInhibitorPattern,
 )
 from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentity,
+    CpnColorIdentifier,
 )
 
 pytestmark = pytest.mark.software_verification
@@ -39,8 +39,8 @@ def test_constructor__allowed_colors__is_nonbinding_canonical_set() -> None:
 
     Acceptance: Colors sort and the public record has no variable identity field.
     """
-    a = CpnColorIdentity("a")
-    b = CpnColorIdentity("b")
+    a = CpnColorIdentifier("a")
+    b = CpnColorIdentifier("b")
     pattern = SUT((b, a))
     assert pattern.allowed_color_identities == (a, b)
     assert not hasattr(pattern, "variable_identity")

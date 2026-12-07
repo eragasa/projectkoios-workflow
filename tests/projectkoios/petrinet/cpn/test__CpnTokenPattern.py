@@ -25,26 +25,28 @@ from projectkoios.petrinet.cpn.expressions import (
     CpnTokenPattern,
 )
 from projectkoios.petrinet.cpn.markings import (
-    CpnBindingVariableIdentity,
+    CpnBindingVariableName,
 )
 from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentity,
+    CpnColorIdentifier,
 )
 
 pytestmark = pytest.mark.software_verification
 SUT = CpnTokenPattern
 
 
-def test_constructor__allowed_colors__canonicalizes_unique_nonempty_set() -> None:
+def test_constructor__allowed_colors__canonicalizes_unique_nonempty_set() -> (
+    None
+):
     """Evidence ID: SV-PETRINET-052
 
     Requirement: A token pattern binds one variable and a canonical nonempty color set.
 
     Acceptance: Reversed colors sort and empty/duplicate sets reject exactly.
     """
-    variable = CpnBindingVariableIdentity("x")
-    a = CpnColorIdentity("a")
-    b = CpnColorIdentity("b")
+    variable = CpnBindingVariableName("x")
+    a = CpnColorIdentifier("a")
+    b = CpnColorIdentifier("b")
     assert SUT(variable, (b, a)).allowed_color_identities == (a, b)
     with pytest.raises(ValueError):
         SUT(variable, ())

@@ -13,7 +13,7 @@ from typing import final
 
 from projectkoios.petrinet.cpn.firing import (
     CpnFiringOutcomeKind,
-    CpnFiringResultIdentity,
+    CpnFiringResultContentIdentity,
 )
 from projectkoios.workflow.actions import (
     ExperimentalWorkflowMappedActionResultIdentity,
@@ -83,7 +83,7 @@ class ExperimentalWorkflowPureActionCommit:
     owner_result_identity: WorkflowFiringResultIdentity
     mapped_result_identity: ExperimentalWorkflowMappedActionResultIdentity
     firing_outcome_identity: ExperimentalWorkflowPureActionFiringOutcomeIdentity
-    cpn_firing_result_identity: CpnFiringResultIdentity
+    cpn_firing_result_identity: CpnFiringResultContentIdentity
     predecessor_marking_identity: WorkflowMarkingIdentity
     predecessor_revision: int
     successor_marking_identity: WorkflowMarkingIdentity
@@ -133,7 +133,7 @@ class ExperimentalWorkflowPureActionCommit:
             ),
             (
                 self.cpn_firing_result_identity,
-                CpnFiringResultIdentity,
+                CpnFiringResultContentIdentity,
                 "cpn_firing_result_identity",
             ),
             (
@@ -417,8 +417,7 @@ def _construct_commit(
         or firing.cpn_plan_identity != plan.identity
         or firing.invocation_outcome_identity != invocation.identity
         or firing.firing_result is None
-        or firing.firing_result.outcome
-        is not CpnFiringOutcomeKind.SUCCESS
+        or firing.firing_result.outcome is not CpnFiringOutcomeKind.SUCCESS
         or firing.firing_result.successor_marking is None
     ):
         raise ValueError("firing is not a current successful candidate")

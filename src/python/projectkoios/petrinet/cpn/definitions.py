@@ -16,13 +16,14 @@ from .expressions import (
     CpnInputInscription,
     CpnOutputInscription,
 )
+from .identity import CpnOwnerScopedIdentifier
 from .markings import (
-    CpnBindingVariableIdentity,
-    CpnDefinitionIdentity,
-    CpnPlaceIdentity,
-    CpnTransitionIdentity,
+    CpnBindingVariableName,
+    CpnDefinitionIdentifier,
+    CpnPlaceIdentifier,
+    CpnTransitionIdentifier,
 )
-from .values import CpnColorIdentity, CpnValueKind
+from .values import CpnColorIdentifier, CpnValueKind
 
 
 class CpnSelectionPolicy(StrEnum):
@@ -37,8 +38,8 @@ class CpnSelectionPolicy(StrEnum):
 
 
 @dataclass(frozen=True, slots=True)
-class CpnArcIdentity:
-    """Nominal identity of one generic directed arc.
+class CpnArcIdentifier(CpnOwnerScopedIdentifier):
+    """Owner-scoped identifier of one generic directed arc.
 
     Parameters
     ----------
@@ -56,12 +57,17 @@ class CpnArcIdentity:
 
     value: str
 
+    @classmethod
+    def identifier_domain(cls) -> str:
+        """Return the directed-arc identifier domain."""
+        return "arc"
+
     def __post_init__(self) -> None:
         """Validate the minimal owner-local lexical boundary."""
         if type(self.value) is not str:
-            raise TypeError("arc identity value must be a string")
+            raise TypeError("arc identifier value must be a string")
         if not self.value:
-            raise ValueError("arc identity value must not be empty")
+            raise ValueError("arc identifier value must not be empty")
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,13 +95,13 @@ class CpnColorDefinition:
     ``NONE`` kind rather than an empty admitted set.
     """
 
-    identity: CpnColorIdentity
+    identity: CpnColorIdentifier
     allowed_value_kinds: tuple[CpnValueKind, ...]
 
     def __post_init__(self) -> None:
         """Validate and canonicalize the owned admitted-kind set."""
-        if type(self.identity) is not CpnColorIdentity:
-            raise TypeError("identity must be CpnColorIdentity")
+        if type(self.identity) is not CpnColorIdentifier:
+            raise TypeError("identity must be CpnColorIdentifier")
         if type(self.allowed_value_kinds) is not tuple or any(
             not isinstance(kind, CpnValueKind)
             for kind in self.allowed_value_kinds
@@ -110,7 +116,9 @@ class CpnColorDefinition:
         object.__setattr__(
             self,
             "allowed_value_kinds",
-            tuple(sorted(self.allowed_value_kinds, key=lambda kind: kind.value)),
+            tuple(
+                sorted(self.allowed_value_kinds, key=lambda kind: kind.value)
+            ),
         )
 
 
@@ -133,20 +141,19 @@ class CpnPlaceDefinition:
         The admitted color set is empty or contains duplicates.
     """
 
-    identity: CpnPlaceIdentity
-    allowed_color_identities: tuple[CpnColorIdentity, ...]
+    identity: CpnPlaceIdentifier
+    allowed_color_identities: tuple[CpnColorIdentifier, ...]
 
     def __post_init__(self) -> None:
         """Validate and canonicalize the owned admitted-color set."""
-        if type(self.identity) is not CpnPlaceIdentity:
-            raise TypeError("identity must be CpnPlaceIdentity")
+        if type(self.identity) is not CpnPlaceIdentifier:
+            raise TypeError("identity must be CpnPlaceIdentifier")
         if type(self.allowed_color_identities) is not tuple or any(
-            type(color) is not CpnColorIdentity
+            type(color) is not CpnColorIdentifier
             for color in self.allowed_color_identities
         ):
             raise TypeError(
-                "allowed_color_identities must be a tuple of "
-                "CpnColorIdentity"
+                "allowed_color_identities must be a tuple of CpnColorIdentifier"
             )
         if not self.allowed_color_identities:
             raise ValueError("allowed_color_identities must not be empty")
@@ -157,7 +164,11 @@ class CpnPlaceDefinition:
         object.__setattr__(
             self,
             "allowed_color_identities",
-            tuple(sorted(self.allowed_color_identities, key=lambda item: item.value)),
+            tuple(
+                sorted(
+                    self.allowed_color_identities, key=lambda item: item.value
+                )
+            ),
         )
 
 
@@ -185,36 +196,34 @@ class CpnTransitionDefinition:
         A binding variable identity occurs more than once.
     """
 
-    identity: CpnTransitionIdentity
-    input_variable_identities: tuple[CpnBindingVariableIdentity, ...]
-    external_output_variable_identities: tuple[
-        CpnBindingVariableIdentity, ...
-    ]
+    identity: CpnTransitionIdentifier
+    input_variable_identities: tuple[CpnBindingVariableName, ...]
+    external_output_variable_identities: tuple[CpnBindingVariableName, ...]
     guard: CpnGuardExpression
 
     def __post_init__(self) -> None:
         """Validate intrinsic transition fields while preserving variable order."""
-        if type(self.identity) is not CpnTransitionIdentity:
-            raise TypeError("identity must be CpnTransitionIdentity")
+        if type(self.identity) is not CpnTransitionIdentifier:
+            raise TypeError("identity must be CpnTransitionIdentifier")
         for field_name in (
             "input_variable_identities",
             "external_output_variable_identities",
         ):
             variables = getattr(self, field_name)
             if type(variables) is not tuple or any(
-                type(item) is not CpnBindingVariableIdentity
-                for item in variables
+                type(item) is not CpnBindingVariableName for item in variables
             ):
                 raise TypeError(
-                    f"{field_name} must be a tuple of "
-                    "CpnBindingVariableIdentity"
+                    f"{field_name} must be a tuple of CpnBindingVariableName"
                 )
             if len(set(variables)) != len(variables):
                 raise ValueError(f"{field_name} must be unique")
         if set(self.input_variable_identities) & set(
             self.external_output_variable_identities
         ):
-            raise ValueError("input and external-output variables must be disjoint")
+            raise ValueError(
+                "input and external-output variables must be disjoint"
+            )
         if type(self.guard) is not CpnGuardExpression:
             raise TypeError("guard must be CpnGuardExpression")
 
@@ -249,21 +258,21 @@ class CpnArcDefinition:
     as independent state.
     """
 
-    identity: CpnArcIdentity
-    place_identity: CpnPlaceIdentity
-    transition_identity: CpnTransitionIdentity
+    identity: CpnArcIdentifier
+    place_identity: CpnPlaceIdentifier
+    transition_identity: CpnTransitionIdentifier
     input_inscription: CpnInputInscription | None = None
     output_inscription: CpnOutputInscription | None = None
 
     def __post_init__(self) -> None:
         """Validate nominal references and exact inscription discrimination."""
-        if type(self.identity) is not CpnArcIdentity:
-            raise TypeError("identity must be CpnArcIdentity")
-        if type(self.place_identity) is not CpnPlaceIdentity:
-            raise TypeError("place_identity must be CpnPlaceIdentity")
-        if type(self.transition_identity) is not CpnTransitionIdentity:
+        if type(self.identity) is not CpnArcIdentifier:
+            raise TypeError("identity must be CpnArcIdentifier")
+        if type(self.place_identity) is not CpnPlaceIdentifier:
+            raise TypeError("place_identity must be CpnPlaceIdentifier")
+        if type(self.transition_identity) is not CpnTransitionIdentifier:
             raise TypeError(
-                "transition_identity must be CpnTransitionIdentity"
+                "transition_identity must be CpnTransitionIdentifier"
             )
         if self.input_inscription is not None and (
             type(self.input_inscription) is not CpnInputInscription
@@ -277,8 +286,12 @@ class CpnArcDefinition:
             raise TypeError(
                 "output_inscription must be CpnOutputInscription or None"
             )
-        if (self.input_inscription is None) == (self.output_inscription is None):
-            raise ValueError("exactly one arc inscription variant must be present")
+        if (self.input_inscription is None) == (
+            self.output_inscription is None
+        ):
+            raise ValueError(
+                "exactly one arc inscription variant must be present"
+            )
 
 
 @dataclass(frozen=True, slots=True)
@@ -310,20 +323,18 @@ class CpnDefinition:
     and semantic compatibility belong to ``CpnDefinitionValidator``.
     """
 
-    identity: CpnDefinitionIdentity
+    identity: CpnDefinitionIdentifier
     colors: tuple[CpnColorDefinition, ...]
     places: tuple[CpnPlaceDefinition, ...]
     transitions: tuple[CpnTransitionDefinition, ...]
     arcs: tuple[CpnArcDefinition, ...]
-    transition_priority: tuple[CpnTransitionIdentity, ...]
-    selection_policy: CpnSelectionPolicy = (
-        CpnSelectionPolicy.DETERMINISTIC_ONLY
-    )
+    transition_priority: tuple[CpnTransitionIdentifier, ...]
+    selection_policy: CpnSelectionPolicy = CpnSelectionPolicy.DETERMINISTIC_ONLY
 
     def __post_init__(self) -> None:
         """Validate intrinsic collections, canonicalize them, and close priority."""
-        if type(self.identity) is not CpnDefinitionIdentity:
-            raise TypeError("identity must be CpnDefinitionIdentity")
+        if type(self.identity) is not CpnDefinitionIdentifier:
+            raise TypeError("identity must be CpnDefinitionIdentifier")
         collections = (
             ("colors", CpnColorDefinition),
             ("places", CpnPlaceDefinition),
@@ -349,12 +360,11 @@ class CpnDefinition:
         if not isinstance(self.selection_policy, CpnSelectionPolicy):
             raise TypeError("selection_policy must be CpnSelectionPolicy")
         if type(self.transition_priority) is not tuple or any(
-            type(item) is not CpnTransitionIdentity
+            type(item) is not CpnTransitionIdentifier
             for item in self.transition_priority
         ):
             raise TypeError(
-                "transition_priority must be a tuple of "
-                "CpnTransitionIdentity"
+                "transition_priority must be a tuple of CpnTransitionIdentifier"
             )
         transition_ids = tuple(item.identity for item in self.transitions)
         if len(set(self.transition_priority)) != len(self.transition_priority):

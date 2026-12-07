@@ -26,13 +26,13 @@ from _validation_fixtures import valid_definition, variable
 
 from projectkoios.petrinet.cpn.definitions import (
     CpnArcDefinition,
-    CpnArcIdentity,
+    CpnArcIdentifier,
     CpnDefinition,
     CpnTransitionDefinition,
 )
 from projectkoios.petrinet.cpn.enablement import (
     CpnEnablementFailureCode,
-    CpnOrderingPolicyIdentity,
+    CpnOrderingPolicyVersion,
     CpnTransitionEnabler,
 )
 from projectkoios.petrinet.cpn.expressions import (
@@ -46,9 +46,9 @@ from projectkoios.petrinet.cpn.expressions import (
     CpnValueExpressionKind,
 )
 from projectkoios.petrinet.cpn.markings import (
-    CpnBindingVariableIdentity,
+    CpnBindingVariableName,
     CpnMarking,
-    CpnMarkingIdentity,
+    CpnMarkingIdentifier,
     CpnPlaceMarking,
 )
 from projectkoios.petrinet.cpn.values import (
@@ -61,9 +61,7 @@ pytestmark = pytest.mark.software_verification
 SUT = CpnTransitionEnabler
 
 
-def marking(
-    definition: CpnDefinition, values: tuple[int, ...]
-) -> CpnMarking:
+def marking(definition: CpnDefinition, values: tuple[int, ...]) -> CpnMarking:
     """Evidence ID: Owns no identifier; supports enablement examples.
 
     Requirement: Tests need a complete synthetic marking for one definition.
@@ -72,19 +70,19 @@ def marking(
     """
     color = definition.colors[0].identity
     tokens = tuple(
-        CpnToken(
-            color, CpnValue(CpnValueKind.INTEGER, value)
-        )
+        CpnToken(color, CpnValue(CpnValueKind.INTEGER, value))
         for value in values
     )
     return CpnMarking(
-        CpnMarkingIdentity("marking"),
+        CpnMarkingIdentifier("marking"),
         definition.identity,
         (CpnPlaceMarking(definition.places[0].identity, tokens),),
     )
 
 
-def test_method__execute__enumeration__orders_and_deduplicates_value_bindings() -> None:
+def test_method__execute__enumeration__orders_and_deduplicates_value_bindings() -> (
+    None
+):
     """Evidence ID: SV-PETRINET-098
 
     Requirement: Enablement returns every distinct semantic binding in policy order.
@@ -101,10 +99,11 @@ def test_method__execute__enumeration__orders_and_deduplicates_value_bindings() 
     assert changed.identity != result.identity
     assert result.enabled_bindings is not None
     assert tuple(
-        binding.assignments[0].value.value for binding in result.enabled_bindings
+        binding.assignments[0].value.value
+        for binding in result.enabled_bindings
     ) == (1, 2)
     assert result.definition_identity == definition.identity
-    assert result.marking_identity == CpnMarkingIdentity("marking")
+    assert result.marking_identity == CpnMarkingIdentifier("marking")
     assert result.expression_evaluator_identity.value == (
         "colored-petri-net-expression-evaluator-v1"
     )
@@ -116,7 +115,9 @@ def test_method__execute__enumeration__orders_and_deduplicates_value_bindings() 
     )
 
 
-def test_method__execute__multiset_capacity__uses_separate_reservations() -> None:
+def test_method__execute__multiset_capacity__uses_separate_reservations() -> (
+    None
+):
     """Evidence ID: SV-PETRINET-099
 
     Requirement: Read demands reserve distinct read occurrences, consume demands reserve
@@ -126,7 +127,7 @@ def test_method__execute__multiset_capacity__uses_separate_reservations() -> Non
     """
     base = valid_definition()
     consume, read_one, read_two = (
-        CpnBindingVariableIdentity(name)
+        CpnBindingVariableName(name)
         for name in ("consume", "read_one", "read_two")
     )
     transition = CpnTransitionDefinition(
@@ -139,7 +140,7 @@ def test_method__execute__multiset_capacity__uses_separate_reservations() -> Non
     place = base.places[0].identity
     arcs = (
         CpnArcDefinition(
-            CpnArcIdentity("consume"),
+            CpnArcIdentifier("consume"),
             place,
             transition.identity,
             CpnInputInscription(
@@ -148,7 +149,7 @@ def test_method__execute__multiset_capacity__uses_separate_reservations() -> Non
             ),
         ),
         CpnArcDefinition(
-            CpnArcIdentity("read"),
+            CpnArcIdentifier("read"),
             place,
             transition.identity,
             CpnInputInscription(
@@ -173,7 +174,9 @@ def test_method__execute__multiset_capacity__uses_separate_reservations() -> Non
     assert one.enabled_bindings == ()
     assert two.enabled_bindings is not None
     assert len(two.enabled_bindings) == 1
-    assert tuple(item.value.value for item in two.enabled_bindings[0].assignments) == (
+    assert tuple(
+        item.value.value for item in two.enabled_bindings[0].assignments
+    ) == (
         1,
         1,
         1,
@@ -214,7 +217,9 @@ def test_method__execute__inhibitor__requires_absence_without_binding() -> None:
     assert occupied.enabled_bindings == ()
 
 
-def test_method__execute__failures__retains_validation_and_version_state() -> None:
+def test_method__execute__failures__retains_validation_and_version_state() -> (
+    None
+):
     """Evidence ID: SV-PETRINET-101
 
     Requirement: Operational defects produce closed failures with no binding payload.
@@ -223,7 +228,7 @@ def test_method__execute__failures__retains_validation_and_version_state() -> No
     """
     definition = valid_definition()
     invalid_marking = CpnMarking(
-        CpnMarkingIdentity("marking"), definition.identity, ()
+        CpnMarkingIdentifier("marking"), definition.identity, ()
     )
     invalid = SUT().execute(definition, invalid_marking)
     assert invalid.enabled_bindings is None
@@ -234,7 +239,7 @@ def test_method__execute__failures__retains_validation_and_version_state() -> No
     unsupported = SUT().execute(
         definition,
         marking(definition, (1,)),
-        ordering_policy_identity=CpnOrderingPolicyIdentity("unknown"),
+        ordering_policy_identity=CpnOrderingPolicyVersion("unknown"),
     )
     assert unsupported.failure is not None
     assert unsupported.failure.code is (
@@ -258,7 +263,9 @@ def test_method__execute__guard_failure__fails_complete_operation() -> None:
             CpnValue(CpnValueKind.STRING, "one"),
         ),
     )
-    definition = replace(base, transitions=(replace(base.transitions[0], guard=guard),))
+    definition = replace(
+        base, transitions=(replace(base.transitions[0], guard=guard),)
+    )
     result = SUT().execute(definition, marking(definition, (1,)))
     assert result.failure is not None
     assert result.failure.code is (
@@ -281,7 +288,7 @@ def test_method__execute__arguments__rejects_wrong_nominal_types() -> None:
         SUT().execute(
             definition,
             state,
-            expression_evaluator_identity=CpnOrderingPolicyIdentity("x"),  # type: ignore[arg-type]
+            expression_evaluator_identity=CpnOrderingPolicyVersion("x"),  # type: ignore[arg-type]
         )
     with pytest.raises(TypeError):
 

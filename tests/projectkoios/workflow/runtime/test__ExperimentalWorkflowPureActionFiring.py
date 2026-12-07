@@ -17,7 +17,7 @@ from projectkoios.petrinet.cpn.definitions import (
     CpnSelectionPolicy,
 )
 from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentity,
+    CpnColorIdentifier,
     CpnValueKind,
 )
 from projectkoios.workflow.compilation import (
@@ -83,9 +83,7 @@ def test_cpn_plan_closes_definition_bytes_and_execution_profile() -> None:
         places=(
             replace(
                 definition.places[0],
-                allowed_color_identities=(
-                    CpnColorIdentity("unknown.color"),
-                ),
+                allowed_color_identities=(CpnColorIdentifier("unknown.color"),),
             ),
         ),
     )

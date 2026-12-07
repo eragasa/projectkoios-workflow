@@ -6,7 +6,7 @@ from dataclasses import FrozenInstanceError, replace
 
 import pytest
 from projectkoios.petrinet.cpn.markings import (
-    CpnBindingVariableIdentity,
+    CpnBindingVariableName,
 )
 from projectkoios.petrinet.cpn.values import (
     CpnValueKind,
@@ -102,7 +102,7 @@ def _mapping(
         transition_binding=transition_binding,
         firer_descriptor=firer_descriptor,
         output_role="artifact_set_identity",
-        external_variable_identity=CpnBindingVariableIdentity(
+        external_variable_identity=CpnBindingVariableName(
             "artifact_set_identity"
         ),
         external_value_kind=CpnValueKind.STRING,
