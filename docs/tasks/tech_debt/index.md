@@ -24,7 +24,7 @@ Do not start another internal-organization project merely to make the experiment
 
 Complete these one at a time. Do not overlap their implementation or turn package initializers into export registries.
 
-- [ ] [Decompose the canonical CPN API into semantic packages](projectkoios/petrinet/cpn/20261207a-semantic-package-decomposition.md).
+- [x] [Decompose the canonical CPN API into semantic packages](projectkoios/petrinet/cpn/20261207a-semantic-package-decomposition.md).
 - [ ] [Correct CPN identifier and field vocabulary](projectkoios/petrinet/cpn/20261207b-identifier-field-vocabulary.md).
 - [ ] [Simplify the SNAKES engine constructor surface](projectkoios/petrinet/cpn/20261207c-snakes-engine-constructor-surface.md).
 - [ ] [Make SNAKES collaborator direction explicit](projectkoios/petrinet/cpn/20261207d-directional-snakes-collaborator-names.md).

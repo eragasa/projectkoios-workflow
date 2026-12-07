@@ -27,8 +27,8 @@ from projectkoios.petrinet.cpn.expressions import (
     CpnValueExpression,
     CpnValueExpressionKind,
 )
+from projectkoios.petrinet.cpn.color.identifier import CpnColorIdentifier
 from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentifier,
     CpnValue,
     CpnValueKind,
 )

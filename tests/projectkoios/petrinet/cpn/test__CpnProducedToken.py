@@ -20,9 +20,7 @@ This is software verification, not scientific validation or UQ.
 import pytest
 from _firing_fixtures import valid_firing_input
 
-from projectkoios.petrinet.cpn.firing import (
-    CpnProducedToken,
-)
+from projectkoios.petrinet.cpn.firing.audit import CpnProducedToken
 
 pytestmark = pytest.mark.software_verification
 SUT = CpnProducedToken

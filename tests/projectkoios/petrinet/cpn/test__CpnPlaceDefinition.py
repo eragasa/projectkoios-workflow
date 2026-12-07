@@ -24,12 +24,8 @@ import pytest
 from projectkoios.petrinet.cpn.definitions import (
     CpnPlaceDefinition,
 )
-from projectkoios.petrinet.cpn.markings import (
-    CpnPlaceIdentifier,
-)
-from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentifier,
-)
+from projectkoios.petrinet.cpn.place.identifier import CpnPlaceIdentifier
+from projectkoios.petrinet.cpn.color.identifier import CpnColorIdentifier
 
 pytestmark = pytest.mark.software_verification
 SUT = CpnPlaceDefinition

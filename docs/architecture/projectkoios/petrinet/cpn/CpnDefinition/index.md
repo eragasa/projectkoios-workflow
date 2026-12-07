@@ -1,6 +1,6 @@
 # `CpnDefinition`
 
-> **Proposed source:** `projectkoios.petrinet.cpn.definitions.CpnDefinition`
+> **Source:** `projectkoios.petrinet.cpn.definitions.CpnDefinition`
 
 ## Responsibility
 

@@ -19,9 +19,7 @@ This is software verification, not scientific validation or UQ.
 
 import pytest
 
-from projectkoios.petrinet.cpn.firing import (
-    CpnFiringFailureCode,
-)
+from projectkoios.petrinet.cpn.firing.failure import CpnFiringFailureCode
 
 pytestmark = pytest.mark.software_verification
 SUT = CpnFiringFailureCode

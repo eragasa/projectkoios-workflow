@@ -7,7 +7,7 @@ from enum import StrEnum
 from hashlib import sha256
 from typing import final
 
-from projectkoios.petrinet.cpn.firing import (
+from projectkoios.petrinet.cpn.firing.result.identity import (
     CpnFiringResultContentIdentity,
 )
 from projectkoios.workflow.actions import (

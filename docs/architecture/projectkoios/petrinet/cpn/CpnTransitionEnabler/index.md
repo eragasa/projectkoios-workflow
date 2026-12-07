@@ -1,6 +1,6 @@
 # `CpnTransitionEnabler`
 
-> **Proposed source:** `projectkoios.petrinet.cpn.enablement.CpnTransitionEnabler`
+> **Source:** `projectkoios.petrinet.cpn.transition.enabler.service.CpnTransitionEnabler`
 
 ## Responsibility
 

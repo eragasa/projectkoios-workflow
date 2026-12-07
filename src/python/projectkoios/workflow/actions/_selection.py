@@ -5,13 +5,13 @@ from __future__ import annotations
 import hashlib
 from dataclasses import dataclass, field
 
-from projectkoios.petrinet.cpn.enablement import (
+from projectkoios.petrinet.cpn.enablement.result.record import (
     CpnEnablementResult,
 )
 from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
 )
-from projectkoios.petrinet.cpn.selection import (
+from projectkoios.petrinet.cpn.selection.result.record import (
     CpnSelectionOutcomeKind,
     CpnSelectionResult,
 )

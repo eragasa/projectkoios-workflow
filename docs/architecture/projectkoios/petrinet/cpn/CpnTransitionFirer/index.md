@@ -1,6 +1,6 @@
 # `CpnTransitionFirer`
 
-> **Proposed source:** `projectkoios.petrinet.cpn.firing.CpnTransitionFirer`
+> **Source:** `projectkoios.petrinet.cpn.transition.firer.service.CpnTransitionFirer`
 
 ## Responsibility
 

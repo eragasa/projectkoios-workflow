@@ -1,6 +1,6 @@
 # `CpnMarking`
 
-> **Proposed source:** `projectkoios.petrinet.cpn.markings.CpnMarking`
+> **Source:** `projectkoios.petrinet.cpn.markings.CpnMarking`
 
 ## Responsibility
 

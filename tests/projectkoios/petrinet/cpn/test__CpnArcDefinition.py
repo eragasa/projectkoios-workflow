@@ -21,10 +21,8 @@ scientific validation, UQ, authority, execution, or human acceptance.
 
 import pytest
 
-from projectkoios.petrinet.cpn.definitions import (
-    CpnArcDefinition,
-    CpnArcIdentifier,
-)
+from projectkoios.petrinet.cpn.definitions import CpnArcDefinition
+from projectkoios.petrinet.cpn.arc.identifier import CpnArcIdentifier
 from projectkoios.petrinet.cpn.expressions import (
     CpnInputInscription,
     CpnInputMode,
@@ -34,13 +32,15 @@ from projectkoios.petrinet.cpn.expressions import (
     CpnValueExpression,
     CpnValueExpressionKind,
 )
-from projectkoios.petrinet.cpn.markings import (
+from projectkoios.petrinet.cpn.binding.variable.name import (
     CpnBindingVariableName,
-    CpnPlaceIdentifier,
+)
+from projectkoios.petrinet.cpn.place.identifier import CpnPlaceIdentifier
+from projectkoios.petrinet.cpn.transition.identifier import (
     CpnTransitionIdentifier,
 )
+from projectkoios.petrinet.cpn.color.identifier import CpnColorIdentifier
 from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentifier,
     CpnValue,
     CpnValueKind,
 )

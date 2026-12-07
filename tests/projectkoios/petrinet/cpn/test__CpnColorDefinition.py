@@ -24,10 +24,8 @@ import pytest
 from projectkoios.petrinet.cpn.definitions import (
     CpnColorDefinition,
 )
-from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentifier,
-    CpnValueKind,
-)
+from projectkoios.petrinet.cpn.color.identifier import CpnColorIdentifier
+from projectkoios.petrinet.cpn.values import CpnValueKind
 
 pytestmark = pytest.mark.software_verification
 SUT = CpnColorDefinition

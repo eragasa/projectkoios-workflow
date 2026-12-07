@@ -20,9 +20,7 @@ This is software verification, not external execution or scientific validation.
 import pytest
 from _firing_fixtures import valid_firing_input
 
-from projectkoios.petrinet.cpn.firing import (
-    CpnFiringInput,
-)
+from projectkoios.petrinet.cpn.firing.input import CpnFiringInput
 
 pytestmark = pytest.mark.software_verification
 SUT = CpnFiringInput

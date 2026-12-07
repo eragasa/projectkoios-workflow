@@ -12,16 +12,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any, cast, final
 
-from .markings import (
-    CpnBinding,
-    CpnBindingVariableName,
+from projectkoios.petrinet.cpn.binding.variable.name import (
+    CpnBindingVariableName as _CpnBindingVariableName,
 )
-from .values import (
-    CpnColorIdentifier,
-    CpnValue,
-    CpnValueKind,
+from projectkoios.petrinet.cpn.color.identifier import (
+    CpnColorIdentifier as _CpnColorIdentifier,
+)
+from projectkoios.petrinet.cpn.values import (
+    CpnValue as _CpnValue,
 )
 
 
@@ -96,17 +95,17 @@ class CpnValueExpression:
     """
 
     kind: CpnValueExpressionKind
-    literal: CpnValue | None = None
-    variable_identity: CpnBindingVariableName | None = None
+    literal: _CpnValue | None = None
+    variable_identity: _CpnBindingVariableName | None = None
 
     def __post_init__(self) -> None:
         """Enforce one exact closed expression variant."""
         if not isinstance(self.kind, CpnValueExpressionKind):
             raise TypeError("kind must be CpnValueExpressionKind")
-        if self.literal is not None and type(self.literal) is not CpnValue:
+        if self.literal is not None and type(self.literal) is not _CpnValue:
             raise TypeError("literal must be CpnValue or None")
         if self.variable_identity is not None and (
-            type(self.variable_identity) is not CpnBindingVariableName
+            type(self.variable_identity) is not _CpnBindingVariableName
         ):
             raise TypeError(
                 "variable_identity must be CpnBindingVariableName or None"
@@ -220,15 +219,15 @@ class CpnTokenPattern:
         The admitted color set is empty or contains duplicates.
     """
 
-    variable_identity: CpnBindingVariableName
-    allowed_color_identities: tuple[CpnColorIdentifier, ...]
+    variable_identity: _CpnBindingVariableName
+    allowed_color_identities: tuple[_CpnColorIdentifier, ...]
 
     def __post_init__(self) -> None:
         """Validate nominal fields and canonicalize the admitted color set."""
-        if type(self.variable_identity) is not CpnBindingVariableName:
+        if type(self.variable_identity) is not _CpnBindingVariableName:
             raise TypeError("variable_identity must be CpnBindingVariableName")
         if type(self.allowed_color_identities) is not tuple or any(
-            type(item) is not CpnColorIdentifier
+            type(item) is not _CpnColorIdentifier
             for item in self.allowed_color_identities
         ):
             raise TypeError(
@@ -273,12 +272,12 @@ class CpnInhibitorPattern:
     introduce a bound variable.
     """
 
-    allowed_color_identities: tuple[CpnColorIdentifier, ...]
+    allowed_color_identities: tuple[_CpnColorIdentifier, ...]
 
     def __post_init__(self) -> None:
         """Validate and canonicalize the nonbinding admitted color set."""
         if type(self.allowed_color_identities) is not tuple or any(
-            type(item) is not CpnColorIdentifier
+            type(item) is not _CpnColorIdentifier
             for item in self.allowed_color_identities
         ):
             raise TypeError(
@@ -365,13 +364,13 @@ class CpnTokenTemplate:
         A field has the wrong nominal expression or identity type.
     """
 
-    color_identity: CpnColorIdentifier
+    color_identity: _CpnColorIdentifier
     value_expression: CpnValueExpression
     token_identity_expression: CpnValueExpression | None = None
 
     def __post_init__(self) -> None:
         """Validate exact nominal template components."""
-        if type(self.color_identity) is not CpnColorIdentifier:
+        if type(self.color_identity) is not _CpnColorIdentifier:
             raise TypeError("color_identity must be CpnColorIdentifier")
         if type(self.value_expression) is not CpnValueExpression:
             raise TypeError("value_expression must be CpnValueExpression")
@@ -433,115 +432,3 @@ class CpnGuardEvaluationResult:
         """Require an exact built-in Boolean."""
         if type(self.value) is not bool:
             raise TypeError("value must be bool")
-
-
-@final
-class CpnExpressionEvaluator:
-    """ActionObject for deterministic generic value and guard evaluation.
-
-    The evaluator is public so enablement, firing, replay, and independent
-    inspection can bind the exact operation explicitly. It is stateless, closed,
-    non-subclass-policy-bearing, and grants no transition, Task, or effect authority.
-    """
-
-    def __init_subclass__(cls, **kwargs: object) -> None:
-        """Reject subclass-injected expression or domain policy."""
-        raise TypeError("CpnExpressionEvaluator does not support subclasses")
-
-    def evaluate_value(
-        self,
-        expression: CpnValueExpression,
-        binding: CpnBinding,
-    ) -> CpnValue:
-        """Evaluate one literal or bound-variable expression.
-
-        Raises
-        ------
-        TypeError
-            An argument has the wrong nominal type.
-        KeyError
-            The requested variable is absent from ``binding``.
-        """
-        if type(expression) is not CpnValueExpression:
-            raise TypeError("expression must be CpnValueExpression")
-        if type(binding) is not CpnBinding:
-            raise TypeError("binding must be CpnBinding")
-        if expression.kind is CpnValueExpressionKind.LITERAL:
-            assert expression.literal is not None
-            return expression.literal
-        assert expression.variable_identity is not None
-        assignments = {
-            item.variable_identity: item.value for item in binding.assignments
-        }
-        return assignments[expression.variable_identity]
-
-    def evaluate_guard(
-        self,
-        guard: CpnGuardExpression,
-        binding: CpnBinding,
-    ) -> CpnGuardEvaluationResult:
-        """Evaluate one pure guard with strict equal-kind comparison semantics.
-
-        Raises
-        ------
-        TypeError
-            An argument has the wrong type, comparison kinds differ, or ordering is
-            requested for a non-orderable value kind.
-        KeyError
-            A requested variable is absent from ``binding``.
-        """
-        if type(guard) is not CpnGuardExpression:
-            raise TypeError("guard must be CpnGuardExpression")
-        if type(binding) is not CpnBinding:
-            raise TypeError("binding must be CpnBinding")
-        operator = guard.operator
-        if operator is CpnGuardOperator.TRUE:
-            return CpnGuardEvaluationResult(True)
-        if operator is CpnGuardOperator.FALSE:
-            return CpnGuardEvaluationResult(False)
-        if operator is CpnGuardOperator.ALL:
-            return CpnGuardEvaluationResult(
-                all(
-                    self.evaluate_guard(item, binding).value
-                    for item in guard.operands
-                )
-            )
-        if operator is CpnGuardOperator.ANY:
-            return CpnGuardEvaluationResult(
-                any(
-                    self.evaluate_guard(item, binding).value
-                    for item in guard.operands
-                )
-            )
-        if operator is CpnGuardOperator.NOT:
-            return CpnGuardEvaluationResult(
-                not self.evaluate_guard(guard.operands[0], binding).value
-            )
-        assert guard.left is not None and guard.right is not None
-        left = self.evaluate_value(guard.left, binding)
-        right = self.evaluate_value(guard.right, binding)
-        if left.kind is not right.kind:
-            raise TypeError("guard comparison requires equal value kinds")
-        if operator is CpnGuardOperator.EQUAL:
-            return CpnGuardEvaluationResult(left.value == right.value)
-        if operator is CpnGuardOperator.NOT_EQUAL:
-            return CpnGuardEvaluationResult(left.value != right.value)
-        if left.kind not in {
-            CpnValueKind.INTEGER,
-            CpnValueKind.REAL,
-            CpnValueKind.STRING,
-        }:
-            raise TypeError(
-                "ordering guard requires integer, real, or string values"
-            )
-        left_ordered = cast(Any, left.value)
-        right_ordered = cast(Any, right.value)
-        if operator is CpnGuardOperator.LESS_THAN:
-            value = left_ordered < right_ordered
-        elif operator is CpnGuardOperator.LESS_THAN_OR_EQUAL:
-            value = left_ordered <= right_ordered
-        elif operator is CpnGuardOperator.GREATER_THAN:
-            value = left_ordered > right_ordered
-        else:
-            value = left_ordered >= right_ordered
-        return CpnGuardEvaluationResult(value)

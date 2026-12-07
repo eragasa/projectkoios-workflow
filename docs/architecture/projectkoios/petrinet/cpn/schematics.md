@@ -2,32 +2,30 @@
 
 ## Responsibility
 
-The package initializer is intentionally not the public class surface. Callers import from the module that owns each declaration.
+Package paths express semantic ownership. Every package initializer contains documentation only; callers import from the owning leaf module.
 
 ```mermaid
 flowchart LR
-    I[__init__.py: package documentation and metadata only]
     C[Caller]
-    Y[identity.py]
-    V[values.py]
-    M[markings.py]
-    X[expressions.py]
-    D[definitions.py]
-    A[validation.py]
-    E[enablement.py]
-    S[selection.py]
-    F[firing.py]
+    D[definition.identifier]
+    M[marking.identifier]
+    E[enablement.result.identity]
+    S[selection.result.record]
+    F[firing.result.record]
+    N[transition.enabler.service]
+    B[binding.selector.service]
+    T[transition.firer.service]
+    I[Package initializers]
 
-    C --> Y
-    C --> V
-    C --> M
-    C --> X
     C --> D
-    C --> A
+    C --> M
     C --> E
     C --> S
     C --> F
-    I -. no bulk re-exports .-> C
+    C --> N
+    C --> B
+    C --> T
+    I -. documentation only .-> C
 ```
 
 The class model is backend-independent and contains only canonical values and pure semantic operations.
@@ -50,20 +48,8 @@ classDiagram
     class CpnMarkingIdentifier
     class CpnFiringResultContentIdentity
     class CpnTransitionFirerVersion
-    class CpnDefinition {
-        +identity
-        +colors
-        +places
-        +transitions
-        +arcs
-        +transition_priority
-        +selection_policy
-    }
-    class CpnMarking {
-        +identity
-        +definition_identity
-        +places
-    }
+    class CpnDefinition
+    class CpnMarking
     class CpnTransitionEnabler {
         +execute(definition, marking)
     }
@@ -73,37 +59,40 @@ classDiagram
     class CpnTransitionFirer {
         +execute(firing_input)
     }
-    class CpnBinding {
-        +transition_identity
-        +assignments
-    }
-    class CpnFiringAudit {
-        +consumed_occurrences
-        +read_occurrences
-        +inhibitor_evaluations
-        +produced_tokens
-    }
-    class CpnFiringResult {
-        +firing_input
-        +successor_marking
-        +audit
-    }
+    class CpnBinding
+    class CpnFiringAudit
+    class CpnFiringResult
 
     CpnOwnerScopedIdentifier <|-- CpnDefinitionIdentifier
     CpnOwnerScopedIdentifier <|-- CpnMarkingIdentifier
     CpnContentIdentity <|-- CpnFiringResultContentIdentity
     CpnSemanticsVersion <|-- CpnTransitionFirerVersion
-    CpnDefinition "1" --> "many" CpnMarking : constrains
-    CpnTransitionEnabler --> CpnDefinition
-    CpnTransitionEnabler --> CpnMarking
+    CpnDefinition --> CpnMarking : constrains
     CpnTransitionEnabler --> CpnBinding : enumerates
     CpnBindingSelector --> CpnBinding : selects
-    CpnTransitionFirer --> CpnBinding : validates
     CpnTransitionFirer --> CpnFiringResult : returns
-    CpnFiringResult --> CpnFiringAudit : owns occurrence evidence
+    CpnFiringResult --> CpnFiringAudit : owns
 ```
 
-The semantic flow keeps enablement, selection, and firing distinct.
+Content identities use the shared Project Koios typed-record boundary.
+
+```mermaid
+flowchart LR
+    O[Semantic operation]
+    M[Typed domain mapping]
+    D[from_dict]
+    J[to_json]
+    H[SHA-256]
+    I[Cpn ContentIdentity]
+
+    O --> M
+    M --> D
+    D --> J
+    J --> H
+    H --> I
+```
+
+Enablement, selection, and firing remain separate operations.
 
 ```mermaid
 flowchart LR

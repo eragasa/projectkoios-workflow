@@ -21,9 +21,10 @@ Canonical classes use actual `Cpn*` declarations. Owner-scoped lexical keys use 
 `projectkoios.petrinet.cpn.__init__` is not an export registry. It contains only package documentation and metadata required by packaging. Callers import classes from their owning modules, for example:
 
 - `projectkoios.petrinet.cpn.definitions.CpnDefinition`;
-- `projectkoios.petrinet.cpn.markings.CpnBindingVariableName`;
-- `projectkoios.petrinet.cpn.enablement.CpnTransitionEnabler`;
-- `projectkoios.petrinet.cpn.selection.CpnBindingSelector`; and
-- `projectkoios.petrinet.cpn.firing.CpnTransitionFirer`.
+- `projectkoios.petrinet.cpn.binding.variable.name.CpnBindingVariableName`;
+- `projectkoios.petrinet.cpn.enablement.result.identity.CpnEnablementResultContentIdentity`;
+- `projectkoios.petrinet.cpn.transition.enabler.service.CpnTransitionEnabler`;
+- `projectkoios.petrinet.cpn.binding.selector.service.CpnBindingSelector`; and
+- `projectkoios.petrinet.cpn.transition.firer.service.CpnTransitionFirer`.
 
 The native enabler and firer remain a bounded semantic reference and conformance oracle while the SNAKES adapter is evaluated. A production run selects one authoritative firing backend; the native implementation must not silently remain a competing production engine after SNAKES adoption.

@@ -20,9 +20,7 @@ This is software verification, not scientific validation or UQ.
 import pytest
 from _firing_fixtures import valid_firing_input
 
-from projectkoios.petrinet.cpn.firing import (
-    CpnInhibitorEvaluation,
-)
+from projectkoios.petrinet.cpn.firing.audit import CpnInhibitorEvaluation
 
 pytestmark = pytest.mark.software_verification
 SUT = CpnInhibitorEvaluation

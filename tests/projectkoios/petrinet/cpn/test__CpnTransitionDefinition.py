@@ -28,8 +28,10 @@ from projectkoios.petrinet.cpn.expressions import (
     CpnGuardExpression,
     CpnGuardOperator,
 )
-from projectkoios.petrinet.cpn.markings import (
+from projectkoios.petrinet.cpn.binding.variable.name import (
     CpnBindingVariableName,
+)
+from projectkoios.petrinet.cpn.transition.identifier import (
     CpnTransitionIdentifier,
 )
 

@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from typing import Any, final
 
+from projectkoios.petrinet.cpn.binding.variable.name import (
+    CpnBindingVariableName,
+)
 from projectkoios.petrinet.cpn.definitions import (
     CpnArcDefinition,
     CpnDefinition,
@@ -14,10 +17,7 @@ from projectkoios.petrinet.cpn.expressions import (
     CpnInputMode,
     CpnTokenPattern,
 )
-from projectkoios.petrinet.cpn.markings import (
-    CpnBindingVariableName,
-    CpnMarking,
-)
+from projectkoios.petrinet.cpn.markings import CpnMarking
 
 from ._records import (
     OUTPUT_CONSTRUCTOR_NAME,

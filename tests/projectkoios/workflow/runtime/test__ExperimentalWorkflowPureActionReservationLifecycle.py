@@ -53,11 +53,11 @@ def test_lifecycle_codec_is_strict_canonical_and_identity_bound(
     encoded = codec.encode(event)
 
     assert event.identity.value == (
-        "96e3d79d7302ea84ed636977d0489e45c24dcc8d31542a98da6e4f67156c5765"
+        "850e5818296af82d53e542cfd730b4831c86eb2e733b63c74e339df018ae8187"
     )
     assert len(encoded) == 1_180
     assert sha256(encoded).hexdigest() == (
-        "ceb3ed60763d291a5ee345a5d4788d71d61b4c33c69798de6391e1b7531786fb"
+        "49d722bfb4f063d787218c5a5a9d57a6ec5e46624fa705b04917db65d70ee379"
     )
     assert codec.decode(encoded) == event
     document = json.loads(encoded)

@@ -19,7 +19,7 @@ This is software verification, not scientific validation or UQ.
 
 import pytest
 
-from projectkoios.petrinet.cpn.firing import (
+from projectkoios.petrinet.cpn.firing.result.identity import (
     CpnFiringResultContentIdentity,
 )
 

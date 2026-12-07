@@ -12,23 +12,25 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from .definitions import (
-    CpnArcDefinition,
-    CpnColorDefinition,
-    CpnDefinition,
-    CpnPlaceDefinition,
-    CpnTransitionDefinition,
+    CpnArcDefinition as _CpnArcDefinition,
+    CpnColorDefinition as _CpnColorDefinition,
+    CpnDefinition as _CpnDefinition,
+    CpnPlaceDefinition as _CpnPlaceDefinition,
+    CpnTransitionDefinition as _CpnTransitionDefinition,
 )
 from .expressions import (
-    CpnGuardExpression,
-    CpnTokenPattern,
-    CpnValueExpression,
-    CpnValueExpressionKind,
+    CpnGuardExpression as _CpnGuardExpression,
+    CpnTokenPattern as _CpnTokenPattern,
+    CpnValueExpression as _CpnValueExpression,
+    CpnValueExpressionKind as _CpnValueExpressionKind,
 )
-from .markings import (
-    CpnBindingVariableName,
-    CpnMarking,
+from projectkoios.petrinet.cpn.binding.variable.name import (
+    CpnBindingVariableName as _CpnBindingVariableName,
 )
-from .values import CpnColorIdentifier
+from projectkoios.petrinet.cpn.markings import CpnMarking as _CpnMarking
+from projectkoios.petrinet.cpn.color.identifier import (
+    CpnColorIdentifier as _CpnColorIdentifier,
+)
 
 
 class CpnValidationIssueCode(StrEnum):
@@ -181,18 +183,18 @@ def _issue(
 
 
 def _value_variables(
-    expression: CpnValueExpression,
-) -> tuple[CpnBindingVariableName, ...]:
+    expression: _CpnValueExpression,
+) -> tuple[_CpnBindingVariableName, ...]:
     """Return the variable referenced by one closed value expression, if any."""
-    if expression.kind is CpnValueExpressionKind.VARIABLE:
+    if expression.kind is _CpnValueExpressionKind.VARIABLE:
         assert expression.variable_identity is not None
         return (expression.variable_identity,)
     return ()
 
 
 def _guard_variables(
-    guard: CpnGuardExpression,
-) -> tuple[CpnBindingVariableName, ...]:
+    guard: _CpnGuardExpression,
+) -> tuple[_CpnBindingVariableName, ...]:
     """Return every variable reference in deterministic guard-tree order."""
     values = tuple(
         variable
@@ -211,7 +213,7 @@ def _guard_variables(
 class CpnDefinitionValidator:
     """ActionObject for deterministic generic definition validation."""
 
-    def execute(self, definition: CpnDefinition) -> CpnValidationResult:
+    def execute(self, definition: _CpnDefinition) -> CpnValidationResult:
         """Return all declared cross-object definition findings.
 
         Parameters
@@ -234,7 +236,7 @@ class CpnDefinitionValidator:
         Unknown arc place/transition references suppress dependent pattern/template
         and binder findings for that arc; the primary reference findings remain.
         """
-        if type(definition) is not CpnDefinition:
+        if type(definition) is not _CpnDefinition:
             raise TypeError("definition must be CpnDefinition")
         issues: list[CpnValidationIssue] = []
         colors = {item.identity: item for item in definition.colors}
@@ -324,7 +326,7 @@ class CpnDefinitionValidator:
                 and arc.place_identity in places
                 and arc.input_inscription is not None
                 for pattern in arc.input_inscription.patterns
-                if type(pattern) is CpnTokenPattern
+                if type(pattern) is _CpnTokenPattern
             )
             for variable in transition.input_variable_identities:
                 count = binders.count(variable)
@@ -358,10 +360,10 @@ class CpnDefinitionValidator:
 
     @staticmethod
     def _validate_input_arc(
-        arc: CpnArcDefinition,
-        place: CpnPlaceDefinition | None,
-        transition: CpnTransitionDefinition | None,
-        colors: dict[CpnColorIdentifier, CpnColorDefinition],
+        arc: _CpnArcDefinition,
+        place: _CpnPlaceDefinition | None,
+        transition: _CpnTransitionDefinition | None,
+        colors: dict[_CpnColorIdentifier, _CpnColorDefinition],
         issues: list[CpnValidationIssue],
     ) -> None:
         """Append structural findings for one input arc."""
@@ -393,7 +395,7 @@ class CpnDefinitionValidator:
                             "input pattern color is not admitted by the place",
                         )
                     )
-            if type(pattern) is CpnTokenPattern and (
+            if type(pattern) is _CpnTokenPattern and (
                 pattern.variable_identity not in declared
             ):
                 issues.append(
@@ -410,10 +412,10 @@ class CpnDefinitionValidator:
 
     @staticmethod
     def _validate_output_arc(
-        arc: CpnArcDefinition,
-        place: CpnPlaceDefinition | None,
-        transition: CpnTransitionDefinition | None,
-        colors: dict[CpnColorIdentifier, CpnColorDefinition],
+        arc: _CpnArcDefinition,
+        place: _CpnPlaceDefinition | None,
+        transition: _CpnTransitionDefinition | None,
+        colors: dict[_CpnColorIdentifier, _CpnColorDefinition],
         issues: list[CpnValidationIssue],
     ) -> None:
         """Append structural findings for one output arc."""
@@ -469,8 +471,8 @@ class CpnMarkingValidator:
 
     def execute(
         self,
-        definition: CpnDefinition,
-        marking: CpnMarking,
+        definition: _CpnDefinition,
+        marking: _CpnMarking,
     ) -> CpnValidationResult:
         """Return all declared definition-relative marking findings.
 
@@ -491,9 +493,9 @@ class CpnMarkingValidator:
         TypeError
             Either argument has the wrong exact nominal type.
         """
-        if type(definition) is not CpnDefinition:
+        if type(definition) is not _CpnDefinition:
             raise TypeError("definition must be CpnDefinition")
-        if type(marking) is not CpnMarking:
+        if type(marking) is not _CpnMarking:
             raise TypeError("marking must be CpnMarking")
         issues: list[CpnValidationIssue] = []
         places = {item.identity: item for item in definition.places}

@@ -19,7 +19,7 @@ This is software verification, not external execution or scientific validation.
 
 import pytest
 
-from projectkoios.petrinet.cpn.firing import (
+from projectkoios.petrinet.cpn.transition.firer.version import (
     CpnTransitionFirerVersion,
 )
 

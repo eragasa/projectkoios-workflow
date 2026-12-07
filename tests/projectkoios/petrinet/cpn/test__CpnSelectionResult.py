@@ -20,8 +20,10 @@ This is software verification, not scientific validation or UQ.
 import pytest
 from _selection_fixtures import selection_enablement
 
-from projectkoios.petrinet.cpn.selection import (
+from projectkoios.petrinet.cpn.binding.selector.version import (
     CpnBindingSelectorVersion,
+)
+from projectkoios.petrinet.cpn.selection.result.record import (
     CpnSelectionOutcomeKind,
     CpnSelectionResult,
 )

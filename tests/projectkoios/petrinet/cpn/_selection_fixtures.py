@@ -6,15 +6,17 @@ from projectkoios.petrinet.cpn.definitions import (
     CpnDefinition,
     CpnSelectionPolicy,
 )
-from projectkoios.petrinet.cpn.enablement import (
+from projectkoios.petrinet.cpn.enablement.result.record import (
     CpnEnablementResult,
+)
+from projectkoios.petrinet.cpn.transition.enabler.service import (
     CpnTransitionEnabler,
 )
 from projectkoios.petrinet.cpn.markings import (
     CpnMarking,
-    CpnMarkingIdentifier,
     CpnPlaceMarking,
 )
+from projectkoios.petrinet.cpn.marking.identifier import CpnMarkingIdentifier
 from projectkoios.petrinet.cpn.values import (
     CpnToken,
     CpnValue,

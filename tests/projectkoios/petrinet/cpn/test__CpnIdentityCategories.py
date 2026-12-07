@@ -3,38 +3,50 @@
 from __future__ import annotations
 
 import pytest
-from projectkoios.petrinet.cpn.definitions import CpnArcIdentifier
-from projectkoios.petrinet.cpn.enablement import (
+from projectkoios.petrinet.cpn.arc.identifier import CpnArcIdentifier
+from projectkoios.petrinet.cpn.enablement.result.identity import (
     CpnEnablementResultContentIdentity,
+)
+from projectkoios.petrinet.cpn.expression.evaluator.version import (
     CpnExpressionEvaluatorVersion,
+)
+from projectkoios.petrinet.cpn.ordering.policy.version import (
     CpnOrderingPolicyVersion,
+)
+from projectkoios.petrinet.cpn.transition.enabler.version import (
     CpnTransitionEnablerVersion,
 )
-from projectkoios.petrinet.cpn.firing import (
+from projectkoios.petrinet.cpn.firing.result.identity import (
     CpnFiringResultContentIdentity,
+)
+from projectkoios.petrinet.cpn.transition.firer.version import (
     CpnTransitionFirerVersion,
 )
-from projectkoios.petrinet.cpn.identity import (
-    CpnContentIdentity,
-    CpnOwnerScopedIdentifier,
-    CpnSemanticsVersion,
-)
-from projectkoios.petrinet.cpn.markings import (
+from projectkoios.petrinet.cpn.content.identity import CpnContentIdentity
+from projectkoios.petrinet.cpn.identifier import CpnOwnerScopedIdentifier
+from projectkoios.petrinet.cpn.semantics.version import CpnSemanticsVersion
+from projectkoios.petrinet.cpn.binding.variable.name import (
     CpnBindingVariableName,
+)
+from projectkoios.petrinet.cpn.definition.identifier import (
     CpnDefinitionIdentifier,
-    CpnMarkingIdentifier,
-    CpnPlaceIdentifier,
+)
+from projectkoios.petrinet.cpn.marking.identifier import CpnMarkingIdentifier
+from projectkoios.petrinet.cpn.place.identifier import CpnPlaceIdentifier
+from projectkoios.petrinet.cpn.transition.identifier import (
     CpnTransitionIdentifier,
 )
-from projectkoios.petrinet.cpn.selection import (
+from projectkoios.petrinet.cpn.binding.selector.version import (
     CpnBindingSelectorVersion,
+)
+from projectkoios.petrinet.cpn.selection.directive.identity import (
     CpnSelectionDirectiveContentIdentity,
+)
+from projectkoios.petrinet.cpn.selection.result.identity import (
     CpnSelectionResultContentIdentity,
 )
-from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentifier,
-    CpnTokenIdentifier,
-)
+from projectkoios.petrinet.cpn.color.identifier import CpnColorIdentifier
+from projectkoios.petrinet.cpn.token.identifier import CpnTokenIdentifier
 
 pytestmark = pytest.mark.software_verification
 

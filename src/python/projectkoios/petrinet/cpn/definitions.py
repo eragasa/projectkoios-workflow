@@ -12,18 +12,23 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from .expressions import (
-    CpnGuardExpression,
-    CpnInputInscription,
-    CpnOutputInscription,
+    CpnGuardExpression as _CpnGuardExpression,
+    CpnInputInscription as _CpnInputInscription,
+    CpnOutputInscription as _CpnOutputInscription,
 )
-from .identity import CpnOwnerScopedIdentifier
-from .markings import (
-    CpnBindingVariableName,
-    CpnDefinitionIdentifier,
-    CpnPlaceIdentifier,
-    CpnTransitionIdentifier,
+from .arc.identifier import CpnArcIdentifier as _CpnArcIdentifier
+from .binding.variable.name import (
+    CpnBindingVariableName as _CpnBindingVariableName,
 )
-from .values import CpnColorIdentifier, CpnValueKind
+from .color.identifier import CpnColorIdentifier as _CpnColorIdentifier
+from .definition.identifier import (
+    CpnDefinitionIdentifier as _CpnDefinitionIdentifier,
+)
+from .place.identifier import CpnPlaceIdentifier as _CpnPlaceIdentifier
+from .transition.identifier import (
+    CpnTransitionIdentifier as _CpnTransitionIdentifier,
+)
+from .values import CpnValueKind as _CpnValueKind
 
 
 class CpnSelectionPolicy(StrEnum):
@@ -35,39 +40,6 @@ class CpnSelectionPolicy(StrEnum):
 
     DETERMINISTIC_ONLY = "deterministic_only"
     DIRECTED_ALLOWED = "directed_allowed"
-
-
-@dataclass(frozen=True, slots=True)
-class CpnArcIdentifier(CpnOwnerScopedIdentifier):
-    """Owner-scoped identifier of one generic directed arc.
-
-    Parameters
-    ----------
-    value
-        Nonempty owner-local lexical identity; canonical wire encoding remains
-        deferred.
-
-    Raises
-    ------
-    TypeError
-        ``value`` is not an exact built-in string.
-    ValueError
-        ``value`` is empty.
-    """
-
-    value: str
-
-    @classmethod
-    def identifier_domain(cls) -> str:
-        """Return the directed-arc identifier domain."""
-        return "arc"
-
-    def __post_init__(self) -> None:
-        """Validate the minimal owner-local lexical boundary."""
-        if type(self.value) is not str:
-            raise TypeError("arc identifier value must be a string")
-        if not self.value:
-            raise ValueError("arc identifier value must not be empty")
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,15 +67,15 @@ class CpnColorDefinition:
     ``NONE`` kind rather than an empty admitted set.
     """
 
-    identity: CpnColorIdentifier
-    allowed_value_kinds: tuple[CpnValueKind, ...]
+    identity: _CpnColorIdentifier
+    allowed_value_kinds: tuple[_CpnValueKind, ...]
 
     def __post_init__(self) -> None:
         """Validate and canonicalize the owned admitted-kind set."""
-        if type(self.identity) is not CpnColorIdentifier:
+        if type(self.identity) is not _CpnColorIdentifier:
             raise TypeError("identity must be CpnColorIdentifier")
         if type(self.allowed_value_kinds) is not tuple or any(
-            not isinstance(kind, CpnValueKind)
+            not isinstance(kind, _CpnValueKind)
             for kind in self.allowed_value_kinds
         ):
             raise TypeError(
@@ -141,15 +113,15 @@ class CpnPlaceDefinition:
         The admitted color set is empty or contains duplicates.
     """
 
-    identity: CpnPlaceIdentifier
-    allowed_color_identities: tuple[CpnColorIdentifier, ...]
+    identity: _CpnPlaceIdentifier
+    allowed_color_identities: tuple[_CpnColorIdentifier, ...]
 
     def __post_init__(self) -> None:
         """Validate and canonicalize the owned admitted-color set."""
-        if type(self.identity) is not CpnPlaceIdentifier:
+        if type(self.identity) is not _CpnPlaceIdentifier:
             raise TypeError("identity must be CpnPlaceIdentifier")
         if type(self.allowed_color_identities) is not tuple or any(
-            type(color) is not CpnColorIdentifier
+            type(color) is not _CpnColorIdentifier
             for color in self.allowed_color_identities
         ):
             raise TypeError(
@@ -196,14 +168,14 @@ class CpnTransitionDefinition:
         A binding variable identity occurs more than once.
     """
 
-    identity: CpnTransitionIdentifier
-    input_variable_identities: tuple[CpnBindingVariableName, ...]
-    external_output_variable_identities: tuple[CpnBindingVariableName, ...]
-    guard: CpnGuardExpression
+    identity: _CpnTransitionIdentifier
+    input_variable_identities: tuple[_CpnBindingVariableName, ...]
+    external_output_variable_identities: tuple[_CpnBindingVariableName, ...]
+    guard: _CpnGuardExpression
 
     def __post_init__(self) -> None:
         """Validate intrinsic transition fields while preserving variable order."""
-        if type(self.identity) is not CpnTransitionIdentifier:
+        if type(self.identity) is not _CpnTransitionIdentifier:
             raise TypeError("identity must be CpnTransitionIdentifier")
         for field_name in (
             "input_variable_identities",
@@ -211,7 +183,7 @@ class CpnTransitionDefinition:
         ):
             variables = getattr(self, field_name)
             if type(variables) is not tuple or any(
-                type(item) is not CpnBindingVariableName for item in variables
+                type(item) is not _CpnBindingVariableName for item in variables
             ):
                 raise TypeError(
                     f"{field_name} must be a tuple of CpnBindingVariableName"
@@ -224,7 +196,7 @@ class CpnTransitionDefinition:
             raise ValueError(
                 "input and external-output variables must be disjoint"
             )
-        if type(self.guard) is not CpnGuardExpression:
+        if type(self.guard) is not _CpnGuardExpression:
             raise TypeError("guard must be CpnGuardExpression")
 
 
@@ -258,30 +230,30 @@ class CpnArcDefinition:
     as independent state.
     """
 
-    identity: CpnArcIdentifier
-    place_identity: CpnPlaceIdentifier
-    transition_identity: CpnTransitionIdentifier
-    input_inscription: CpnInputInscription | None = None
-    output_inscription: CpnOutputInscription | None = None
+    identity: _CpnArcIdentifier
+    place_identity: _CpnPlaceIdentifier
+    transition_identity: _CpnTransitionIdentifier
+    input_inscription: _CpnInputInscription | None = None
+    output_inscription: _CpnOutputInscription | None = None
 
     def __post_init__(self) -> None:
         """Validate nominal references and exact inscription discrimination."""
-        if type(self.identity) is not CpnArcIdentifier:
+        if type(self.identity) is not _CpnArcIdentifier:
             raise TypeError("identity must be CpnArcIdentifier")
-        if type(self.place_identity) is not CpnPlaceIdentifier:
+        if type(self.place_identity) is not _CpnPlaceIdentifier:
             raise TypeError("place_identity must be CpnPlaceIdentifier")
-        if type(self.transition_identity) is not CpnTransitionIdentifier:
+        if type(self.transition_identity) is not _CpnTransitionIdentifier:
             raise TypeError(
                 "transition_identity must be CpnTransitionIdentifier"
             )
         if self.input_inscription is not None and (
-            type(self.input_inscription) is not CpnInputInscription
+            type(self.input_inscription) is not _CpnInputInscription
         ):
             raise TypeError(
                 "input_inscription must be CpnInputInscription or None"
             )
         if self.output_inscription is not None and (
-            type(self.output_inscription) is not CpnOutputInscription
+            type(self.output_inscription) is not _CpnOutputInscription
         ):
             raise TypeError(
                 "output_inscription must be CpnOutputInscription or None"
@@ -323,17 +295,17 @@ class CpnDefinition:
     and semantic compatibility belong to ``CpnDefinitionValidator``.
     """
 
-    identity: CpnDefinitionIdentifier
+    identity: _CpnDefinitionIdentifier
     colors: tuple[CpnColorDefinition, ...]
     places: tuple[CpnPlaceDefinition, ...]
     transitions: tuple[CpnTransitionDefinition, ...]
     arcs: tuple[CpnArcDefinition, ...]
-    transition_priority: tuple[CpnTransitionIdentifier, ...]
+    transition_priority: tuple[_CpnTransitionIdentifier, ...]
     selection_policy: CpnSelectionPolicy = CpnSelectionPolicy.DETERMINISTIC_ONLY
 
     def __post_init__(self) -> None:
         """Validate intrinsic collections, canonicalize them, and close priority."""
-        if type(self.identity) is not CpnDefinitionIdentifier:
+        if type(self.identity) is not _CpnDefinitionIdentifier:
             raise TypeError("identity must be CpnDefinitionIdentifier")
         collections = (
             ("colors", CpnColorDefinition),
@@ -360,7 +332,7 @@ class CpnDefinition:
         if not isinstance(self.selection_policy, CpnSelectionPolicy):
             raise TypeError("selection_policy must be CpnSelectionPolicy")
         if type(self.transition_priority) is not tuple or any(
-            type(item) is not CpnTransitionIdentifier
+            type(item) is not _CpnTransitionIdentifier
             for item in self.transition_priority
         ):
             raise TypeError(

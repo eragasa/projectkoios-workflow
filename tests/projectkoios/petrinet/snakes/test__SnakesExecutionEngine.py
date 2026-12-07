@@ -3,15 +3,24 @@
 from __future__ import annotations
 
 import pytest
+from projectkoios.petrinet.cpn.arc.identifier import CpnArcIdentifier
+from projectkoios.petrinet.cpn.binding.selector.service import (
+    CpnBindingSelector,
+)
+from projectkoios.petrinet.cpn.binding.variable.name import (
+    CpnBindingVariableName,
+)
+from projectkoios.petrinet.cpn.color.identifier import CpnColorIdentifier
+from projectkoios.petrinet.cpn.definition.identifier import (
+    CpnDefinitionIdentifier,
+)
 from projectkoios.petrinet.cpn.definitions import (
     CpnArcDefinition,
-    CpnArcIdentifier,
     CpnColorDefinition,
     CpnDefinition,
     CpnPlaceDefinition,
     CpnTransitionDefinition,
 )
-from projectkoios.petrinet.cpn.enablement import CpnTransitionEnabler
 from projectkoios.petrinet.cpn.expressions import (
     CpnGuardExpression,
     CpnGuardOperator,
@@ -24,28 +33,27 @@ from projectkoios.petrinet.cpn.expressions import (
     CpnValueExpression,
     CpnValueExpressionKind,
 )
-from projectkoios.petrinet.cpn.firing import (
-    CpnFiringInput,
-    CpnFiringOutcomeKind,
-)
+from projectkoios.petrinet.cpn.firing.input import CpnFiringInput
+from projectkoios.petrinet.cpn.firing.result.record import CpnFiringOutcomeKind
+from projectkoios.petrinet.cpn.marking.identifier import CpnMarkingIdentifier
 from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
-    CpnBindingVariableName,
-    CpnDefinitionIdentifier,
     CpnMarking,
-    CpnMarkingIdentifier,
-    CpnPlaceIdentifier,
     CpnPlaceMarking,
-    CpnTransitionIdentifier,
 )
-from projectkoios.petrinet.cpn.selection import (
-    CpnBindingSelector,
+from projectkoios.petrinet.cpn.place.identifier import CpnPlaceIdentifier
+from projectkoios.petrinet.cpn.selection.result.record import (
     CpnSelectionOutcomeKind,
 )
+from projectkoios.petrinet.cpn.token.identifier import CpnTokenIdentifier
+from projectkoios.petrinet.cpn.transition.enabler.service import (
+    CpnTransitionEnabler,
+)
+from projectkoios.petrinet.cpn.transition.identifier import (
+    CpnTransitionIdentifier,
+)
 from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentifier,
     CpnToken,
-    CpnTokenIdentifier,
     CpnValue,
     CpnValueKind,
 )

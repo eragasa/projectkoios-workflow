@@ -23,11 +23,11 @@ import pytest
 
 from projectkoios.petrinet.cpn.definitions import (
     CpnArcDefinition,
-    CpnArcIdentifier,
     CpnDefinition,
     CpnSelectionPolicy,
     CpnTransitionDefinition,
 )
+from projectkoios.petrinet.cpn.arc.identifier import CpnArcIdentifier
 from projectkoios.petrinet.cpn.expressions import (
     CpnGuardExpression,
     CpnGuardOperator,
@@ -35,15 +35,17 @@ from projectkoios.petrinet.cpn.expressions import (
     CpnInputMode,
     CpnTokenPattern,
 )
-from projectkoios.petrinet.cpn.markings import (
+from projectkoios.petrinet.cpn.binding.variable.name import (
     CpnBindingVariableName,
+)
+from projectkoios.petrinet.cpn.definition.identifier import (
     CpnDefinitionIdentifier,
-    CpnPlaceIdentifier,
+)
+from projectkoios.petrinet.cpn.place.identifier import CpnPlaceIdentifier
+from projectkoios.petrinet.cpn.transition.identifier import (
     CpnTransitionIdentifier,
 )
-from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentifier,
-)
+from projectkoios.petrinet.cpn.color.identifier import CpnColorIdentifier
 
 pytestmark = pytest.mark.software_verification
 SUT = CpnDefinition

@@ -5,6 +5,9 @@ import inspect
 from dataclasses import replace
 
 import pytest
+from projectkoios.petrinet.cpn.binding.variable.name import (
+    CpnBindingVariableName,
+)
 from projectkoios.petrinet.cpn.definitions import (
     CpnTransitionDefinition,
 )
@@ -12,8 +15,7 @@ from projectkoios.petrinet.cpn.expressions import (
     CpnGuardExpression,
     CpnGuardOperator,
 )
-from projectkoios.petrinet.cpn.markings import (
-    CpnBindingVariableName,
+from projectkoios.petrinet.cpn.transition.identifier import (
     CpnTransitionIdentifier,
 )
 from projectkoios.petrinet.cpn.values import (

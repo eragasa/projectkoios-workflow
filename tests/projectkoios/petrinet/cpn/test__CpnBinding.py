@@ -27,7 +27,11 @@ import pytest
 from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
     CpnBindingAssignment,
+)
+from projectkoios.petrinet.cpn.binding.variable.name import (
     CpnBindingVariableName,
+)
+from projectkoios.petrinet.cpn.transition.identifier import (
     CpnTransitionIdentifier,
 )
 from projectkoios.petrinet.cpn.values import (

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import final
 
-from projectkoios.petrinet.cpn.firing import (
-    CpnFiringAudit,
+from projectkoios.petrinet.cpn.firing.audit import CpnFiringAudit
+from projectkoios.petrinet.cpn.firing.result.record import (
     CpnFiringOutcomeKind,
     CpnFiringResult,
 )

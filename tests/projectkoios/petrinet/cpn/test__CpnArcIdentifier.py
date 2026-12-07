@@ -21,9 +21,7 @@ scientific validity, UQ, authority, execution, or human acceptance.
 
 import pytest
 
-from projectkoios.petrinet.cpn.definitions import (
-    CpnArcIdentifier,
-)
+from projectkoios.petrinet.cpn.arc.identifier import CpnArcIdentifier
 
 pytestmark = pytest.mark.software_verification
 SUT = CpnArcIdentifier

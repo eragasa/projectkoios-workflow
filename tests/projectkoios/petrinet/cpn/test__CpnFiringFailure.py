@@ -22,8 +22,8 @@ from dataclasses import replace
 import pytest
 from _firing_fixtures import valid_firing_input
 
-from projectkoios.petrinet.cpn.firing import (
-    CpnFiringFailure,
+from projectkoios.petrinet.cpn.firing.failure import CpnFiringFailure
+from projectkoios.petrinet.cpn.transition.firer.service import (
     CpnTransitionFirer,
 )
 from projectkoios.petrinet.cpn.markings import (

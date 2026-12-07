@@ -10,14 +10,16 @@ from typing import final
 from projectkoios.petrinet.cpn.definitions import (
     CpnDefinition,
 )
-from projectkoios.petrinet.cpn.firing import (
-    CpnFiringInput,
+from projectkoios.petrinet.cpn.firing.input import CpnFiringInput
+from projectkoios.petrinet.cpn.firing.result.record import (
     CpnFiringOutcomeKind,
     CpnFiringResult,
-    CpnTransitionFirer,
 )
 from projectkoios.petrinet.cpn.markings import (
     CpnMarking,
+)
+from projectkoios.petrinet.cpn.transition.firer.service import (
+    CpnTransitionFirer,
 )
 from projectkoios.workflow.compilation import (
     ExperimentalWorkflowCpnDefinitionEncoder,

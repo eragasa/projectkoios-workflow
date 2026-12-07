@@ -6,11 +6,11 @@ from dataclasses import dataclass, field
 from string import hexdigits
 from typing import final
 
+from projectkoios.petrinet.cpn.definition.identifier import (
+    CpnDefinitionIdentifier,
+)
 from projectkoios.petrinet.cpn.definitions import (
     CpnDefinition,
-)
-from projectkoios.petrinet.cpn.markings import (
-    CpnDefinitionIdentifier,
 )
 from projectkoios.petrinet.cpn.validation import (
     CpnDefinitionValidator,

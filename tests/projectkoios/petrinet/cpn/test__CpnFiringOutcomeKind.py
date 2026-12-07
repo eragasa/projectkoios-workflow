@@ -19,9 +19,7 @@ This is software verification, not scientific validation or UQ.
 
 import pytest
 
-from projectkoios.petrinet.cpn.firing import (
-    CpnFiringOutcomeKind,
-)
+from projectkoios.petrinet.cpn.firing.result.record import CpnFiringOutcomeKind
 
 pytestmark = pytest.mark.software_verification
 SUT = CpnFiringOutcomeKind

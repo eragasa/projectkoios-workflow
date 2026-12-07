@@ -13,13 +13,11 @@ from _pure_action_fixtures import (
     _service,
     _source,
 )
+from projectkoios.petrinet.cpn.color.identifier import CpnColorIdentifier
 from projectkoios.petrinet.cpn.definitions import (
     CpnSelectionPolicy,
 )
-from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentifier,
-    CpnValueKind,
-)
+from projectkoios.petrinet.cpn.values import CpnValueKind
 from projectkoios.workflow.compilation import (
     ExperimentalWorkflowCpnDefinitionEncoder,
     ExperimentalWorkflowPureActionCpnPlanFactory,
@@ -131,7 +129,7 @@ def test_pure_firing_computes_candidate_successor_without_consuming() -> None:
         ExperimentalWorkflowPureActionFiringStatus.FIRED_CANDIDATE
     )
     assert outcome.identity.value == (
-        "83f48104089bcda48cbd5a2b80509da4a3897048b36009ed8340f0ff9ff9a59e"
+        "7c64f6614d0516ef51ccfa6b6b9ce77cea4721eb9e0f5dee99098e9018b35572"
     )
     assert outcome.firing_result is not None
     assert outcome.firing_result.successor_marking is not None

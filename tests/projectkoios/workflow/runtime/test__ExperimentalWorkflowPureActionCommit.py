@@ -63,7 +63,7 @@ def test_atomic_commit_consumes_reservation_and_advances_marking() -> None:
     )
     assert committed.commit is not None
     assert committed.commit.identity.value == (
-        "b58cbaf0c02fabf51c9d635bfbc8d6ecbcec6c1358e7e09580eb2544cf40e626"
+        "b63ec98d737c2de29733a6cc89d4c4e7254a2e35a1299f4cc277b95fa221b818"
     )
     assert (
         replayed.status is ExperimentalWorkflowPureActionCommitStatus.IDEMPOTENT

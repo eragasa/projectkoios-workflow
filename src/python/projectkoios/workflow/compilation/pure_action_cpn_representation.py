@@ -7,9 +7,16 @@ from dataclasses import dataclass
 from hashlib import sha256
 from typing import final
 
+from projectkoios.petrinet.cpn.arc.identifier import CpnArcIdentifier
+from projectkoios.petrinet.cpn.binding.variable.name import (
+    CpnBindingVariableName,
+)
+from projectkoios.petrinet.cpn.color.identifier import CpnColorIdentifier
+from projectkoios.petrinet.cpn.definition.identifier import (
+    CpnDefinitionIdentifier,
+)
 from projectkoios.petrinet.cpn.definitions import (
     CpnArcDefinition,
-    CpnArcIdentifier,
     CpnColorDefinition,
     CpnDefinition,
     CpnPlaceDefinition,
@@ -28,19 +35,14 @@ from projectkoios.petrinet.cpn.expressions import (
     CpnValueExpression,
     CpnValueExpressionKind,
 )
-from projectkoios.petrinet.cpn.markings import (
-    CpnBindingVariableName,
-    CpnDefinitionIdentifier,
-    CpnPlaceIdentifier,
+from projectkoios.petrinet.cpn.place.identifier import CpnPlaceIdentifier
+from projectkoios.petrinet.cpn.transition.identifier import (
     CpnTransitionIdentifier,
 )
 from projectkoios.petrinet.cpn.validation import (
     CpnDefinitionValidator,
 )
-from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentifier,
-    CpnValueKind,
-)
+from projectkoios.petrinet.cpn.values import CpnValueKind
 
 from ._cpn_representation import (
     MAX_CPN_REPRESENTATION_ITEMS as _MAX_ITEMS,

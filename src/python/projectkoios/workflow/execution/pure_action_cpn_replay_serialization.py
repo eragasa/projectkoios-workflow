@@ -7,17 +7,21 @@ import binascii
 import json
 from typing import final
 
-from projectkoios.petrinet.cpn.firing import (
+from projectkoios.petrinet.cpn.binding.variable.name import (
+    CpnBindingVariableName,
+)
+from projectkoios.petrinet.cpn.firing.result.identity import (
     CpnFiringResultContentIdentity,
 )
 from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
     CpnBindingAssignment,
-    CpnBindingVariableName,
-    CpnTransitionIdentifier,
 )
-from projectkoios.petrinet.cpn.selection import (
+from projectkoios.petrinet.cpn.selection.directive.identity import (
     CpnSelectionDirectiveContentIdentity,
+)
+from projectkoios.petrinet.cpn.transition.identifier import (
+    CpnTransitionIdentifier,
 )
 from projectkoios.workflow.compilation import (
     ExperimentalWorkflowCpnDefinitionRepresentationProfileIdentity,

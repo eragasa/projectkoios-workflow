@@ -25,13 +25,13 @@ from dataclasses import FrozenInstanceError, fields
 
 import pytest
 
+from projectkoios.petrinet.cpn.color.identifier import CpnColorIdentifier
 from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentifier,
     CpnToken,
-    CpnTokenIdentifier,
     CpnValue,
     CpnValueKind,
 )
+from projectkoios.petrinet.cpn.token.identifier import CpnTokenIdentifier
 
 pytestmark = pytest.mark.software_verification
 

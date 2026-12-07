@@ -26,13 +26,17 @@ from _validation_fixtures import valid_definition, variable
 
 from projectkoios.petrinet.cpn.definitions import (
     CpnArcDefinition,
-    CpnArcIdentifier,
     CpnDefinition,
     CpnTransitionDefinition,
 )
-from projectkoios.petrinet.cpn.enablement import (
+from projectkoios.petrinet.cpn.arc.identifier import CpnArcIdentifier
+from projectkoios.petrinet.cpn.enablement.failure import (
     CpnEnablementFailureCode,
+)
+from projectkoios.petrinet.cpn.ordering.policy.version import (
     CpnOrderingPolicyVersion,
+)
+from projectkoios.petrinet.cpn.transition.enabler.service import (
     CpnTransitionEnabler,
 )
 from projectkoios.petrinet.cpn.expressions import (
@@ -45,12 +49,14 @@ from projectkoios.petrinet.cpn.expressions import (
     CpnValueExpression,
     CpnValueExpressionKind,
 )
-from projectkoios.petrinet.cpn.markings import (
+from projectkoios.petrinet.cpn.binding.variable.name import (
     CpnBindingVariableName,
+)
+from projectkoios.petrinet.cpn.markings import (
     CpnMarking,
-    CpnMarkingIdentifier,
     CpnPlaceMarking,
 )
+from projectkoios.petrinet.cpn.marking.identifier import CpnMarkingIdentifier
 from projectkoios.petrinet.cpn.values import (
     CpnToken,
     CpnValue,

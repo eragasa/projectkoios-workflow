@@ -4,22 +4,24 @@ from __future__ import annotations
 
 from typing import final
 
+from projectkoios.petrinet.cpn.binding.variable.name import (
+    CpnBindingVariableName,
+)
 from projectkoios.petrinet.cpn.definitions import CpnDefinition
 from projectkoios.petrinet.cpn.expressions import CpnInputMode
-from projectkoios.petrinet.cpn.firing import (
+from projectkoios.petrinet.cpn.firing.audit import (
     CpnFiringAudit,
-    CpnFiringResult,
     CpnInhibitorEvaluation,
     CpnProducedToken,
     CpnTokenOccurrence,
 )
+from projectkoios.petrinet.cpn.firing.result.record import CpnFiringResult
 from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
     CpnBindingAssignment,
-    CpnBindingVariableName,
-    CpnPlaceIdentifier,
     CpnPlaceMarking,
 )
+from projectkoios.petrinet.cpn.place.identifier import CpnPlaceIdentifier
 from projectkoios.petrinet.cpn.values import CpnValue, CpnValueKind
 
 from .._records import (

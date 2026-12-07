@@ -5,21 +5,21 @@ from _selection_fixtures import selection_enablement
 from projectkoios.petrinet.cpn.definitions import (
     CpnDefinition,
 )
-from projectkoios.petrinet.cpn.enablement import (
+from projectkoios.petrinet.cpn.transition.enabler.service import (
     CpnTransitionEnabler,
 )
-from projectkoios.petrinet.cpn.firing import (
-    CpnFiringInput,
-)
+from projectkoios.petrinet.cpn.firing.input import CpnFiringInput
 from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
     CpnBindingAssignment,
     CpnMarking,
-    CpnMarkingIdentifier,
     CpnPlaceMarking,
 )
-from projectkoios.petrinet.cpn.selection import (
+from projectkoios.petrinet.cpn.marking.identifier import CpnMarkingIdentifier
+from projectkoios.petrinet.cpn.binding.selector.service import (
     CpnBindingSelector,
+)
+from projectkoios.petrinet.cpn.selection.result.record import (
     CpnSelectionOutcomeKind,
 )
 from projectkoios.petrinet.cpn.values import (

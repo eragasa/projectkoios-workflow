@@ -21,7 +21,7 @@ scientific validity, UQ, authority, execution, or human acceptance.
 
 import pytest
 
-from projectkoios.petrinet.cpn.markings import (
+from projectkoios.petrinet.cpn.transition.identifier import (
     CpnTransitionIdentifier,
 )
 

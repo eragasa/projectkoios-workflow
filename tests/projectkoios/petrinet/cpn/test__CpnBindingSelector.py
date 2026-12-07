@@ -23,9 +23,13 @@ from _selection_fixtures import selection_enablement
 from projectkoios.petrinet.cpn.definitions import (
     CpnSelectionPolicy,
 )
-from projectkoios.petrinet.cpn.selection import (
+from projectkoios.petrinet.cpn.binding.selector.service import (
     CpnBindingSelector,
+)
+from projectkoios.petrinet.cpn.selection.directive.record import (
     CpnSelectionDirective,
+)
+from projectkoios.petrinet.cpn.selection.result.record import (
     CpnSelectionFailureCode,
     CpnSelectionOutcomeKind,
 )

@@ -14,27 +14,30 @@ import projectkoios.petrinet.cpn as cpn
 pytestmark = pytest.mark.software_verification
 
 _EXPECTED_BY_MODULE = {
+    "arc.identifier": ("CpnArcIdentifier",),
+    "binding.selector.service": ("CpnBindingSelector",),
+    "binding.selector.version": ("CpnBindingSelectorVersion",),
+    "binding.variable.name": ("CpnBindingVariableName",),
+    "color.identifier": ("CpnColorIdentifier",),
+    "content.identity": ("CpnContentIdentity",),
+    "definition.identifier": ("CpnDefinitionIdentifier",),
     "definitions": (
         "CpnArcDefinition",
-        "CpnArcIdentifier",
         "CpnColorDefinition",
         "CpnDefinition",
         "CpnPlaceDefinition",
         "CpnSelectionPolicy",
         "CpnTransitionDefinition",
     ),
-    "enablement": (
+    "enablement.failure": (
         "CpnEnablementFailure",
         "CpnEnablementFailureCode",
-        "CpnEnablementResult",
-        "CpnEnablementResultContentIdentity",
-        "CpnExpressionEvaluatorVersion",
-        "CpnOrderingPolicyVersion",
-        "CpnTransitionEnabler",
-        "CpnTransitionEnablerVersion",
     ),
+    "enablement.result.identity": ("CpnEnablementResultContentIdentity",),
+    "enablement.result.record": ("CpnEnablementResult",),
+    "expression.evaluator.service": ("CpnExpressionEvaluator",),
+    "expression.evaluator.version": ("CpnExpressionEvaluatorVersion",),
     "expressions": (
-        "CpnExpressionEvaluator",
         "CpnGuardEvaluationResult",
         "CpnGuardExpression",
         "CpnGuardOperator",
@@ -47,46 +50,47 @@ _EXPECTED_BY_MODULE = {
         "CpnValueExpression",
         "CpnValueExpressionKind",
     ),
-    "firing": (
+    "firing.audit": (
         "CpnFiringAudit",
-        "CpnFiringFailure",
-        "CpnFiringFailureCode",
-        "CpnFiringInput",
-        "CpnFiringOutcomeKind",
-        "CpnFiringResult",
-        "CpnFiringResultContentIdentity",
         "CpnInhibitorEvaluation",
         "CpnProducedToken",
         "CpnTokenOccurrence",
-        "CpnTransitionFirer",
-        "CpnTransitionFirerVersion",
     ),
-    "identity": (
-        "CpnContentIdentity",
-        "CpnOwnerScopedIdentifier",
-        "CpnSemanticsVersion",
+    "firing.failure": (
+        "CpnFiringFailure",
+        "CpnFiringFailureCode",
     ),
+    "firing.input": ("CpnFiringInput",),
+    "firing.result.identity": ("CpnFiringResultContentIdentity",),
+    "firing.result.record": (
+        "CpnFiringOutcomeKind",
+        "CpnFiringResult",
+    ),
+    "identifier": ("CpnOwnerScopedIdentifier",),
+    "marking.identifier": ("CpnMarkingIdentifier",),
     "markings": (
         "CpnBinding",
         "CpnBindingAssignment",
-        "CpnBindingVariableName",
-        "CpnDefinitionIdentifier",
         "CpnMarking",
-        "CpnMarkingIdentifier",
-        "CpnPlaceIdentifier",
         "CpnPlaceMarking",
-        "CpnTransitionIdentifier",
     ),
-    "selection": (
-        "CpnBindingSelector",
-        "CpnBindingSelectorVersion",
-        "CpnSelectionDirective",
-        "CpnSelectionDirectiveContentIdentity",
+    "ordering.policy.version": ("CpnOrderingPolicyVersion",),
+    "place.identifier": ("CpnPlaceIdentifier",),
+    "selection.directive.identity": ("CpnSelectionDirectiveContentIdentity",),
+    "selection.directive.record": ("CpnSelectionDirective",),
+    "selection.result.identity": ("CpnSelectionResultContentIdentity",),
+    "selection.result.record": (
         "CpnSelectionFailureCode",
         "CpnSelectionOutcomeKind",
         "CpnSelectionResult",
-        "CpnSelectionResultContentIdentity",
     ),
+    "semantics.version": ("CpnSemanticsVersion",),
+    "token.identifier": ("CpnTokenIdentifier",),
+    "transition.enabler.service": ("CpnTransitionEnabler",),
+    "transition.enabler.version": ("CpnTransitionEnablerVersion",),
+    "transition.firer.service": ("CpnTransitionFirer",),
+    "transition.firer.version": ("CpnTransitionFirerVersion",),
+    "transition.identifier": ("CpnTransitionIdentifier",),
     "validation": (
         "CpnDefinitionValidator",
         "CpnMarkingValidator",
@@ -95,9 +99,7 @@ _EXPECTED_BY_MODULE = {
         "CpnValidationResult",
     ),
     "values": (
-        "CpnColorIdentifier",
         "CpnToken",
-        "CpnTokenIdentifier",
         "CpnValue",
         "CpnValueKind",
     ),
@@ -107,7 +109,7 @@ _EXPECTED_BY_MODULE = {
 def _collect_import_names(package_root: Path) -> set[str]:
     trees = map(
         lambda path: ast.walk(ast.parse(path.read_text(encoding="utf-8"))),
-        package_root.glob("*.py"),
+        package_root.rglob("*.py"),
     )
     nodes = tuple(chain.from_iterable(trees))
     direct = {
@@ -133,18 +135,33 @@ def test__package_initializer__does_not_aggregate_symbols() -> None:
     )
 
 
+def test__subpackage_initializers__remain_documentation_only() -> None:
+    package_root = Path(cpn.__file__).parent
+    for initializer in package_root.rglob("__init__.py"):
+        tree = ast.parse(initializer.read_text())
+        assert not any(
+            isinstance(node, (ast.Import, ast.ImportFrom)) for node in tree.body
+        ), initializer
+        relative_name = ".".join(
+            initializer.parent.relative_to(package_root.parent).parts
+        )
+        module_name = f"projectkoios.petrinet.{relative_name}"
+        module = import_module(module_name)
+        assert not hasattr(module, "__all__")
+        assert not any(name.startswith("Cpn") for name in vars(module))
+
+
 def test__focused_modules__own_the_exact_canonical_inventory() -> None:
     for module_name, expected in _EXPECTED_BY_MODULE.items():
         module = import_module(f"projectkoios.petrinet.cpn.{module_name}")
-        owned = tuple(
-            sorted(
-                name
-                for name, value in vars(module).items()
-                if name.startswith("Cpn")
-                and getattr(value, "__module__", None) == module.__name__
-            )
+        visible = tuple(
+            sorted(name for name in vars(module) if name.startswith("Cpn"))
         )
-        assert owned == tuple(sorted(expected))
+        assert visible == tuple(sorted(expected))
+        assert all(
+            getattr(vars(module)[name], "__module__", None) == module.__name__
+            for name in visible
+        )
 
 
 def test__canonical_package__excludes_domain_imports() -> None:

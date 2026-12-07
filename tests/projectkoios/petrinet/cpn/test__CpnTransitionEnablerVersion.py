@@ -20,7 +20,7 @@ This is software verification, not scientific validation or UQ.
 
 import pytest
 
-from projectkoios.petrinet.cpn.enablement import (
+from projectkoios.petrinet.cpn.transition.enabler.version import (
     CpnTransitionEnablerVersion,
 )
 

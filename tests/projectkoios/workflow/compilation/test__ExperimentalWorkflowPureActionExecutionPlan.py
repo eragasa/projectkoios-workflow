@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import FrozenInstanceError, replace
 
 import pytest
-from projectkoios.petrinet.cpn.markings import (
+from projectkoios.petrinet.cpn.binding.variable.name import (
     CpnBindingVariableName,
 )
 from projectkoios.petrinet.cpn.values import (

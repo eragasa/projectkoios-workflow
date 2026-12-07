@@ -8,10 +8,9 @@ from dataclasses import replace
 
 import pytest
 from _pure_action_fixtures import _cpn_firing_fixture
-from projectkoios.petrinet.cpn.definitions import (
-    CpnArcDefinition,
-    CpnArcIdentifier,
-)
+from projectkoios.petrinet.cpn.arc.identifier import CpnArcIdentifier
+from projectkoios.petrinet.cpn.color.identifier import CpnColorIdentifier
+from projectkoios.petrinet.cpn.definitions import CpnArcDefinition
 from projectkoios.petrinet.cpn.expressions import (
     CpnGuardExpression,
     CpnGuardOperator,
@@ -21,20 +20,19 @@ from projectkoios.petrinet.cpn.expressions import (
     CpnValueExpression,
     CpnValueExpressionKind,
 )
+from projectkoios.petrinet.cpn.marking.identifier import CpnMarkingIdentifier
 from projectkoios.petrinet.cpn.markings import (
     CpnMarking,
-    CpnMarkingIdentifier,
-    CpnPlaceIdentifier,
     CpnPlaceMarking,
 )
+from projectkoios.petrinet.cpn.place.identifier import CpnPlaceIdentifier
+from projectkoios.petrinet.cpn.token.identifier import CpnTokenIdentifier
 from projectkoios.petrinet.cpn.validation import (
     CpnDefinitionValidator,
     CpnMarkingValidator,
 )
 from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentifier,
     CpnToken,
-    CpnTokenIdentifier,
     CpnValue,
     CpnValueKind,
 )

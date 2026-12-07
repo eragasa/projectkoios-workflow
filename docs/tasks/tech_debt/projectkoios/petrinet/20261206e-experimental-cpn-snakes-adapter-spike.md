@@ -1,7 +1,7 @@
 # Implement the experimental canonical CPN and SNAKES adapter spike
 
 - **Task identity:** `20261206e-experimental-cpn-snakes-adapter-spike`
-- **Status:** reviewed implementation and authorized CPN terminology corrections validated locally; production adoption remains gated
+- **Status:** reviewed spike with CPN terminology and semantic-package corrections validated locally; production adoption remains gated
 - **Owner:** `projectkoios-workflow` during Petri-net package incubation
 - **Source scopes:** `projectkoios.petrinet.cpn` and `projectkoios.petrinet.snakes`
 - **Architecture base:** `c83d34be5214ddbdb705d302c95a3588f902d964`
@@ -113,12 +113,12 @@ stateDiagram-v2
 - [x] Keep `projectkoios.petrinet.cpn.__init__` minimal; do not use it as a bulk re-export or symbol registry.
 - [x] Move the unreleased implementation authority from `projectkoios.workflow.petrinet.colored` into the focused canonical modules and update repository imports.
 - [x] Remove the old namespace only after all in-repository imports and tests use owning `Cpn*` modules; add no compatibility alias layer.
-- [x] Preserve canonical JSON bytes, content-identity domains, validation behavior, ordering, and semantic results while explicitly allowing Python class and module identities to change.
+- [x] Use Project Koios typed-record canonical JSON and Project Koios CPN identity domains; regenerate unreleased identity vectors because no retained consumers exist.
 - [x] Add package-boundary tests proving focused imports, the new dependency direction, minimal `__init__.py`, and absence of legacy aliases.
 - [x] Replace generic `*Identity` naming with owner-scoped `*Identifier`, transition-local `*Name`, canonical `*ContentIdentity`, or exact `*Version` terminology.
-- [x] Add nominal ABCs in focused `identity.py` without exporting them through the package initializer.
+- [x] Place nominal boundaries in focused `identifier.py`, `content/identity.py`, and `semantics/version.py` modules without exporting them through package initializers.
 - [x] Remove redundant enablement/firing failure-identity wrappers and retain the corresponding result content identity directly.
-- [x] Preserve historical represented-state type labels so canonical content identities remain unchanged across the Python terminology correction.
+- [x] Remove historical CPN type-label compatibility maps and derive unreleased identities from current nominal declarations.
 
 ## Slice 2 — exact optional SNAKES dependency
 
@@ -184,12 +184,13 @@ stateDiagram-v2
 
 ## Current validation evidence
 
-- Workflow suite: 596 passed.
+- Workflow suite: 598 passed.
 - SDK suite: 176 passed.
+- Canonical CPN suite: 211 passed.
 - Adapter-focused suite: 48 passed, including same-version path-shadow rejection, complete firing-audit parity, equal-successor adversarial coordinate mismatches, and a retained-input/generated-output lexical-key collision vector.
 - Independent implementation review resolved the two original blockers and the follow-up lexical-key collision; final `ReviewOutcome: NO_BLOCKING_FINDINGS` and `OperatorRequest: NONE`.
 - Ruff passed for production, Workflow tests, SDK source, and SDK tests.
-- mypy passed for 112 production source files.
+- mypy passed for 171 production source files.
 - `uv sync --locked --all-packages --all-extras` resolved the exact optional revision.
 - Wheel and sdist builds passed; wheel metadata retains `snakes-spike` as an optional direct-VCS extra and includes typed CPN and SNAKES packages.
 - A clean base wheel environment imported `CpnValue` and `SnakesExecutionEngine` with no `snakes` module installed.

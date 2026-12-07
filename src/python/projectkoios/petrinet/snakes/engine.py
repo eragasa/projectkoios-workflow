@@ -5,13 +5,15 @@ from __future__ import annotations
 from typing import final
 
 from projectkoios.petrinet.cpn.definitions import CpnDefinition
-from projectkoios.petrinet.cpn.enablement import CpnTransitionEnabler
-from projectkoios.petrinet.cpn.firing import (
-    CpnFiringInput,
-    CpnFiringResult,
+from projectkoios.petrinet.cpn.firing.input import CpnFiringInput
+from projectkoios.petrinet.cpn.firing.result.record import CpnFiringResult
+from projectkoios.petrinet.cpn.markings import CpnBinding, CpnMarking
+from projectkoios.petrinet.cpn.transition.enabler.service import (
+    CpnTransitionEnabler,
+)
+from projectkoios.petrinet.cpn.transition.firer.service import (
     CpnTransitionFirer,
 )
-from projectkoios.petrinet.cpn.markings import CpnBinding, CpnMarking
 
 from .conformance import SnakesConformanceOracle
 from .cpn.conversion import (

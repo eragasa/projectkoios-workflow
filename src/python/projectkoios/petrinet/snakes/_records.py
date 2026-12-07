@@ -6,21 +6,21 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
-from projectkoios.petrinet.cpn.definitions import CpnArcIdentifier
+from projectkoios.petrinet.cpn.arc.identifier import CpnArcIdentifier
+from projectkoios.petrinet.cpn.binding.variable.name import (
+    CpnBindingVariableName,
+)
+from projectkoios.petrinet.cpn.color.identifier import CpnColorIdentifier
 from projectkoios.petrinet.cpn.expressions import CpnInputMode
-from projectkoios.petrinet.cpn.firing import (
+from projectkoios.petrinet.cpn.firing.audit import (
     CpnInhibitorEvaluation,
     CpnTokenOccurrence,
 )
-from projectkoios.petrinet.cpn.markings import (
-    CpnBinding,
-    CpnBindingVariableName,
-    CpnPlaceIdentifier,
-)
+from projectkoios.petrinet.cpn.markings import CpnBinding
+from projectkoios.petrinet.cpn.place.identifier import CpnPlaceIdentifier
+from projectkoios.petrinet.cpn.token.identifier import CpnTokenIdentifier
 from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentifier,
     CpnToken,
-    CpnTokenIdentifier,
     CpnValue,
     CpnValueKind,
 )

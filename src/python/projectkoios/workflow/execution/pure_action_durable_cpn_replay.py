@@ -6,9 +6,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import final
 
-from projectkoios.petrinet.cpn.firing import (
-    CpnFiringResult,
-)
+from projectkoios.petrinet.cpn.firing.result.record import CpnFiringResult
 from projectkoios.workflow.runtime import (
     ExperimentalWorkflowPureActionCommitIdentity,
 )

@@ -24,12 +24,10 @@ import pytest
 from projectkoios.petrinet.cpn.expressions import (
     CpnTokenPattern,
 )
-from projectkoios.petrinet.cpn.markings import (
+from projectkoios.petrinet.cpn.binding.variable.name import (
     CpnBindingVariableName,
 )
-from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentifier,
-)
+from projectkoios.petrinet.cpn.color.identifier import CpnColorIdentifier
 
 pytestmark = pytest.mark.software_verification
 SUT = CpnTokenPattern

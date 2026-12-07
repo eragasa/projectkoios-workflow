@@ -22,19 +22,29 @@ import pytest
 from projectkoios.petrinet.cpn.definitions import (
     CpnSelectionPolicy,
 )
-from projectkoios.petrinet.cpn.enablement import (
+from projectkoios.petrinet.cpn.enablement.failure import (
     CpnEnablementFailure,
     CpnEnablementFailureCode,
+)
+from projectkoios.petrinet.cpn.enablement.result.record import (
     CpnEnablementResult,
+)
+from projectkoios.petrinet.cpn.enablement.result.identity import (
     CpnEnablementResultContentIdentity,
+)
+from projectkoios.petrinet.cpn.expression.evaluator.version import (
     CpnExpressionEvaluatorVersion,
+)
+from projectkoios.petrinet.cpn.ordering.policy.version import (
     CpnOrderingPolicyVersion,
+)
+from projectkoios.petrinet.cpn.transition.enabler.version import (
     CpnTransitionEnablerVersion,
 )
-from projectkoios.petrinet.cpn.markings import (
+from projectkoios.petrinet.cpn.definition.identifier import (
     CpnDefinitionIdentifier,
-    CpnMarkingIdentifier,
 )
+from projectkoios.petrinet.cpn.marking.identifier import CpnMarkingIdentifier
 
 pytestmark = pytest.mark.software_verification
 SUT = CpnEnablementResult

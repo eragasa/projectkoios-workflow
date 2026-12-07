@@ -7,22 +7,24 @@ from dataclasses import replace
 
 import pytest
 from _pure_action_fixtures import _commit_fixture
+from projectkoios.petrinet.cpn.binding.selector.service import (
+    CpnBindingSelector,
+)
 from projectkoios.petrinet.cpn.definitions import (
     CpnSelectionPolicy,
 )
-from projectkoios.petrinet.cpn.enablement import (
+from projectkoios.petrinet.cpn.firing.result.identity import (
+    CpnFiringResultContentIdentity,
+)
+from projectkoios.petrinet.cpn.marking.identifier import CpnMarkingIdentifier
+from projectkoios.petrinet.cpn.selection.directive.record import (
+    CpnSelectionDirective,
+)
+from projectkoios.petrinet.cpn.transition.enabler.service import (
     CpnTransitionEnabler,
 )
-from projectkoios.petrinet.cpn.firing import (
-    CpnFiringResultContentIdentity,
+from projectkoios.petrinet.cpn.transition.firer.service import (
     CpnTransitionFirer,
-)
-from projectkoios.petrinet.cpn.markings import (
-    CpnMarkingIdentifier,
-)
-from projectkoios.petrinet.cpn.selection import (
-    CpnBindingSelector,
-    CpnSelectionDirective,
 )
 from projectkoios.petrinet.cpn.values import (
     CpnValue,
@@ -78,10 +80,10 @@ def test_bundle_codec_and_service_refire_exact_success_without_owner() -> None:
     )
     assert result.bundle_identity == bundle.identity
     assert bundle.identity.value == (
-        "60ca7e19c47bc8026f178fb97a79f9f9fd8348d38e3f6a1118dc71229ae3d5da"
+        "cc7148fb5d9da1d815ffdb716f060a00b8e65f99bf05a3465a9d8faa0178d9ec"
     )
     assert result.bundle_sha256 == (
-        "d001410c1f5888d2d31d4a8a81960cbb571b3064d9f51cc9f491be20f0c4b7e4"
+        "4633616576eefbf3dea62eaf6bdef538c402959675a00140a3d957abb7cae4f9"
     )
     assert result.firing_result == fixture.firing.firing_result
     assert fixture.invocation_fixture.firer.calls == owner_calls

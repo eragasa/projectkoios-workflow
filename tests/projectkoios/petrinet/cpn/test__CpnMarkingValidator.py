@@ -28,19 +28,21 @@ from projectkoios.petrinet.cpn.definitions import (
     CpnColorDefinition,
     CpnPlaceDefinition,
 )
-from projectkoios.petrinet.cpn.markings import (
+from projectkoios.petrinet.cpn.definition.identifier import (
     CpnDefinitionIdentifier,
+)
+from projectkoios.petrinet.cpn.markings import (
     CpnMarking,
-    CpnMarkingIdentifier,
-    CpnPlaceIdentifier,
     CpnPlaceMarking,
 )
+from projectkoios.petrinet.cpn.marking.identifier import CpnMarkingIdentifier
+from projectkoios.petrinet.cpn.place.identifier import CpnPlaceIdentifier
 from projectkoios.petrinet.cpn.validation import (
     CpnMarkingValidator,
     CpnValidationIssueCode,
 )
+from projectkoios.petrinet.cpn.color.identifier import CpnColorIdentifier
 from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentifier,
     CpnToken,
     CpnValue,
     CpnValueKind,

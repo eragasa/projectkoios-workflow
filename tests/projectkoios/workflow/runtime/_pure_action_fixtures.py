@@ -6,22 +6,36 @@ import hashlib
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from projectkoios.petrinet.cpn.arc.identifier import CpnArcIdentifier
+from projectkoios.petrinet.cpn.binding.selector.service import (
+    CpnBindingSelector,
+)
+from projectkoios.petrinet.cpn.binding.selector.version import (
+    CpnBindingSelectorVersion,
+)
+from projectkoios.petrinet.cpn.binding.variable.name import (
+    CpnBindingVariableName,
+)
+from projectkoios.petrinet.cpn.color.identifier import CpnColorIdentifier
+from projectkoios.petrinet.cpn.definition.identifier import (
+    CpnDefinitionIdentifier,
+)
 from projectkoios.petrinet.cpn.definitions import (
     CpnArcDefinition,
-    CpnArcIdentifier,
     CpnColorDefinition,
     CpnDefinition,
     CpnPlaceDefinition,
     CpnSelectionPolicy,
     CpnTransitionDefinition,
 )
-from projectkoios.petrinet.cpn.enablement import (
-    CpnEnablementResult,
+from projectkoios.petrinet.cpn.enablement.result.identity import (
     CpnEnablementResultContentIdentity,
+)
+from projectkoios.petrinet.cpn.enablement.result.record import (
+    CpnEnablementResult,
+)
+from projectkoios.petrinet.cpn.expression.evaluator.version import (
     CpnExpressionEvaluatorVersion,
-    CpnOrderingPolicyVersion,
-    CpnTransitionEnabler,
-    CpnTransitionEnablerVersion,
 )
 from projectkoios.petrinet.cpn.expressions import (
     CpnGuardExpression,
@@ -34,25 +48,31 @@ from projectkoios.petrinet.cpn.expressions import (
     CpnValueExpression,
     CpnValueExpressionKind,
 )
+from projectkoios.petrinet.cpn.marking.identifier import CpnMarkingIdentifier
 from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
     CpnBindingAssignment,
-    CpnBindingVariableName,
-    CpnDefinitionIdentifier,
     CpnMarking,
-    CpnMarkingIdentifier,
-    CpnPlaceIdentifier,
     CpnPlaceMarking,
-    CpnTransitionIdentifier,
 )
-from projectkoios.petrinet.cpn.selection import (
-    CpnBindingSelector,
-    CpnBindingSelectorVersion,
+from projectkoios.petrinet.cpn.ordering.policy.version import (
+    CpnOrderingPolicyVersion,
+)
+from projectkoios.petrinet.cpn.place.identifier import CpnPlaceIdentifier
+from projectkoios.petrinet.cpn.selection.result.record import (
     CpnSelectionOutcomeKind,
     CpnSelectionResult,
 )
+from projectkoios.petrinet.cpn.transition.enabler.service import (
+    CpnTransitionEnabler,
+)
+from projectkoios.petrinet.cpn.transition.enabler.version import (
+    CpnTransitionEnablerVersion,
+)
+from projectkoios.petrinet.cpn.transition.identifier import (
+    CpnTransitionIdentifier,
+)
 from projectkoios.petrinet.cpn.values import (
-    CpnColorIdentifier,
     CpnToken,
     CpnValue,
     CpnValueKind,

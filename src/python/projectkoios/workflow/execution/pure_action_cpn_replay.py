@@ -7,19 +7,25 @@ from enum import StrEnum
 from hashlib import sha256
 from typing import final
 
-from projectkoios.petrinet.cpn.enablement import (
-    CpnTransitionEnabler,
+from projectkoios.petrinet.cpn.binding.selector.service import (
+    CpnBindingSelector,
 )
-from projectkoios.petrinet.cpn.firing import (
-    CpnFiringInput,
+from projectkoios.petrinet.cpn.firing.input import CpnFiringInput
+from projectkoios.petrinet.cpn.firing.result.record import (
     CpnFiringOutcomeKind,
     CpnFiringResult,
-    CpnTransitionFirer,
 )
-from projectkoios.petrinet.cpn.selection import (
-    CpnBindingSelector,
+from projectkoios.petrinet.cpn.selection.directive.record import (
     CpnSelectionDirective,
+)
+from projectkoios.petrinet.cpn.selection.result.record import (
     CpnSelectionOutcomeKind,
+)
+from projectkoios.petrinet.cpn.transition.enabler.service import (
+    CpnTransitionEnabler,
+)
+from projectkoios.petrinet.cpn.transition.firer.service import (
+    CpnTransitionFirer,
 )
 from projectkoios.workflow.compilation import (
     ExperimentalWorkflowCpnDefinitionDecoder,

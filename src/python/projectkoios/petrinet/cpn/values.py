@@ -18,48 +18,11 @@ import math
 from dataclasses import dataclass
 from enum import StrEnum
 
-from .identity import CpnOwnerScopedIdentifier
+from .color.identifier import CpnColorIdentifier as _CpnColorIdentifier
+from .token.identifier import CpnTokenIdentifier as _CpnTokenIdentifier
 
 _I64_MIN = -(2**63)
 _I64_MAX = 2**63 - 1
-
-
-@dataclass(frozen=True, slots=True)
-class CpnColorIdentifier(CpnOwnerScopedIdentifier):
-    """Owner-scoped identifier of one token color in a CPN definition."""
-
-    value: str
-
-    @classmethod
-    def identifier_domain(cls) -> str:
-        """Return the token-color identifier domain."""
-        return "color"
-
-    def __post_init__(self) -> None:
-        """Validate the owner-local lexical boundary."""
-        if type(self.value) is not str:
-            raise TypeError("color identifier value must be a string")
-        if not self.value:
-            raise ValueError("color identifier value must not be empty")
-
-
-@dataclass(frozen=True, slots=True)
-class CpnTokenIdentifier(CpnOwnerScopedIdentifier):
-    """Owner-scoped identifier of one individually correlated token."""
-
-    value: str
-
-    @classmethod
-    def identifier_domain(cls) -> str:
-        """Return the correlated-token identifier domain."""
-        return "token"
-
-    def __post_init__(self) -> None:
-        """Validate the owner-local lexical boundary."""
-        if type(self.value) is not str:
-            raise TypeError("token identifier value must be a string")
-        if not self.value:
-            raise ValueError("token identifier value must not be empty")
 
 
 class CpnValueKind(StrEnum):
@@ -188,17 +151,17 @@ class CpnToken:
     package.
     """
 
-    color_identity: CpnColorIdentifier
+    color_identity: _CpnColorIdentifier
     value: CpnValue
-    token_identity: CpnTokenIdentifier | None = None
+    token_identity: _CpnTokenIdentifier | None = None
 
     def __post_init__(self) -> None:
         """Validate nominal owner-local token components."""
-        if type(self.color_identity) is not CpnColorIdentifier:
+        if type(self.color_identity) is not _CpnColorIdentifier:
             raise TypeError("color_identity must be CpnColorIdentifier")
         if type(self.value) is not CpnValue:
             raise TypeError("value must be CpnValue")
         if self.token_identity is not None and (
-            type(self.token_identity) is not CpnTokenIdentifier
+            type(self.token_identity) is not _CpnTokenIdentifier
         ):
             raise TypeError("token_identity must be CpnTokenIdentifier or None")

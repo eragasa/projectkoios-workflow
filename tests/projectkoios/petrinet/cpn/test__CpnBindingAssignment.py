@@ -23,8 +23,8 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-from projectkoios.petrinet.cpn.markings import (
-    CpnBindingAssignment,
+from projectkoios.petrinet.cpn.markings import CpnBindingAssignment
+from projectkoios.petrinet.cpn.binding.variable.name import (
     CpnBindingVariableName,
 )
 from projectkoios.petrinet.cpn.values import (

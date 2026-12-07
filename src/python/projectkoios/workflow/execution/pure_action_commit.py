@@ -11,10 +11,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import final
 
-from projectkoios.petrinet.cpn.firing import (
-    CpnFiringOutcomeKind,
+from projectkoios.petrinet.cpn.firing.result.identity import (
     CpnFiringResultContentIdentity,
 )
+from projectkoios.petrinet.cpn.firing.result.record import CpnFiringOutcomeKind
 from projectkoios.workflow.actions import (
     ExperimentalWorkflowMappedActionResultIdentity,
 )

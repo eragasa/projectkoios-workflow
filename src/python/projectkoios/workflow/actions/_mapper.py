@@ -10,6 +10,8 @@ from projectkoios.petrinet.cpn.definitions import (
 from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
     CpnBindingAssignment,
+)
+from projectkoios.petrinet.cpn.transition.identifier import (
     CpnTransitionIdentifier,
 )
 from projectkoios.petrinet.cpn.values import (

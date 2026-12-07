@@ -35,7 +35,7 @@ Update Python enum-member and diagnostic terminology where needed, but retain st
 
 ## Preservation boundary
 
-Preserve canonical JSON bytes, historical represented-state type and field labels, content-identity domains and values, validation behavior, ordering, and semantic results. Explicit codecs and stable preimage-field mappings must retain historical canonical field labels where Python attribute names change.
+Preserve the Project Koios typed canonical JSON established by the package-decomposition task, its content-identity domains and values, validation behavior, ordering, and semantic results. Explicit semantic mappings must keep serialized field names stable where Python attribute names change.
 
 Add no compatibility properties, aliases, duplicate fields, alternate encodings, or package-initializer exports. The frozen Workflow SDK remains byte-for-byte unchanged.
 

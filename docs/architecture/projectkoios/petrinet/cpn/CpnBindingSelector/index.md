@@ -1,6 +1,6 @@
 # `CpnBindingSelector`
 
-> **Proposed source:** `projectkoios.petrinet.cpn.selection.CpnBindingSelector`
+> **Source:** `projectkoios.petrinet.cpn.binding.selector.service.CpnBindingSelector`
 
 ## Responsibility
 

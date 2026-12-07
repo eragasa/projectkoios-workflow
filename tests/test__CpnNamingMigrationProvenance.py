@@ -61,16 +61,10 @@ def test__actual_cpn_migration__removes_the_historical_import_route() -> None:
 def test__actual_cpn_modules__declare_real_cpn_classes_without_aliases() -> (
     None
 ):
-    module_names = (
-        "definitions",
-        "enablement",
-        "expressions",
-        "firing",
-        "identity",
-        "markings",
-        "selection",
-        "validation",
-        "values",
+    module_names = tuple(
+        ".".join(path.relative_to(CPN_ROOT).with_suffix("").parts)
+        for path in CPN_ROOT.rglob("*.py")
+        if path.name != "__init__.py"
     )
     declarations: list[type[object]] = []
     for module_name in module_names:
@@ -96,7 +90,7 @@ def test__actual_cpn_modules__declare_real_cpn_classes_without_aliases() -> (
 def test__actual_cpn_modules__retain_closed_dependency_direction() -> None:
     prohibited = ("ksdft2effmass", "projectkoios.workflow")
 
-    for path in CPN_ROOT.glob("*.py"):
+    for path in CPN_ROOT.rglob("*.py"):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         imports = {
             alias.name
@@ -113,8 +107,10 @@ def test__actual_cpn_modules__retain_closed_dependency_direction() -> None:
         assert not any(name.startswith(prohibited) for name in imports)
 
 
-def test__identity_domain_prefix__is_preserved_during_python_rename() -> None:
+def test__content_identity_serialization__uses_projectkoios_ownership() -> None:
     source = "\n".join(
-        path.read_text(encoding="utf-8") for path in CPN_ROOT.glob("*.py")
+        path.read_text(encoding="utf-8") for path in CPN_ROOT.rglob("*.py")
     )
-    assert "ksdft2effmass.petrinet.colored" in source
+    assert "projectkoios.serialization" in source
+    assert "projectkoios.petrinet.cpn" in source
+    assert "ksdft2effmass.petrinet.colored" not in source

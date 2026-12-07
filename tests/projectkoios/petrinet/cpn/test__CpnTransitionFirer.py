@@ -25,9 +25,9 @@ from _validation_fixtures import literal, variable
 
 from projectkoios.petrinet.cpn.definitions import (
     CpnArcDefinition,
-    CpnArcIdentifier,
     CpnPlaceDefinition,
 )
+from projectkoios.petrinet.cpn.arc.identifier import CpnArcIdentifier
 from projectkoios.petrinet.cpn.expressions import (
     CpnInhibitorPattern,
     CpnInputInscription,
@@ -36,28 +36,32 @@ from projectkoios.petrinet.cpn.expressions import (
     CpnTokenPattern,
     CpnTokenTemplate,
 )
-from projectkoios.petrinet.cpn.firing import (
-    CpnFiringFailureCode,
-    CpnFiringOutcomeKind,
+from projectkoios.petrinet.cpn.firing.failure import CpnFiringFailureCode
+from projectkoios.petrinet.cpn.firing.result.record import CpnFiringOutcomeKind
+from projectkoios.petrinet.cpn.transition.firer.service import (
     CpnTransitionFirer,
 )
 from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
     CpnBindingAssignment,
-    CpnBindingVariableName,
-    CpnPlaceIdentifier,
     CpnPlaceMarking,
+)
+from projectkoios.petrinet.cpn.binding.variable.name import (
+    CpnBindingVariableName,
+)
+from projectkoios.petrinet.cpn.place.identifier import CpnPlaceIdentifier
+from projectkoios.petrinet.cpn.transition.identifier import (
     CpnTransitionIdentifier,
 )
-from projectkoios.petrinet.cpn.selection import (
+from projectkoios.petrinet.cpn.selection.directive.identity import (
     CpnSelectionDirectiveContentIdentity,
 )
 from projectkoios.petrinet.cpn.values import (
     CpnToken,
-    CpnTokenIdentifier,
     CpnValue,
     CpnValueKind,
 )
+from projectkoios.petrinet.cpn.token.identifier import CpnTokenIdentifier
 
 pytestmark = pytest.mark.software_verification
 SUT = CpnTransitionFirer
