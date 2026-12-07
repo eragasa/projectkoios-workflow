@@ -1,0 +1,66 @@
+# Deterministic development Task-run vertical slice
+
+- **Status:** implemented and locally validated; commit remains separately gated
+- **Owner:** `projectkoios-workflow`
+- **Source scope:** `projectkoios.workflow.runtime.development` and the shared runtime event history
+- **Architecture:** `docs/architecture/projectkoios/workflow/runtime/development/`
+
+## Objective
+
+Implement the first runnable task-management consumer of the canonical CPN and restricted SNAKES candidate without adding Pi, Git mutation, child-run terminal delivery, or protected operations.
+
+The slice runs one immutable Mothership Task reference through:
+
+1. implementation attempt one;
+2. technical review returning `CHANGES_REQUIRED`;
+3. implementation attempt two;
+4. technical review returning `NO_BLOCKING_FINDINGS`; and
+5. a terminal-for-this-slice human-decision-required marking.
+
+## Required boundary
+
+- Mothership Task state remains immutable and non-executable.
+- Workflow owns the development-run occurrence, CPN marking, effect requests and results, firing history, restart, and replay.
+- The slice extends `WorkflowRuntimeRepository` state-bearing events rather than creating a development-specific repository or state store.
+- `SnakesExecutionEngine` performs ephemeral enablement and firing from canonical values.
+- Every dispatch transition is committed before invoking the deterministic external-effect port.
+- A retained effect result is committed without changing the marking.
+- A later admission transition advances the marking.
+- Every shared runtime event retains the complete canonical development state needed at that boundary.
+- Restart reconstructs standard Project Koios JSON retained by the authoritative shared runtime event chain.
+- Replay validates every retained firing without invoking the external-effect port.
+- Technical review never satisfies the separate human-decision gate.
+
+## Initial exclusions
+
+- No Pi SDK adapter or transcript persistence.
+- No Git inspection or mutation.
+- No child Workflow terminal-result or cancellation contract.
+- No human-decision admission implementation.
+- No parallel effects, scheduler, worker queue, daemon, release, or deployment.
+- No production SNAKES dependency claim.
+
+## Acceptance
+
+- The deterministic route reaches the human-decision-required marking with exactly two implementation effects and two technical-review effects.
+- A fresh coordinator can resume after every committed firing and every retained result.
+- Repeated settlement after a retained result performs no second external invocation.
+- Replay reaches the exact retained marking and performs zero external observations or dispatches.
+- Conflicting runtime-event appends, mismatched effect outcomes, and unavailable admission evidence fail closed.
+- Full Workflow, SDK, static-analysis, architecture, packaging, clean-install, and restricted real-SNAKES checks pass before commit authorization.
+
+## Deferred architecture question
+
+The candidate retains explicit `__post_init__` validation where required. Validation-boilerplate reduction is deferred because no clean Project Koios architectural mechanism currently owns automatic nominal and cross-field validation. This slice must not introduce a local reflection framework, validator registry, metaclass, or new validation dependency. Revisit only through a separately reviewed shared-record architecture.
+
+## Local validation evidence
+
+- Workflow suite: 615 passed.
+- Frozen SDK suite: 176 passed.
+- Ruff lint and format checks passed for Workflow and SDK sources and tests.
+- Mypy passed for 179 Workflow and 41 SDK source files.
+- Compileall and `git diff --check` passed.
+- Workflow and SDK wheels and source distributions built successfully.
+- The built Workflow wheel contains the development package and no development-specific state-store module.
+- A clean wheel environment with the pinned Project Koios and restricted SNAKES revisions completed the full two-attempt route and effect-free replay.
+- A clean wheel environment without SNAKES imported the shared runtime and development declarations without loading SNAKES.
