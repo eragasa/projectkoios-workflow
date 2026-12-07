@@ -20,6 +20,17 @@ An exact optional SNAKES spike may proceed after the package architecture review
 
 Do not start another internal-organization project merely to make the experimental runtime more comprehensive. Preserve the completed [canonical durable pure-action path](../integrations/canonical_durable_pure_action_path.md) as evidence rather than extending it into a competing firing engine.
 
+## Ordered CPN API refactoring queue
+
+Complete these one at a time. Do not overlap their implementation or turn package initializers into export registries.
+
+- [ ] [Refactor CPN identifier modules and field vocabulary](projectkoios/petrinet/cpn/20261207a-identifier-module-and-field-layout.md).
+- [ ] [Simplify the SNAKES engine constructor surface](projectkoios/petrinet/cpn/20261207b-snakes-engine-constructor-surface.md).
+- [ ] [Make SNAKES collaborator direction explicit](projectkoios/petrinet/cpn/20261207c-directional-snakes-collaborator-names.md).
+- [ ] [Make complex CPN records keyword-only](projectkoios/petrinet/cpn/20261207d-keyword-only-complex-records.md).
+- [ ] [Add canonical firing-input construction from selection](projectkoios/petrinet/cpn/20261207e-firing-input-from-selection.md).
+- [ ] [Add checked accessors for closed CPN results](projectkoios/petrinet/cpn/20261207f-checked-result-accessors.md).
+
 ## Deferred tasks
 
 - [Harden the Project Koios SNAKES fork for Workflow consumption](projectkoios/petrinet/snakes/20261206b-projectkoios-fork-hardening.md)
