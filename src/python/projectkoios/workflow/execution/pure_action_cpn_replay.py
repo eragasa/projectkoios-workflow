@@ -7,20 +7,30 @@ from enum import StrEnum
 from hashlib import sha256
 from typing import final
 
+from projectkoios.petrinet.cpn.binding.selector.service import (
+    CpnBindingSelector,
+)
+from projectkoios.petrinet.cpn.firing.input import CpnFiringInput
+from projectkoios.petrinet.cpn.firing.result.record import (
+    CpnFiringOutcomeKind,
+    CpnFiringResult,
+)
+from projectkoios.petrinet.cpn.selection.directive.record import (
+    CpnSelectionDirective,
+)
+from projectkoios.petrinet.cpn.selection.result.record import (
+    CpnSelectionOutcomeKind,
+)
+from projectkoios.petrinet.cpn.transition.enabler.service import (
+    CpnTransitionEnabler,
+)
+from projectkoios.petrinet.cpn.transition.firer.service import (
+    CpnTransitionFirer,
+)
 from projectkoios.workflow.compilation import (
     ExperimentalWorkflowCpnDefinitionDecoder,
     ExperimentalWorkflowCpnMarkingDecoder,
     experimental_shadow_cpn_execution_profile,
-)
-from projectkoios.workflow.petrinet.colored import (
-    ColoredPetriNetBindingSelector,
-    ColoredPetriNetFiringInput,
-    ColoredPetriNetFiringOutcomeKind,
-    ColoredPetriNetFiringResult,
-    ColoredPetriNetSelectionDirective,
-    ColoredPetriNetSelectionOutcomeKind,
-    ColoredPetriNetTransitionEnabler,
-    ColoredPetriNetTransitionFirer,
 )
 
 from .pure_action_cpn_replay_bundle import (
@@ -49,7 +59,7 @@ class ExperimentalWorkflowPureActionCpnReplayResult:
     bundle_identity: (
         ExperimentalWorkflowPureActionCpnReplayBundleIdentity | None
     )
-    firing_result: ColoredPetriNetFiringResult | None
+    firing_result: CpnFiringResult | None
     bundle_sha256: str | None
     diagnostics: tuple[str, ...]
 
@@ -74,7 +84,7 @@ class ExperimentalWorkflowPureActionCpnReplayResult:
                 ExperimentalWorkflowPureActionCpnReplayBundleIdentity
             ):
                 raise TypeError("replayed status requires a bundle identity")
-            if type(self.firing_result) is not ColoredPetriNetFiringResult:
+            if type(self.firing_result) is not CpnFiringResult:
                 raise TypeError("replayed status requires a firing result")
             _validate_sha256(self.bundle_sha256, "bundle SHA-256")
             if self.diagnostics:
@@ -134,33 +144,30 @@ class ExperimentalWorkflowPureActionCpnReplayService:
             expected_successor = ExperimentalWorkflowCpnMarkingDecoder().decode(
                 bundle.successor_marking_bytes
             )
-            enablement = ColoredPetriNetTransitionEnabler().execute(
-                definition, predecessor
-            )
+            enablement = CpnTransitionEnabler().execute(definition, predecessor)
             directive = None
             if bundle.directive_identity is not None:
-                directive = ColoredPetriNetSelectionDirective(
+                directive = CpnSelectionDirective(
                     enablement.identity,
                     bundle.selected_binding,
                 )
                 if directive.identity != bundle.directive_identity:
                     raise ValueError("selection directive identity differs")
-            selection = ColoredPetriNetBindingSelector().execute(
+            selection = CpnBindingSelector().execute(
                 definition,
                 enablement,
                 directive,
             )
             if (
-                selection.outcome
-                is not ColoredPetriNetSelectionOutcomeKind.SELECTED
+                selection.outcome is not CpnSelectionOutcomeKind.SELECTED
                 or selection.selected_binding != bundle.selected_binding
             ):
                 raise ValueError(
                     "retained binding is not selected during replay"
                 )
-            firing_input = ColoredPetriNetFiringInput(
+            firing_input = CpnFiringInput(
                 definition=definition,
-                transition_identity=bundle.transition_identity,
+                transition_identifier=bundle.transition_identity,
                 predecessor_marking=predecessor,
                 enablement_result=enablement,
                 selection_result=selection,
@@ -168,9 +175,9 @@ class ExperimentalWorkflowPureActionCpnReplayService:
                 directive_identity=bundle.directive_identity,
                 external_output_binding=bundle.external_output_binding,
             )
-            result = ColoredPetriNetTransitionFirer().execute(firing_input)
+            result = CpnTransitionFirer().execute(firing_input)
             if (
-                result.outcome is not ColoredPetriNetFiringOutcomeKind.SUCCESS
+                result.outcome is not CpnFiringOutcomeKind.SUCCESS
                 or result.successor_marking != expected_successor
                 or result.identity != bundle.expected_firing_result_identity
             ):

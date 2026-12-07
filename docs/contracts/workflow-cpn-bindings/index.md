@@ -24,8 +24,8 @@ is a proposal, not an available Python API, implementation authorization,
 dependency authorization, provider migration, execution grant, release, or
 compatibility promise.
 
-The existing `projectkoios.workflow.petrinet.colored` package is a
-non-authoritative shadow kernel. It supplies useful evidence for immutable flat
+The unreleased `projectkoios.petrinet.cpn` package is a
+non-authoritative canonical kernel migrated from the historical shadow. It supplies useful evidence for immutable flat
 CPN definitions, markings, enablement, selection, and pure firing, but it does
 not implement this contract. In particular, its current `CpnValue` model admits
 only scalar values and a string sequence, and its current `CpnValueExpression`

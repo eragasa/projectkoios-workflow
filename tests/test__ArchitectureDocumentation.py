@@ -4,10 +4,11 @@ from pathlib import Path
 
 _ARCHITECTURE_ROOT = Path(__file__).parents[1] / "docs" / "architecture"
 _REQUIRED_DOCUMENTS = frozenset(
-    {"index.md", "schematic.md", "implementation.md"}
+    {"index.md", "schematics.md", "implementation.md"}
 )
 _MINIMUM_DOCUMENT_LENGTH = 200
 _ISSUE_ROOT = _ARCHITECTURE_ROOT / "projectkoios" / "workflow" / "issues"
+_PETRINET_ROOT = _ARCHITECTURE_ROOT / "projectkoios" / "petrinet"
 _ISSUE_FIELDS = (
     "- **Kind:**",
     "- **Status:**",
@@ -52,6 +53,21 @@ def test__architecture_documents_state_local_responsibility() -> None:
             assert len(content) >= _MINIMUM_DOCUMENT_LENGTH, document
             assert "## Responsibility" in content, document
             assert _has_explanatory_sentence(content), document
+
+
+def test__petrinet_schematics_and_implementation_use_mermaid() -> None:
+    assert _PETRINET_ROOT.is_dir()
+    directories = (
+        _PETRINET_ROOT,
+        *tuple(
+            sorted(path for path in _PETRINET_ROOT.rglob("*") if path.is_dir())
+        ),
+    )
+    for directory in directories:
+        for name in ("schematics.md", "implementation.md"):
+            document = directory / name
+            content = document.read_text(encoding="utf-8")
+            assert "```mermaid\n" in content, document
 
 
 def test__workflow_issue_records_are_stable_and_complete() -> None:

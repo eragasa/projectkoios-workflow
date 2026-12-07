@@ -5,18 +5,26 @@ import inspect
 from dataclasses import replace
 
 import pytest
+from projectkoios.petrinet.cpn.binding.variable.name import (
+    CpnBindingVariableName,
+)
+from projectkoios.petrinet.cpn.definitions import (
+    CpnTransitionDefinition,
+)
+from projectkoios.petrinet.cpn.expressions import (
+    CpnGuardExpression,
+    CpnGuardOperator,
+)
+from projectkoios.petrinet.cpn.transition.identifier import (
+    CpnTransitionIdentifier,
+)
+from projectkoios.petrinet.cpn.values import (
+    CpnValueKind,
+)
 from projectkoios.workflow.actions import (
     ExperimentalWorkflowAsciiOutputMapper,
     ExperimentalWorkflowAsciiOutputMappingDescriptor,
     ExperimentalWorkflowMappedActionResult,
-)
-from projectkoios.workflow.petrinet.colored import (
-    ColoredPetriNetBindingVariableIdentity,
-    ColoredPetriNetGuardExpression,
-    ColoredPetriNetGuardOperator,
-    ColoredPetriNetTransitionDefinition,
-    ColoredPetriNetTransitionIdentity,
-    ColoredPetriNetValueKind,
 )
 from projectkoios.workflow_sdk.firing import (
     WorkflowFirerDescriptor,
@@ -48,9 +56,7 @@ from projectkoios.workflow_sdk.payloads import (
     WorkflowPayloadContract,
 )
 
-_EXTERNAL_VARIABLE = ColoredPetriNetBindingVariableIdentity(
-    "artifact_set_identity"
-)
+_EXTERNAL_VARIABLE = CpnBindingVariableName("artifact_set_identity")
 _OWNER_IDENTITY_TEXT = "fixture.saved-state-semantic-identity:1:" + "a" * 64
 
 
@@ -152,7 +158,7 @@ def _mapping(
         firer_descriptor=selected_descriptor,
         output_role="artifact_set_identity",
         external_variable_identity=_EXTERNAL_VARIABLE,
-        external_value_kind=ColoredPetriNetValueKind.STRING,
+        external_value_kind=CpnValueKind.STRING,
         mapping_version="fixture.1",
     )
 
@@ -243,13 +249,13 @@ def _result(
 
 
 def _transition(
-    variable: ColoredPetriNetBindingVariableIdentity = _EXTERNAL_VARIABLE,
-) -> ColoredPetriNetTransitionDefinition:
-    return ColoredPetriNetTransitionDefinition(
-        identity=ColoredPetriNetTransitionIdentity("fixture.transition"),
-        input_variable_identities=(),
-        external_output_variable_identities=(variable,),
-        guard=ColoredPetriNetGuardExpression(ColoredPetriNetGuardOperator.TRUE),
+    variable: CpnBindingVariableName = _EXTERNAL_VARIABLE,
+) -> CpnTransitionDefinition:
+    return CpnTransitionDefinition(
+        identifier=CpnTransitionIdentifier("fixture.transition"),
+        input_variable_names=(),
+        external_output_variable_names=(variable,),
+        guard=CpnGuardExpression(CpnGuardOperator.TRUE),
     )
 
 
@@ -258,7 +264,7 @@ def _execute(
     request: WorkflowFiringRequest,
     result: WorkflowFiringSucceeded,
     *,
-    transition: ColoredPetriNetTransitionDefinition | None = None,
+    transition: CpnTransitionDefinition | None = None,
     expected_context: WorkflowOccurrenceContext | None = None,
 ) -> ExperimentalWorkflowMappedActionResult:
     return ExperimentalWorkflowAsciiOutputMapper().execute(
@@ -285,9 +291,7 @@ def test_descriptor_content_identity_closes_exact_sdk_contracts() -> None:
     assert (
         replace(
             mapping,
-            external_variable_identity=ColoredPetriNetBindingVariableIdentity(
-                "other"
-            ),
+            external_variable_identity=CpnBindingVariableName("other"),
         ).identity
         != mapping.identity
     )
@@ -318,7 +322,7 @@ def test_descriptor_rejects_invalid_output_contract_or_role() -> None:
             firer_descriptor=descriptor,
             output_role="artifact_set_identity",
             external_variable_identity=_EXTERNAL_VARIABLE,
-            external_value_kind=ColoredPetriNetValueKind.STRING,
+            external_value_kind=CpnValueKind.STRING,
             mapping_version="fixture.1",
         )
 
@@ -330,15 +334,15 @@ def test_mapper_maps_string_and_retains_separate_evidence() -> None:
 
     mapped = _execute(mapping, request, result)
 
-    assignment = mapped.external_output_binding.assignments[0]
+    assignment = mapped.external_output_binding.variables[0]
     assert mapped.mapping_identity == mapping.identity
     assert mapped.request_identity == request.identity
     assert mapped.result_identity == result.identity
-    assert mapped.external_output_binding.transition_identity.value == (
+    assert mapped.external_output_binding.transition_identifier.value == (
         "fixture.transition"
     )
-    assert assignment.variable_identity == _EXTERNAL_VARIABLE
-    assert assignment.value.kind is ColoredPetriNetValueKind.STRING
+    assert assignment.name == _EXTERNAL_VARIABLE
+    assert assignment.value.kind is CpnValueKind.STRING
     assert assignment.value.value == _OWNER_IDENTITY_TEXT
     assert mapped.source_output == result.outputs[0]
     assert mapped.evidence == result.evidence
@@ -481,9 +485,7 @@ def test_mapper_rejects_an_unregistered_external_variable() -> None:
     mapping = _mapping()
     request = _request(mapping)
     result = _result(mapping, request)
-    wrong_transition = _transition(
-        ColoredPetriNetBindingVariableIdentity("unregistered")
-    )
+    wrong_transition = _transition(CpnBindingVariableName("unregistered"))
 
     with pytest.raises(ValueError, match="external variables differ"):
         _execute(

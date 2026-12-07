@@ -7,6 +7,29 @@ from dataclasses import replace
 
 import pytest
 from _pure_action_fixtures import _commit_fixture
+from projectkoios.petrinet.cpn.binding.selector.service import (
+    CpnBindingSelector,
+)
+from projectkoios.petrinet.cpn.definitions import (
+    CpnSelectionPolicy,
+)
+from projectkoios.petrinet.cpn.firing.result.identity import (
+    CpnFiringResultContentIdentity,
+)
+from projectkoios.petrinet.cpn.marking.identifier import CpnMarkingIdentifier
+from projectkoios.petrinet.cpn.selection.directive.record import (
+    CpnSelectionDirective,
+)
+from projectkoios.petrinet.cpn.transition.enabler.service import (
+    CpnTransitionEnabler,
+)
+from projectkoios.petrinet.cpn.transition.firer.service import (
+    CpnTransitionFirer,
+)
+from projectkoios.petrinet.cpn.values import (
+    CpnValue,
+    CpnValueKind,
+)
 from projectkoios.workflow.compilation import (
     ExperimentalWorkflowCpnDefinitionEncoder,
     ExperimentalWorkflowCpnMarkingDecoder,
@@ -17,17 +40,6 @@ from projectkoios.workflow.execution import (
     ExperimentalWorkflowPureActionCpnReplayBundleJsonCodec,
     ExperimentalWorkflowPureActionCpnReplayService,
     ExperimentalWorkflowPureActionCpnReplayStatus,
-)
-from projectkoios.workflow.petrinet.colored import (
-    ColoredPetriNetBindingSelector,
-    ColoredPetriNetFiringResultIdentity,
-    ColoredPetriNetMarkingIdentity,
-    ColoredPetriNetSelectionDirective,
-    ColoredPetriNetSelectionPolicy,
-    ColoredPetriNetTransitionEnabler,
-    ColoredPetriNetTransitionFirer,
-    ColoredPetriNetValue,
-    ColoredPetriNetValueKind,
 )
 
 
@@ -68,10 +80,10 @@ def test_bundle_codec_and_service_refire_exact_success_without_owner() -> None:
     )
     assert result.bundle_identity == bundle.identity
     assert bundle.identity.value == (
-        "60ca7e19c47bc8026f178fb97a79f9f9fd8348d38e3f6a1118dc71229ae3d5da"
+        "52b812eac904f2753ac9d7be297774e687432197bd14e22763a75154c0ceed78"
     )
     assert result.bundle_sha256 == (
-        "d001410c1f5888d2d31d4a8a81960cbb571b3064d9f51cc9f491be20f0c4b7e4"
+        "ec2ae716d928b1ae4261ede54f3ddcb3afafc8ed95e306ee0769dae3ef648bcf"
     )
     assert result.firing_result == fixture.firing.firing_result
     assert fixture.invocation_fixture.firer.calls == owner_calls
@@ -87,18 +99,18 @@ def test_replay_reconstructs_retained_directed_selection() -> None:
     firing_input = original.firing_input
     definition = replace(
         firing_input.definition,
-        selection_policy=ColoredPetriNetSelectionPolicy.DIRECTED_ALLOWED,
+        selection_policy=CpnSelectionPolicy.DIRECTED_ALLOWED,
     )
-    enablement = ColoredPetriNetTransitionEnabler().execute(
+    enablement = CpnTransitionEnabler().execute(
         definition,
         firing_input.predecessor_marking,
     )
     assert enablement.enabled_bindings
-    directive = ColoredPetriNetSelectionDirective(
+    directive = CpnSelectionDirective(
         enablement.identity,
         enablement.enabled_bindings[0],
     )
-    selection = ColoredPetriNetBindingSelector().execute(
+    selection = CpnBindingSelector().execute(
         definition,
         enablement,
         directive,
@@ -111,7 +123,7 @@ def test_replay_reconstructs_retained_directed_selection() -> None:
         selected_binding=directive.binding,
         directive_identity=directive.identity,
     )
-    directed_result = ColoredPetriNetTransitionFirer().execute(directed_input)
+    directed_result = CpnTransitionFirer().execute(directed_input)
     directed_plan = replace(
         plan,
         definition_bytes=ExperimentalWorkflowCpnDefinitionEncoder().encode(
@@ -139,7 +151,7 @@ def test_replay_rejects_changed_expected_result_identity() -> None:
     _, bundle, _ = _bundle_and_bytes()
     changed = replace(
         bundle,
-        expected_firing_result_identity=ColoredPetriNetFiringResultIdentity(
+        expected_firing_result_identity=CpnFiringResultContentIdentity(
             "0" * 64
         ),
     )
@@ -159,14 +171,14 @@ def test_replay_rejects_changed_expected_result_identity() -> None:
 
 def test_replay_rejects_changed_external_output_binding() -> None:
     _, bundle, _ = _bundle_and_bytes()
-    assignment = bundle.external_output_binding.assignments[0]
+    assignment = bundle.external_output_binding.variables[0]
     changed_binding = replace(
         bundle.external_output_binding,
-        assignments=(
+        variables=(
             replace(
                 assignment,
-                value=ColoredPetriNetValue(
-                    ColoredPetriNetValueKind.STRING,
+                value=CpnValue(
+                    CpnValueKind.STRING,
                     "substituted.artifact-set",
                 ),
             ),
@@ -191,7 +203,7 @@ def test_replay_rejects_changed_successor_body() -> None:
     successor = decoder.decode(bundle.successor_marking_bytes)
     changed_successor = replace(
         successor,
-        identity=ColoredPetriNetMarkingIdentity("changed.successor"),
+        identifier=CpnMarkingIdentifier("changed.successor"),
     )
     changed = replace(
         bundle,

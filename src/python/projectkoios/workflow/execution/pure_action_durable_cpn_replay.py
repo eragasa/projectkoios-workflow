@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import final
 
-from projectkoios.workflow.petrinet.colored import ColoredPetriNetFiringResult
+from projectkoios.petrinet.cpn.firing.result.record import CpnFiringResult
 from projectkoios.workflow.runtime import (
     ExperimentalWorkflowPureActionCommitIdentity,
 )
@@ -33,7 +33,7 @@ class ExperimentalWorkflowPureActionDurableCpnReplayStatus(StrEnum):
 @dataclass(frozen=True, slots=True)
 class ExperimentalWorkflowPureActionDurableCpnReplayResult:
     status: ExperimentalWorkflowPureActionDurableCpnReplayStatus
-    firing_result: ColoredPetriNetFiringResult | None
+    firing_result: CpnFiringResult | None
     diagnostics: tuple[str, ...]
 
     def __post_init__(self) -> None:
@@ -46,7 +46,7 @@ class ExperimentalWorkflowPureActionDurableCpnReplayResult:
             self.status
             is ExperimentalWorkflowPureActionDurableCpnReplayStatus.REPLAYED
         ):
-            if type(self.firing_result) is not ColoredPetriNetFiringResult:
+            if type(self.firing_result) is not CpnFiringResult:
                 raise TypeError("replayed status requires a firing result")
             if self.diagnostics:
                 raise ValueError("replayed status prohibits diagnostics")

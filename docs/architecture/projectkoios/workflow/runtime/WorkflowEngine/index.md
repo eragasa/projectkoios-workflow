@@ -24,7 +24,7 @@ For a pure atomic Task, external-output admission is a Workflow runtime phase.
 The engine obtains the plan-selected mapping, validates the exact SDK result and
 deployment binding, revalidates authoritative sources, reservation, predecessor,
 and selected CPN binding, and only then calls
-`ColoredPetriNetTransitionFirer`.
+`CpnTransitionFirer`.
 
 For the QE saved-state candidate, the admitted CPN string is the opaque
 Simulations-owned `artifact_set_identity`. Canonical artifact-set bytes and their

@@ -1,0 +1,49 @@
+# `SnakesExecutionEngine` schematics
+
+## Responsibility
+
+```mermaid
+classDiagram
+    class SnakesExecutionEngine {
+        <<final>>
+        +enabled_bindings(definition, marking) CanonicalBindingSet
+        +fire(definition, marking, binding) CanonicalFiringResult
+    }
+    class CpnDefinition {
+        <<canonical>>
+    }
+    class CpnMarking {
+        <<canonical>>
+    }
+    class PetriNet {
+        <<ephemeral snakes.nets>>
+    }
+    class Substitution {
+        <<ephemeral snakes.data>>
+    }
+    class CanonicalBindingSet
+    class CanonicalFiringResult
+
+    SnakesExecutionEngine --> CpnDefinition : validates and translates
+    SnakesExecutionEngine --> CpnMarking : reconstructs and converts
+    SnakesExecutionEngine --> PetriNet : creates temporarily
+    PetriNet --> Substitution : enumerates modes
+    SnakesExecutionEngine --> CanonicalBindingSet : returns
+    SnakesExecutionEngine --> CanonicalFiringResult : returns
+```
+
+```mermaid
+stateDiagram-v2
+    [*] --> Validate
+    Validate --> Reconstruct: accepted canonical input
+    Validate --> ClosedFailure: rejected profile input
+    Reconstruct --> EnumerateOrFire
+    EnumerateOrFire --> Convert
+    EnumerateOrFire --> ClosedFailure: incompatible SNAKES behavior
+    Convert --> Release
+    Convert --> ClosedFailure: conversion failure
+    Release --> [*]
+    ClosedFailure --> Release
+```
+
+The live net and substitutions exist only inside one call. Callers receive canonical values suitable for validation and durable commit.

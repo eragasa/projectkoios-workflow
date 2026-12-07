@@ -7,11 +7,11 @@ from enum import StrEnum
 from hashlib import sha256
 from typing import final
 
+from projectkoios.petrinet.cpn.firing.result.identity import (
+    CpnFiringResultContentIdentity,
+)
 from projectkoios.workflow.actions import (
     ExperimentalWorkflowMappedActionResultIdentity,
-)
-from projectkoios.workflow.petrinet.colored import (
-    ColoredPetriNetFiringResultIdentity,
 )
 from projectkoios.workflow.runtime import (
     ExperimentalWorkflowPureActionCommitCoordinates,
@@ -217,7 +217,7 @@ def _reconstruct_commit(
         firing_outcome_identity=ExperimentalWorkflowPureActionFiringOutcomeIdentity(
             record.firing_outcome_identity
         ),
-        cpn_firing_result_identity=ColoredPetriNetFiringResultIdentity(
+        cpn_firing_result_identity=CpnFiringResultContentIdentity(
             record.cpn_firing_result_identity
         ),
         predecessor_marking_identity=record.predecessor_marking_identity,

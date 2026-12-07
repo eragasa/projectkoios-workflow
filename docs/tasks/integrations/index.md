@@ -60,14 +60,21 @@ from runtime adoption.
    [canonical durable pure-action path](canonical_durable_pure_action_path.md) as
    the implementation candidate for pure atomic Task execution. Preserve its
    current names and bytes until an explicit compatibility migration.
-9. Close remaining [pure-firing foundations](pure_firing_foundations.md) only to
-   the extent required by the two-owner Task model and a supported pure route.
-10. Complete remaining
-   [pure-firing vertical-slice](pure_firing_vertical_slice.md) release and
-   worker-isolation gates.
-11. Pass the [broader SDK adoption gate](broader_adoption_gate.md).
-12. Address the [effectful integration gate](effectful_integration_gate.md) only
-   when an owner requests durable effect orchestration.
+9. Use the
+   [deterministic development Task-run vertical slice](deterministic_development_task_run_vertical_slice.md)
+   as the first task-automation consumer of canonical CPN and restricted SNAKES
+   execution. It extends the shared runtime event history with complete
+   state-bearing events rather than creating a development-specific repository.
+   Pi, Git mutation, human-decision admission, and production adapters remain
+   excluded.
+10. Close remaining [pure-firing foundations](pure_firing_foundations.md) only to
+    the extent required by the two-owner Task model and a supported pure route.
+11. Complete remaining
+    [pure-firing vertical-slice](pure_firing_vertical_slice.md) release and
+    worker-isolation gates.
+12. Pass the [broader SDK adoption gate](broader_adoption_gate.md).
+13. Address the [effectful integration gate](effectful_integration_gate.md) only
+    when an owner requests durable production effect orchestration.
 
 ## Existing evidence
 

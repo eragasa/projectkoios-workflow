@@ -6,12 +6,19 @@ from dataclasses import dataclass, field
 from string import hexdigits
 from typing import final
 
-from projectkoios.workflow.core.identities import stable_identity
-from projectkoios.workflow.petrinet.colored import (
-    ColoredPetriNetDefinition,
-    ColoredPetriNetDefinitionIdentity,
-    ColoredPetriNetDefinitionValidator,
+from projectkoios.petrinet.cpn.definition.identifier import (
+    CpnDefinitionIdentifier,
 )
+from projectkoios.petrinet.cpn.definitions import (
+    CpnDefinition,
+)
+from projectkoios.petrinet.cpn.transition.identifier import (
+    CpnTransitionIdentifier,
+)
+from projectkoios.petrinet.cpn.validation import (
+    CpnDefinitionValidator,
+)
+from projectkoios.workflow.core.identities import stable_identity
 
 from .pure_action_cpn_representation import (
     _DEFINITION_PROFILE,
@@ -103,7 +110,7 @@ class ExperimentalWorkflowPureActionCpnPlan:
     definition_sha256: str = field(init=False)
     definition_byte_length: int = field(init=False)
     input_plan_identity: ExperimentalWorkflowPureActionInputPlanIdentity
-    definition_identity: ColoredPetriNetDefinitionIdentity
+    definition_identity: CpnDefinitionIdentifier
     definition_representation_profile_identity: (
         ExperimentalWorkflowCpnDefinitionRepresentationProfileIdentity
     )
@@ -118,12 +125,9 @@ class ExperimentalWorkflowPureActionCpnPlan:
                 "input_plan_identity must be "
                 "ExperimentalWorkflowPureActionInputPlanIdentity"
             )
-        if (
-            type(self.definition_identity)
-            is not ColoredPetriNetDefinitionIdentity
-        ):
+        if type(self.definition_identity) is not CpnDefinitionIdentifier:
             raise TypeError(
-                "definition_identity must be ColoredPetriNetDefinitionIdentity"
+                "definition_identity must be CpnDefinitionIdentifier"
             )
         if type(self.definition_representation_profile_identity) is not (
             ExperimentalWorkflowCpnDefinitionRepresentationProfileIdentity
@@ -216,7 +220,7 @@ class ExperimentalWorkflowPureActionCpnPlanFactory:
         self,
         *,
         input_plan: ExperimentalWorkflowPureActionInputPlan,
-        definition: ColoredPetriNetDefinition,
+        definition: CpnDefinition,
         execution_profile: ExperimentalWorkflowCpnExecutionProfile,
     ) -> ExperimentalWorkflowPureActionCpnPlan:
         """Bind exact definition bytes to one existing input-plan identity."""
@@ -224,8 +228,8 @@ class ExperimentalWorkflowPureActionCpnPlanFactory:
             raise TypeError(
                 "input_plan must be ExperimentalWorkflowPureActionInputPlan"
             )
-        if type(definition) is not ColoredPetriNetDefinition:
-            raise TypeError("definition must be ColoredPetriNetDefinition")
+        if type(definition) is not CpnDefinition:
+            raise TypeError("definition must be CpnDefinition")
         if (
             type(execution_profile)
             is not ExperimentalWorkflowCpnExecutionProfile
@@ -234,27 +238,29 @@ class ExperimentalWorkflowPureActionCpnPlanFactory:
                 "execution_profile must be "
                 "ExperimentalWorkflowCpnExecutionProfile"
             )
-        validation = ColoredPetriNetDefinitionValidator().execute(definition)
+        validation = CpnDefinitionValidator().execute(definition)
         if not validation.is_valid:
             raise ValueError("definition must pass structural validation")
         mapping = input_plan.execution_plan.output_mapping_descriptor
-        if (
-            definition.identity.value
-            != mapping.transition_binding.definition_identity.value
-        ):
+        expected_definition_identifier = CpnDefinitionIdentifier(
+            mapping.transition_binding.definition_identity.value
+        )
+        if definition.identifier != expected_definition_identifier:
             raise ValueError("definition identity differs from input plan")
+        expected_transition_identifier = CpnTransitionIdentifier(
+            mapping.transition_binding.transition_identity.value
+        )
         transitions = tuple(
             item
             for item in definition.transitions
-            if item.identity.value
-            == mapping.transition_binding.transition_identity.value
+            if item.identifier == expected_transition_identifier
         )
         if len(transitions) != 1:
             raise ValueError("definition does not contain the plan transition")
         encoder = ExperimentalWorkflowCpnDefinitionEncoder()
         return ExperimentalWorkflowPureActionCpnPlan(
             input_plan_identity=input_plan.identity,
-            definition_identity=definition.identity,
+            definition_identity=definition.identifier,
             definition_representation_profile_identity=(
                 encoder.profile_identity
             ),

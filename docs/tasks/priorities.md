@@ -25,12 +25,45 @@ The existing Simulations `PwDftScfWorkflowFacade`, typed actions/events, local
 SNAKES implementation, and QE/VASP Task split remain authoritative owner
 architecture. Workflow's QE artifact-set path is a bounded pure Task candidate,
 not a replacement for calculator registration, submission, or reconciliation.
+The deterministic development Task-run candidate is the first Workflow-owned
+task-automation consumer, but its fake effects establish no production owner
+adapter or general effectful adoption.
 
 Existing `pure-action` names remain compatibility and evidence names. A future
 accepted surface may use `pure Task execution`; no rename occurs without an
 explicit compatibility migration.
 
-## Now — review the integrated candidate before promotion
+## Now — preserve the adapter and first task-automation consumer
+
+- [x] Review the source-mirrored
+  [canonical CPN and SNAKES sibling-package architecture](tech_debt/projectkoios/petrinet/20261206d-cpn-snakes-sibling-architecture.md),
+  including actual `Cpn*` declarations in focused modules, a minimal package
+  initializer, and its Mermaid class, translation, trust-boundary, firing,
+  migration, and implementation diagrams.
+- [x] Completed the
+  [experimental CPN/SNAKES adapter spike](tech_debt/projectkoios/petrinet/20261206e-experimental-cpn-snakes-adapter-spike.md)
+  with optional `projectkoios-snakes` revision
+  `c959528c3b35c12563b7ba291ca036e1ebb58f7e`, canonical reconstruction,
+  restricted provenance, complete firing-audit conformance, and real cyclic
+  restart vectors.
+- [x] Implemented and validated the bounded
+  [deterministic development Task-run vertical slice](integrations/deterministic_development_task_run_vertical_slice.md):
+  implementation attempt one, `CHANGES_REQUIRED`, implementation attempt two,
+  `NO_BLOCKING_FINDINGS`, and a separate `human_decision_required` stop. The
+  slice reuses shared runtime history, restarts at every durable boundary, and
+  replays without invoking effects.
+- [ ] Complete the larger
+  [deterministic development-cycle vectors](tech_debt/projectkoios/workflow/runtime/development/20261206c-deterministic-development-cycle-vectors.md)
+  only through a separately reviewed expansion. The current slice does not
+  implement architecture discovery, refactoring, human-decision admission, or
+  terminal completion.
+- [ ] Keep the
+  [Project Koios SNAKES fork hardening task](tech_debt/projectkoios/petrinet/snakes/20261206b-projectkoios-fork-hardening.md)
+  deferred until cross-repository task routing can transfer it to one tracked
+  `projectkoios-snakes` owner task. Production reliance remains blocked on its
+  regression, repository, release-policy, and LGPL packaging gates.
+
+## Next — preserve the integrated candidate before promotion
 
 - [ ] Preserve the completed
   [composition model](integrations/task_workflow_composition_model.md) and
@@ -61,7 +94,7 @@ explicit compatibility migration.
 Do not add another replay variant, persistence layer, or internal orchestration
 record unless the composition work exposes a concrete missing safety property.
 
-## Next — freeze the contract and validate implementations separately
+## Then — freeze the contract and validate implementations separately
 
 - [ ] Preserve the Simulations- and Ingestion-accepted
   [Task and Workflow source-contract candidate](integrations/task_workflow_source_contract_candidate.md)
@@ -132,6 +165,17 @@ Revisit the ordering only when at least one of the following occurs:
 
 ## Completed evidence
 
+- [x] Completed the source-mirrored
+  [iterative development architecture task](tech_debt/projectkoios/workflow/runtime/development/20261206a-iterative-development-architecture.md),
+  including restricted SNAKES and development runtime package/class diagrams,
+  separate technical-review and human-decision gates, and independent
+  Mothership and Bootstrap review with no remaining blocking findings.
+- [x] Integrated the deterministic development Task-run candidate with the
+  shared runtime event history. State-bearing events use standard Project Koios
+  typed JSON, effect dispatch is durable-before-invocation, externally completed
+  results recover without redispatch, and replay is effect-free.
+- [x] Migrated architecture diagram filenames from `schematic.md` to the
+  enforced plural `schematics.md` convention. Forty-two legacy diagram bodies are exact renames; eight source, definition, CPN, runtime, persistence, and parent diagrams contain reviewed architecture updates.
 - [x] Established the canonical durable pure-action path, real QE owner slice,
   and owner-independent compact, CPN, lifecycle, and safety replay.
 - [x] Built and validated the frozen standalone SDK `0.1.0a1` non-release

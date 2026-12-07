@@ -8,33 +8,39 @@ from dataclasses import replace
 
 import pytest
 from _pure_action_fixtures import _cpn_firing_fixture
+from projectkoios.petrinet.cpn.arc.identifier import CpnArcIdentifier
+from projectkoios.petrinet.cpn.color.identifier import CpnColorIdentifier
+from projectkoios.petrinet.cpn.definitions import CpnArcDefinition
+from projectkoios.petrinet.cpn.expressions import (
+    CpnGuardExpression,
+    CpnGuardOperator,
+    CpnInhibitorPattern,
+    CpnInputInscription,
+    CpnInputMode,
+    CpnValueExpression,
+    CpnValueExpressionKind,
+)
+from projectkoios.petrinet.cpn.marking.identifier import CpnMarkingIdentifier
+from projectkoios.petrinet.cpn.markings import (
+    CpnMarking,
+    CpnPlaceMarking,
+)
+from projectkoios.petrinet.cpn.place.identifier import CpnPlaceIdentifier
+from projectkoios.petrinet.cpn.token.identifier import CpnTokenIdentifier
+from projectkoios.petrinet.cpn.validation import (
+    CpnDefinitionValidator,
+    CpnMarkingValidator,
+)
+from projectkoios.petrinet.cpn.values import (
+    CpnToken,
+    CpnValue,
+    CpnValueKind,
+)
 from projectkoios.workflow.compilation import (
     ExperimentalWorkflowCpnDefinitionDecoder,
     ExperimentalWorkflowCpnDefinitionEncoder,
     ExperimentalWorkflowCpnMarkingDecoder,
     ExperimentalWorkflowCpnMarkingEncoder,
-)
-from projectkoios.workflow.petrinet.colored import (
-    ColoredPetriNetArcDefinition,
-    ColoredPetriNetArcIdentity,
-    ColoredPetriNetColorIdentity,
-    ColoredPetriNetDefinitionValidator,
-    ColoredPetriNetGuardExpression,
-    ColoredPetriNetGuardOperator,
-    ColoredPetriNetInhibitorPattern,
-    ColoredPetriNetInputInscription,
-    ColoredPetriNetInputMode,
-    ColoredPetriNetMarking,
-    ColoredPetriNetMarkingIdentity,
-    ColoredPetriNetMarkingValidator,
-    ColoredPetriNetPlaceIdentity,
-    ColoredPetriNetPlaceMarking,
-    ColoredPetriNetToken,
-    ColoredPetriNetTokenIdentity,
-    ColoredPetriNetValue,
-    ColoredPetriNetValueExpression,
-    ColoredPetriNetValueExpressionKind,
-    ColoredPetriNetValueKind,
 )
 
 
@@ -59,25 +65,23 @@ def test_definition_codec_round_trips_exact_semantics() -> None:
     assert decoded == definition
     assert encoder.encode(decoded) == encoded
     assert decoder.profile_identity == encoder.profile_identity
-    assert ColoredPetriNetDefinitionValidator().execute(decoded).is_valid
+    assert CpnDefinitionValidator().execute(decoded).is_valid
 
 
 def test_definition_codec_round_trips_closed_expression_variants() -> None:
     definition, _, _ = _cpn_firing_fixture()
-    literal = ColoredPetriNetValueExpression(
-        kind=ColoredPetriNetValueExpressionKind.LITERAL,
-        literal=ColoredPetriNetValue(
-            ColoredPetriNetValueKind.STRING, "literal"
-        ),
+    literal = CpnValueExpression(
+        kind=CpnValueExpressionKind.LITERAL,
+        literal=CpnValue(CpnValueKind.STRING, "literal"),
     )
-    guard_literal = ColoredPetriNetValueExpression(
-        kind=ColoredPetriNetValueExpressionKind.LITERAL,
-        literal=ColoredPetriNetValue(ColoredPetriNetValueKind.INTEGER, 1),
+    guard_literal = CpnValueExpression(
+        kind=CpnValueExpressionKind.LITERAL,
+        literal=CpnValue(CpnValueKind.INTEGER, 1),
     )
     transition = replace(
         definition.transitions[0],
-        guard=ColoredPetriNetGuardExpression(
-            operator=ColoredPetriNetGuardOperator.EQUAL,
+        guard=CpnGuardExpression(
+            operator=CpnGuardOperator.EQUAL,
             left=guard_literal,
             right=guard_literal,
         ),
@@ -87,7 +91,7 @@ def test_definition_codec_round_trips_closed_expression_variants() -> None:
     template = replace(
         output_arc.output_inscription.templates[0],
         value_expression=literal,
-        token_identity_expression=literal,
+        token_identifier_expression=literal,
     )
     output_arc = replace(
         output_arc,
@@ -96,17 +100,13 @@ def test_definition_codec_round_trips_closed_expression_variants() -> None:
             templates=(template,),
         ),
     )
-    inhibitor_arc = ColoredPetriNetArcDefinition(
-        identity=ColoredPetriNetArcIdentity("fixture.inhibitor"),
-        place_identity=definition.places[0].identity,
-        transition_identity=transition.identity,
-        input_inscription=ColoredPetriNetInputInscription(
-            mode=ColoredPetriNetInputMode.INHIBIT,
-            patterns=(
-                ColoredPetriNetInhibitorPattern(
-                    (definition.colors[0].identity,)
-                ),
-            ),
+    inhibitor_arc = CpnArcDefinition(
+        identifier=CpnArcIdentifier("fixture.inhibitor"),
+        place_identifier=definition.places[0].identifier,
+        transition_identifier=transition.identifier,
+        input_inscription=CpnInputInscription(
+            mode=CpnInputMode.INHIBIT,
+            patterns=(CpnInhibitorPattern((definition.colors[0].identifier,)),),
         ),
     )
     changed = replace(
@@ -152,49 +152,39 @@ def test_definition_decoder_rejects_noncanonical_or_changed_documents(
 
 def test_marking_codec_round_trips_every_closed_value_kind() -> None:
     definition, _, _ = _cpn_firing_fixture()
-    color = ColoredPetriNetColorIdentity("fixture.all-values")
-    marking = ColoredPetriNetMarking(
-        identity=ColoredPetriNetMarkingIdentity("fixture.all-values-marking"),
-        definition_identity=definition.identity,
+    color = CpnColorIdentifier("fixture.all-values")
+    marking = CpnMarking(
+        identifier=CpnMarkingIdentifier("fixture.all-values-marking"),
+        definition_identifier=definition.identifier,
         places=(
-            ColoredPetriNetPlaceMarking(
-                place_identity=ColoredPetriNetPlaceIdentity("fixture.values"),
+            CpnPlaceMarking(
+                place_identifier=CpnPlaceIdentifier("fixture.values"),
                 tokens=(
-                    ColoredPetriNetToken(
+                    CpnToken(
                         color,
-                        ColoredPetriNetValue(
-                            ColoredPetriNetValueKind.NONE, None
-                        ),
+                        CpnValue(CpnValueKind.NONE, None),
                     ),
-                    ColoredPetriNetToken(
+                    CpnToken(
                         color,
-                        ColoredPetriNetValue(
-                            ColoredPetriNetValueKind.BOOLEAN, True
-                        ),
+                        CpnValue(CpnValueKind.BOOLEAN, True),
                     ),
-                    ColoredPetriNetToken(
+                    CpnToken(
                         color,
-                        ColoredPetriNetValue(
-                            ColoredPetriNetValueKind.INTEGER, -(2**63)
-                        ),
+                        CpnValue(CpnValueKind.INTEGER, -(2**63)),
                     ),
-                    ColoredPetriNetToken(
+                    CpnToken(
                         color,
-                        ColoredPetriNetValue(
-                            ColoredPetriNetValueKind.REAL, -0.0
-                        ),
+                        CpnValue(CpnValueKind.REAL, -0.0),
                     ),
-                    ColoredPetriNetToken(
+                    CpnToken(
                         color,
-                        ColoredPetriNetValue(
-                            ColoredPetriNetValueKind.STRING, "artifact:α"
-                        ),
-                        ColoredPetriNetTokenIdentity("fixture.identified"),
+                        CpnValue(CpnValueKind.STRING, "artifact:α"),
+                        CpnTokenIdentifier("fixture.identified"),
                     ),
-                    ColoredPetriNetToken(
+                    CpnToken(
                         color,
-                        ColoredPetriNetValue(
-                            ColoredPetriNetValueKind.STRING_SEQUENCE,
+                        CpnValue(
+                            CpnValueKind.STRING_SEQUENCE,
                             ("a", "a", "β"),
                         ),
                     ),
@@ -219,11 +209,9 @@ def test_marking_codec_round_trips_a_definition_valid_marking() -> None:
     decoded = ExperimentalWorkflowCpnMarkingDecoder().decode(encoded)
 
     assert decoded == marking
-    assert (
-        ColoredPetriNetMarkingValidator().execute(definition, decoded).is_valid
-    )
+    assert CpnMarkingValidator().execute(definition, decoded).is_valid
     assert hashlib.sha256(encoded).hexdigest() == (
-        "93b117ab8a206d638e9138a9f3862e759495404b945d1650853ae45e5a19139b"
+        "6b9910d7f964e74980d194e65326acc53d3e3ad03bf7978511f77152ff6c3313"
     )
 
 

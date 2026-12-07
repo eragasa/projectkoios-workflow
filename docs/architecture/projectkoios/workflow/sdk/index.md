@@ -17,7 +17,7 @@ Workflow owns the common `Firer` ABC for one pure atomic Task execution.
 Consumers encapsulate it in owner-specific nominal ABCs and retain their typed
 requests, results, codecs, identities, scientific semantics, and provider
 specializations. `Firer` remains distinct from
-`ColoredPetriNetTransitionFirer`, which computes CPN successors.
+`CpnTransitionFirer`, which computes CPN successors.
 
 Architecture iteration 2 proposes a later nominal source-language `Task` and
 `Workflow(Task)` relationship. A parent contains Task instances; a

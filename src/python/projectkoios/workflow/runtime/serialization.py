@@ -5,6 +5,10 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from projectkoios.serialization.mapping_json import (
+    TypedJsonMappingDeserializer,
+    TypedJsonMappingSerializer,
+)
 from projectkoios.workflow.core import (
     WorkflowOperationIdentity,
     WorkflowRunIdentity,
@@ -20,9 +24,11 @@ from .records import (
     WorkflowRuntimeEventIdentity,
     WorkflowRuntimeEventKind,
     WorkflowRuntimeEvidenceReference,
+    WorkflowRuntimeStateSnapshot,
 )
 
 _SCHEMA_IDENTITY = "projectkoios.workflow.runtime-event:1"
+_STATE_SCHEMA_IDENTITY = "projectkoios.workflow.runtime-event:2"
 _KEYS = {
     "schema",
     "identity",
@@ -40,6 +46,7 @@ _KEYS = {
     "contract_version",
     "producer_implementation",
 }
+_STATE_KEYS = _KEYS | {"retained_state"}
 
 
 class WorkflowRuntimeEventSerializer:
@@ -47,15 +54,30 @@ class WorkflowRuntimeEventSerializer:
 
     @property
     def schema_identity(self) -> str:
-        """Return the exact private schema identity."""
+        """Return the original payload-free schema identity."""
         return _SCHEMA_IDENTITY
+
+    @property
+    def supported_schema_identities(self) -> frozenset[str]:
+        """Return every schema identity accepted by this serializer."""
+        return frozenset({_SCHEMA_IDENTITY, _STATE_SCHEMA_IDENTITY})
+
+    def schema_identity_for(self, event: WorkflowRuntimeEvent) -> str:
+        """Return the schema required by one exact event."""
+        if type(event) is not WorkflowRuntimeEvent:
+            raise TypeError("event must be WorkflowRuntimeEvent")
+        return (
+            _SCHEMA_IDENTITY
+            if event.retained_state is None
+            else _STATE_SCHEMA_IDENTITY
+        )
 
     def encode(self, event: WorkflowRuntimeEvent) -> bytes:
         """Return deterministic UTF-8 bytes for one event."""
         if type(event) is not WorkflowRuntimeEvent:
             raise TypeError("event must be WorkflowRuntimeEvent")
-        value = {
-            "schema": _SCHEMA_IDENTITY,
+        value: dict[str, Any] = {
+            "schema": self.schema_identity_for(event),
             "identity": event.identity.value,
             "kind": event.kind.value,
             "run_identity": event.run_identity.value,
@@ -93,6 +115,9 @@ class WorkflowRuntimeEventSerializer:
             "contract_version": event.contract_version,
             "producer_implementation": event.producer_implementation,
         }
+        if event.retained_state is not None:
+            value["retained_state"] = event.retained_state
+            return TypedJsonMappingSerializer().serialize(value)
         return json.dumps(
             value,
             ensure_ascii=False,
@@ -125,14 +150,18 @@ class WorkflowRuntimeEventSerializer:
             raise ValueError("payload must be one UTF-8 JSON object") from error
         if type(value) is not dict:
             raise TypeError("payload must represent an object")
-        if set(value) != _KEYS:
-            missing = sorted(_KEYS - set(value))
-            unknown = sorted(set(value) - _KEYS)
+        schema = value.get("schema")
+        if schema not in self.supported_schema_identities:
+            raise ValueError("unsupported runtime event schema")
+        if schema == _STATE_SCHEMA_IDENTITY:
+            value = dict(TypedJsonMappingDeserializer().deserialize(payload))
+        expected_keys = _KEYS if schema == _SCHEMA_IDENTITY else _STATE_KEYS
+        if set(value) != expected_keys:
+            missing = sorted(expected_keys - set(value))
+            unknown = sorted(set(value) - expected_keys)
             if missing:
                 raise ValueError(f"missing field {missing[0]}")
             raise ValueError(f"unknown field {unknown[0]}")
-        if value["schema"] != _SCHEMA_IDENTITY:
-            raise ValueError("unsupported runtime event schema")
         if value["contract_version"] != WORKFLOW_RUNTIME_CONTRACT_VERSION:
             raise ValueError("unsupported runtime contract version")
         if value["producer_implementation"] != (
@@ -149,6 +178,14 @@ class WorkflowRuntimeEventSerializer:
                 raise ValueError("evidence reference is invalid")
             evidence.append(
                 WorkflowRuntimeEvidenceReference(item["kind"], item["identity"])
+            )
+        retained_state: WorkflowRuntimeStateSnapshot | None = None
+        if schema == _STATE_SCHEMA_IDENTITY:
+            retained_value = value["retained_state"]
+            if not isinstance(retained_value, dict):
+                raise TypeError("retained state must be a typed mapping")
+            retained_state = WorkflowRuntimeStateSnapshot.from_dict(
+                retained_value
             )
         event = WorkflowRuntimeEvent(
             WorkflowRuntimeEventIdentity(value["identity"]),
@@ -175,6 +212,7 @@ class WorkflowRuntimeEventSerializer:
             tuple(reasons_value),
             value["contract_version"],
             value["producer_implementation"],
+            retained_state,
         )
         if self.encode(event) != payload:
             raise ValueError("runtime event bytes are noncanonical")

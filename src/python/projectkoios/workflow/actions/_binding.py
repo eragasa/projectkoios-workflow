@@ -7,13 +7,19 @@ import json
 import unicodedata
 from typing import final
 
-from projectkoios.workflow.petrinet.colored import (
-    ColoredPetriNetBinding,
-    ColoredPetriNetBindingAssignment,
-    ColoredPetriNetBindingVariableIdentity,
-    ColoredPetriNetTransitionIdentity,
-    ColoredPetriNetValue,
-    ColoredPetriNetValueKind,
+from projectkoios.petrinet.cpn.binding.variable.name import (
+    CpnBindingVariableName,
+)
+from projectkoios.petrinet.cpn.markings import (
+    CpnBinding,
+    CpnBindingVariable,
+)
+from projectkoios.petrinet.cpn.transition.identifier import (
+    CpnTransitionIdentifier,
+)
+from projectkoios.petrinet.cpn.values import (
+    CpnValue,
+    CpnValueKind,
 )
 
 _BINDING_SCHEMA = "projectkoios.workflow.experimental-selected-binding:1"
@@ -44,24 +50,24 @@ class ExperimentalWorkflowSelectedBindingEncoder:
         """Return the exact private representation-profile identity."""
         return _BINDING_PROFILE
 
-    def encode(self, value: ColoredPetriNetBinding) -> bytes:
+    def encode(self, value: CpnBinding) -> bytes:
         """Return bounded canonical JSON preserving assignment order."""
         validated = _reconstruct_binding(value)
         if validated != value:
             raise ValueError("selected binding differs after validation")
-        if len(value.assignments) > _MAX_ASSIGNMENTS:
+        if len(value.variables) > _MAX_ASSIGNMENTS:
             raise ValueError("selected binding exceeds 256 assignments")
         document = {
             "assignments": [
                 {
                     "kind": assignment.value.kind.value,
                     "value": _value_state(assignment.value),
-                    "variable_identity": assignment.variable_identity.value,
+                    "variable_identity": assignment.name.value,
                 }
-                for assignment in value.assignments
+                for assignment in value.variables
             ],
             "schema_identity": _BINDING_SCHEMA,
-            "transition_identity": value.transition_identity.value,
+            "transition_identity": value.transition_identifier.value,
         }
         payload = json.dumps(
             document,
@@ -74,61 +80,59 @@ class ExperimentalWorkflowSelectedBindingEncoder:
             raise ValueError("selected binding exceeds 65536 canonical bytes")
         return payload
 
-    def sha256(self, value: ColoredPetriNetBinding) -> str:
+    def sha256(self, value: CpnBinding) -> str:
         """Return SHA-256 over the exact canonical selected-binding bytes."""
         return hashlib.sha256(self.encode(value)).hexdigest()
 
 
 def _reconstruct_binding(
-    value: ColoredPetriNetBinding,
-) -> ColoredPetriNetBinding:
-    if type(value) is not ColoredPetriNetBinding:
-        raise TypeError("value must be ColoredPetriNetBinding")
+    value: CpnBinding,
+) -> CpnBinding:
+    if type(value) is not CpnBinding:
+        raise TypeError("value must be CpnBinding")
     _validate_identity_text(
-        value.transition_identity.value,
+        value.transition_identifier.value,
         "transition identity",
     )
-    assignments: list[ColoredPetriNetBindingAssignment] = []
-    for index, assignment in enumerate(value.assignments):
-        if type(assignment) is not ColoredPetriNetBindingAssignment:
+    assignments: list[CpnBindingVariable] = []
+    for index, assignment in enumerate(value.variables):
+        if type(assignment) is not CpnBindingVariable:
             raise TypeError(
                 f"selected binding assignment {index} has the wrong type"
             )
         _validate_identity_text(
-            assignment.variable_identity.value,
+            assignment.name.value,
             f"assignment {index} variable identity",
         )
         validated_value = _reconstruct_value(assignment.value, index)
         assignments.append(
-            ColoredPetriNetBindingAssignment(
-                variable_identity=ColoredPetriNetBindingVariableIdentity(
-                    assignment.variable_identity.value
-                ),
+            CpnBindingVariable(
+                name=CpnBindingVariableName(assignment.name.value),
                 value=validated_value,
             )
         )
-    return ColoredPetriNetBinding(
-        transition_identity=ColoredPetriNetTransitionIdentity(
-            value.transition_identity.value
+    return CpnBinding(
+        transition_identifier=CpnTransitionIdentifier(
+            value.transition_identifier.value
         ),
-        assignments=tuple(assignments),
+        variables=tuple(assignments),
     )
 
 
 def _reconstruct_value(
-    value: ColoredPetriNetValue,
+    value: CpnValue,
     assignment_index: int,
-) -> ColoredPetriNetValue:
-    if type(value) is not ColoredPetriNetValue:
+) -> CpnValue:
+    if type(value) is not CpnValue:
         raise TypeError(
             "selected binding assignment "
             f"{assignment_index} value has wrong type"
         )
     active = value.value
-    if value.kind is ColoredPetriNetValueKind.STRING:
+    if value.kind is CpnValueKind.STRING:
         assert type(active) is str
         _validate_string(active, f"assignment {assignment_index} string")
-    elif value.kind is ColoredPetriNetValueKind.STRING_SEQUENCE:
+    elif value.kind is CpnValueKind.STRING_SEQUENCE:
         assert type(active) is tuple
         if len(active) > _MAX_STRING_SEQUENCE:
             raise ValueError("string sequence exceeds 256 entries")
@@ -137,18 +141,18 @@ def _reconstruct_value(
                 item,
                 f"assignment {assignment_index} string sequence {item_index}",
             )
-    return ColoredPetriNetValue(kind=value.kind, value=active)
+    return CpnValue(kind=value.kind, value=active)
 
 
-def _value_state(value: ColoredPetriNetValue) -> object:
+def _value_state(value: CpnValue) -> object:
     active = value.value
-    if value.kind is ColoredPetriNetValueKind.REAL:
+    if value.kind is CpnValueKind.REAL:
         assert type(active) is float
         return active.hex()
-    if value.kind is ColoredPetriNetValueKind.INTEGER:
+    if value.kind is CpnValueKind.INTEGER:
         assert type(active) is int
         return str(active)
-    if value.kind is ColoredPetriNetValueKind.STRING_SEQUENCE:
+    if value.kind is CpnValueKind.STRING_SEQUENCE:
         assert type(active) is tuple
         return list(active)
     return active

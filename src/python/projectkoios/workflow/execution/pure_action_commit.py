@@ -11,6 +11,11 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import final
 
+from projectkoios.petrinet.cpn.firing.result.identity import (
+    CpnFiringResultContentIdentity,
+)
+from projectkoios.petrinet.cpn.firing.result.record import CpnFiringOutcomeKind
+from projectkoios.petrinet.cpn.marking.identifier import CpnMarkingIdentifier
 from projectkoios.workflow.actions import (
     ExperimentalWorkflowMappedActionResultIdentity,
 )
@@ -19,10 +24,6 @@ from projectkoios.workflow.compilation import (
     ExperimentalWorkflowPureActionCpnPlanIdentity,
 )
 from projectkoios.workflow.core.identities import stable_identity
-from projectkoios.workflow.petrinet.colored import (
-    ColoredPetriNetFiringOutcomeKind,
-    ColoredPetriNetFiringResultIdentity,
-)
 from projectkoios.workflow.runtime import (
     ExperimentalWorkflowPureActionAuthorizedInputs,
     ExperimentalWorkflowPureActionAuthorizedInputsIdentity,
@@ -83,7 +84,7 @@ class ExperimentalWorkflowPureActionCommit:
     owner_result_identity: WorkflowFiringResultIdentity
     mapped_result_identity: ExperimentalWorkflowMappedActionResultIdentity
     firing_outcome_identity: ExperimentalWorkflowPureActionFiringOutcomeIdentity
-    cpn_firing_result_identity: ColoredPetriNetFiringResultIdentity
+    cpn_firing_result_identity: CpnFiringResultContentIdentity
     predecessor_marking_identity: WorkflowMarkingIdentity
     predecessor_revision: int
     successor_marking_identity: WorkflowMarkingIdentity
@@ -133,7 +134,7 @@ class ExperimentalWorkflowPureActionCommit:
             ),
             (
                 self.cpn_firing_result_identity,
-                ColoredPetriNetFiringResultIdentity,
+                CpnFiringResultContentIdentity,
                 "cpn_firing_result_identity",
             ),
             (
@@ -417,17 +418,19 @@ def _construct_commit(
         or firing.cpn_plan_identity != plan.identity
         or firing.invocation_outcome_identity != invocation.identity
         or firing.firing_result is None
-        or firing.firing_result.outcome
-        is not ColoredPetriNetFiringOutcomeKind.SUCCESS
+        or firing.firing_result.outcome is not CpnFiringOutcomeKind.SUCCESS
         or firing.firing_result.successor_marking is None
     ):
         raise ValueError("firing is not a current successful candidate")
     firing_input = firing.firing_result.firing_input
     context = invocation.request.context
+    expected_predecessor_identifier = CpnMarkingIdentifier(
+        context.predecessor_marking_identity.value
+    )
     if (
         invocation.request != authorized.admitted_inputs.request
-        or firing_input.predecessor_marking.identity.value
-        != context.predecessor_marking_identity.value
+        or firing_input.predecessor_marking.identifier
+        != expected_predecessor_identifier
         or reservation.predecessor_marking_identity
         != context.predecessor_marking_identity
         or reservation.predecessor_revision != context.predecessor_revision
@@ -450,7 +453,7 @@ def _construct_commit(
         predecessor_marking_identity=context.predecessor_marking_identity,
         predecessor_revision=context.predecessor_revision,
         successor_marking_identity=WorkflowMarkingIdentity(
-            successor.identity.value
+            successor.identifier.value
         ),
         successor_revision=context.predecessor_revision + 1,
     )

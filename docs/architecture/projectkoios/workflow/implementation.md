@@ -6,28 +6,37 @@
 
 ## Responsibility
 
-The implementation separates a standard-library SDK surface from service
-internals. The SDK owns frozen records, nominal ABCs, and validating template
-methods. Service internals own compilation, the CPN kernel, deployment linking,
-runtime coordination, persistence, scheduling, and transports.
+The implementation separates a standard-library SDK surface, reusable Petri-net packages, and Workflow service internals. The SDK owns frozen records, nominal ABCs, and validating template methods. `projectkoios.petrinet.cpn` owns canonical CPN values, `projectkoios.petrinet.snakes` owns the optional restricted SNAKES adapter, and Workflow service internals own compilation, deployment linking, runtime coordination, persistence, single-writer scheduling, and transports.
 
-The central iteration-2 distinction is between Task definition and Task
-execution:
+```mermaid
+flowchart TD
+    SDK[Workflow SDK contracts]
+    CPN[projectkoios.petrinet.cpn]
+    SN[projectkoios.petrinet.snakes]
+    COMP[Workflow compilation and composition]
+    RUN[Workflow single-writer runtime]
+    DB[Workflow persistence and replay]
 
-- a Task definition is immutable parent-visible declarative state;
-- a Task instance is one run-scoped member of a Workflow composition;
-- a pure atomic Task is executed through an SDK `Firer`;
-- an effectful atomic Task is executed through an accepted lifecycle handler;
-- a Workflow is a composite Task whose invocation creates a distinct child Workflow run;
-  and
-- actions, events, lifecycle commands, CPN transitions, handlers, and providers
-  remain separate types.
+    SDK --> COMP
+    CPN --> COMP
+    COMP --> RUN
+    CPN --> SN
+    SN --> RUN
+    CPN --> RUN
+    RUN --> DB
+```
 
-The target source boundary uses nominal runtime-enforced interfaces. The exact
-future API remains gated on two owner shapes; it is not added retroactively to
-SDK `0.1.0a1`. A validating `Workflow(Task)` source base should construct a
-closed immutable definition through non-overridable template behavior, but it
-must not execute Tasks, inspect markings, discover providers, or own a run.
+The central iteration-2 distinction is between Mothership Task definition and Workflow execution projection:
+
+- a Mothership Task definition is immutable non-executable declarative state and remains authoritative for objective, inputs, outputs, acceptance, and non-goals;
+- a Workflow execution-role definition references the exact Mothership Task revision when applicable and retains only execution contracts, routes, and composition;
+- a Task occurrence is one run-scoped execution of that referenced work;
+- a pure atomic route is executed through an SDK `Firer`;
+- an effectful atomic route is executed through a separately reviewed lifecycle handler;
+- a workflow-backed route creates a distinct child Workflow run; and
+- actions, events, lifecycle commands, CPN transitions, handlers, and providers remain separate types.
+
+The target source boundary uses nominal runtime-enforced interfaces. The exact future API remains gated on two owner shapes; it is not added retroactively to SDK `0.1.0a1`. A validating Workflow source base may construct a closed immutable execution-role definition through non-overridable template behavior, but it must not redefine Mothership Task semantics, execute work, inspect markings, discover providers, or own a run.
 
 ## Owner evidence
 
@@ -48,11 +57,23 @@ or scheduling. Private numerical helpers remain ordinary owner implementation.
 
 ## Compilation and execution boundaries
 
-Each Workflow compiles to one flat canonical CPN plan. A workflow-backed Task
-retains an exact child definition/plan reference and route contract; it does not
-inline the child graph. Runtime creates the child Workflow run, correlates it with the
-parent Task invocation, and delivers only an admitted terminal export to the
-parent transition. Parent and child commits remain separate.
+Each Workflow retains one flat plan containing an exact `projectkoios.petrinet.cpn` definition and run-scoped canonical marking revisions. The `projectkoios.petrinet.snakes` adapter reconstructs an ephemeral executable net from those values; no live SNAKES object crosses the persistence or SDK boundary. A workflow-backed Task retains an exact child definition/plan reference and route contract; it does not inline the child graph. Runtime creates the child Workflow run, correlates it with the parent Task invocation, and delivers only an admitted terminal export to the parent transition. Parent and child commits remain separate.
+
+```mermaid
+sequenceDiagram
+    participant R as Workflow runtime
+    participant C as projectkoios.petrinet.cpn
+    participant S as projectkoios.petrinet.snakes
+    participant P as Workflow persistence
+
+    R->>C: load and validate canonical definition and marking
+    R->>S: enumerate or fire exact selected binding
+    S-->>R: canonical binding and successor evidence
+    R->>C: validate projected result
+    R->>P: compare-and-swap commit marking and firing
+```
+
+The first iterative-development implementation is a deterministic fake-effect slice of the [development runtime](runtime/development/). It must prove cyclic architecture and implementation review routing, SQLite restart, and replay without external reinvocation before a Pi adapter is considered.
 
 Plans and deployment bindings retain only bounded immutable descriptors and
 identities. Live owner objects and implementations stay in isolated owner or
@@ -79,8 +100,7 @@ size alone are insufficient.
 ## Common evidence gates
 
 - Immutable plan independence from live owners and providers.
-- Exact separation of Task definition, Task instance, invocation, occurrence,
-  attempt, result, handler, and Workflow run.
+- Exact separation of Mothership Task definition, Workflow execution-role projection, invocation, occurrence, attempt, result, handler, and Workflow run.
 - Parent/child identity correlation without topology or history flattening.
 - Provider-specialized Task parity without generic provider-field growth.
 - Exact CPN enablement, selection, reservation, output admission, and firing.
@@ -89,8 +109,8 @@ size alone are insufficient.
 - Same-store replay and independent rebuild without owner effect re-execution.
 - Owner payload and private-data exclusion from compact state.
 - Cross-owner conformance before accepting SDK Task/Workflow APIs.
-- Migration equivalence before retiring any façade, SNAKES runtime, script, or
-  historical engine.
+- Restricted-profile and parity evidence before relying on `projectkoios-snakes` in production.
+- Migration equivalence before retiring any owner façade, the native conformance kernel, script, or historical engine.
 
 ## Issue register
 

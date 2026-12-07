@@ -301,6 +301,11 @@ dependencies = [
 ]
 
 [[package]]
+name = "projectkoios-snakes"
+version = "0.9.33"
+source = { git = "https://github.com/eragasa/projectkoios-snakes.git?rev=c959528c3b35c12563b7ba291ca036e1ebb58f7e#c959528c3b35c12563b7ba291ca036e1ebb58f7e" }
+
+[[package]]
 name = "projectkoios-workflow"
 version = "0.0.0"
 source = { editable = "." }
@@ -315,16 +320,20 @@ dev = [
     { name = "pytest" },
     { name = "ruff" },
 ]
+snakes-spike = [
+    { name = "projectkoios-snakes" },
+]
 
 [package.metadata]
 requires-dist = [
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.13" },
     { name = "projectkoios", git = "https://github.com/eragasa/projectkoios.git?rev=eef4c16a32b8e2acc2ffef8724ea81cad4566c03" },
+    { name = "projectkoios-snakes", marker = "extra == 'snakes-spike'", git = "https://github.com/eragasa/projectkoios-snakes.git?rev=c959528c3b35c12563b7ba291ca036e1ebb58f7e" },
     { name = "projectkoios-workflow-sdk", editable = "sdk" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.8" },
 ]
-provides-extras = ["dev"]
+provides-extras = ["dev", "snakes-spike"]
 
 [[package]]
 name = "projectkoios-workflow-sdk"

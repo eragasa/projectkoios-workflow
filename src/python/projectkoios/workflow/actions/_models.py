@@ -5,10 +5,12 @@ from __future__ import annotations
 import hashlib
 from dataclasses import dataclass, field
 
-from projectkoios.workflow.petrinet.colored import (
-    ColoredPetriNetBinding,
-    ColoredPetriNetBindingVariableIdentity,
-    ColoredPetriNetValueKind,
+from projectkoios.petrinet.cpn.binding.variable.name import (
+    CpnBindingVariableName,
+)
+from projectkoios.petrinet.cpn.markings import CpnBinding
+from projectkoios.petrinet.cpn.values import (
+    CpnValueKind,
 )
 from projectkoios.workflow_sdk.firing import (
     WorkflowFirerDescriptor,
@@ -81,8 +83,8 @@ class ExperimentalWorkflowAsciiOutputMappingDescriptor:
     transition_binding: WorkflowTransitionFirerBinding
     firer_descriptor: WorkflowFirerDescriptor
     output_role: str
-    external_variable_identity: ColoredPetriNetBindingVariableIdentity
-    external_value_kind: ColoredPetriNetValueKind
+    external_variable_identity: CpnBindingVariableName
+    external_value_kind: CpnValueKind
     mapping_version: str
     decoder_profile_identity: str = _ASCII_DECODER_PROFILE
 
@@ -94,17 +96,14 @@ class ExperimentalWorkflowAsciiOutputMappingDescriptor:
         if type(self.firer_descriptor) is not WorkflowFirerDescriptor:
             raise TypeError("firer_descriptor must be WorkflowFirerDescriptor")
         if type(self.external_variable_identity) is not (
-            ColoredPetriNetBindingVariableIdentity
+            CpnBindingVariableName
         ):
             raise TypeError(
-                "external_variable_identity must be "
-                "ColoredPetriNetBindingVariableIdentity"
+                "external_variable_identity must be CpnBindingVariableName"
             )
-        if type(self.external_value_kind) is not ColoredPetriNetValueKind:
-            raise TypeError(
-                "external_value_kind must be ColoredPetriNetValueKind"
-            )
-        if self.external_value_kind is not ColoredPetriNetValueKind.STRING:
+        if type(self.external_value_kind) is not CpnValueKind:
+            raise TypeError("external_value_kind must be CpnValueKind")
+        if self.external_value_kind is not CpnValueKind.STRING:
             raise ValueError(
                 "experimental ASCII output mapping requires STRING"
             )
@@ -188,7 +187,7 @@ class ExperimentalWorkflowMappedActionResult:
     mapping_descriptor: ExperimentalWorkflowAsciiOutputMappingDescriptor
     request_identity: WorkflowFiringRequestIdentity
     result_identity: WorkflowFiringResultIdentity
-    external_output_binding: ColoredPetriNetBinding
+    external_output_binding: CpnBinding
     source_output: WorkflowInlinePayload
     evidence: tuple[WorkflowInlinePayload, ...]
 
@@ -212,7 +211,7 @@ class ExperimentalWorkflowMappedActionResult:
             (
                 "external_output_binding",
                 self.external_output_binding,
-                ColoredPetriNetBinding,
+                CpnBinding,
             ),
             ("source_output", self.source_output, WorkflowInlinePayload),
         )
@@ -248,16 +247,16 @@ class ExperimentalWorkflowMappedActionResult:
             "mapped evidence",
         )
         binding = self.external_output_binding
-        if binding.transition_identity.value != (
+        if binding.transition_identifier.value != (
             mapping.transition_binding.transition_identity.value
         ):
             raise ValueError("mapped binding transition differs from mapping")
-        if len(binding.assignments) != 1:
+        if len(binding.variables) != 1:
             raise ValueError(
                 "mapped binding must contain exactly one assignment"
             )
-        assignment = binding.assignments[0]
-        if assignment.variable_identity != mapping.external_variable_identity:
+        assignment = binding.variables[0]
+        if assignment.name != mapping.external_variable_identity:
             raise ValueError("mapped binding variable differs from mapping")
         if assignment.value.kind is not mapping.external_value_kind:
             raise ValueError("mapped binding value kind differs from mapping")
@@ -314,12 +313,12 @@ def _mapped_result_sha256(value: ExperimentalWorkflowMappedActionResult) -> str:
         {
             "kind": assignment.value.kind.value,
             "value": assignment.value.value,
-            "variable": assignment.variable_identity.value,
+            "variable": assignment.name.value,
         }
-        for assignment in value.external_output_binding.assignments
+        for assignment in value.external_output_binding.variables
     ]
     transition_identity = (
-        value.external_output_binding.transition_identity.value
+        value.external_output_binding.transition_identifier.value
     )
     state = {
         "contract": "projectkoios.workflow.experimental-mapped-action-result:1",

@@ -10,8 +10,10 @@ from projectkoios.workflow.persistence.store import (
     AtomicRevisionStore,
     Revision,
     RevisionCommit,
+    RevisionCommitResult,
     RevisionCommitStatus,
     RevisionReadRequest,
+    RevisionReadResult,
     RevisionReadStatus,
     RevisionSelector,
 )
@@ -169,17 +171,30 @@ class WorkflowRuntimeRepository:
             None
             if expected_event_identity is None
             else expected_event_identity.value,
-            self._serializer.schema_identity,
+            self._serializer.schema_identity_for(event),
             hashlib.sha256(payload).hexdigest(),
             payload,
         )
-        result = self._store.commit(
-            RevisionCommit(
-                revision.predecessor_revision_identity,
-                revision,
-                idempotency_identity,
+        try:
+            result = self._store.commit(
+                RevisionCommit(
+                    revision.predecessor_revision_identity,
+                    revision,
+                    idempotency_identity,
+                )
             )
-        )
+        except OSError:
+            return WorkflowEventAppendResult(
+                WorkflowEventAppendStatus.INDETERMINATE,
+                event,
+                ("store_commit_raised",),
+            )
+        if type(result) is not RevisionCommitResult:
+            return WorkflowEventAppendResult(
+                WorkflowEventAppendStatus.ERROR,
+                event,
+                ("invalid_store_commit_result",),
+            )
         status = {
             RevisionCommitStatus.COMMITTED: WorkflowEventAppendStatus.APPENDED,
             RevisionCommitStatus.IDEMPOTENT: (
@@ -191,19 +206,45 @@ class WorkflowRuntimeRepository:
             ),
             RevisionCommitStatus.ERROR: WorkflowEventAppendStatus.ERROR,
         }[result.status]
+        if (
+            status
+            in {
+                WorkflowEventAppendStatus.APPENDED,
+                WorkflowEventAppendStatus.IDEMPOTENT,
+            }
+            and result.revision != revision
+        ):
+            return WorkflowEventAppendResult(
+                WorkflowEventAppendStatus.ERROR,
+                event,
+                ("committed_revision_mismatch",),
+            )
         return WorkflowEventAppendResult(status, event, result.diagnostics)
 
     def load(self, stream_identity: str) -> WorkflowHistoryLoadResult:
         """Reconstruct and validate one complete predecessor chain."""
         if type(stream_identity) is not str or not stream_identity:
             raise ValueError("stream_identity must be nonempty")
-        latest = self._store.read(
-            RevisionReadRequest(
-                _read_identity(stream_identity, "latest"),
-                stream_identity,
-                RevisionSelector.LATEST,
+        try:
+            latest = self._store.read(
+                RevisionReadRequest(
+                    _read_identity(stream_identity, "latest"),
+                    stream_identity,
+                    RevisionSelector.LATEST,
+                )
             )
-        )
+        except OSError:
+            return WorkflowHistoryLoadResult(
+                WorkflowHistoryLoadStatus.ERROR,
+                stream_identity,
+                ("store_read_raised",),
+            )
+        if type(latest) is not RevisionReadResult:
+            return WorkflowHistoryLoadResult(
+                WorkflowHistoryLoadStatus.ERROR,
+                stream_identity,
+                ("invalid_store_read_result",),
+            )
         if latest.status is RevisionReadStatus.ABSENT:
             return WorkflowHistoryLoadResult(
                 WorkflowHistoryLoadStatus.ABSENT,
@@ -235,7 +276,9 @@ class WorkflowRuntimeRepository:
                     ("runtime_history_limit",),
                 )
             visited.add(revision.revision_identity)
-            if revision.schema_identity != self._serializer.schema_identity:
+            if revision.schema_identity not in (
+                self._serializer.supported_schema_identities
+            ):
                 return WorkflowHistoryLoadResult(
                     WorkflowHistoryLoadStatus.INCOMPATIBLE,
                     stream_identity,
@@ -258,6 +301,14 @@ class WorkflowRuntimeRepository:
                     stream_identity,
                     ("runtime_event_decode",),
                 )
+            if revision.schema_identity != (
+                self._serializer.schema_identity_for(event)
+            ):
+                return WorkflowHistoryLoadResult(
+                    WorkflowHistoryLoadStatus.CORRUPT,
+                    stream_identity,
+                    ("runtime_event_schema_binding",),
+                )
             if (
                 event.identity.value != revision.revision_identity
                 or event.run_identity.value != stream_identity
@@ -277,14 +328,27 @@ class WorkflowRuntimeRepository:
             predecessor = revision.predecessor_revision_identity
             if predecessor is None:
                 break
-            prior = self._store.read(
-                RevisionReadRequest(
-                    _read_identity(stream_identity, predecessor),
-                    stream_identity,
-                    RevisionSelector.EXPLICIT,
-                    predecessor,
+            try:
+                prior = self._store.read(
+                    RevisionReadRequest(
+                        _read_identity(stream_identity, predecessor),
+                        stream_identity,
+                        RevisionSelector.EXPLICIT,
+                        predecessor,
+                    )
                 )
-            )
+            except OSError:
+                return WorkflowHistoryLoadResult(
+                    WorkflowHistoryLoadStatus.ERROR,
+                    stream_identity,
+                    ("store_read_raised",),
+                )
+            if type(prior) is not RevisionReadResult:
+                return WorkflowHistoryLoadResult(
+                    WorkflowHistoryLoadStatus.ERROR,
+                    stream_identity,
+                    ("invalid_store_read_result",),
+                )
             failure = _load_failure(prior.status)
             if failure is not None or prior.revision is None:
                 return WorkflowHistoryLoadResult(

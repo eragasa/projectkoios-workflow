@@ -8,11 +8,9 @@
 
 ## Responsibility
 
-Runtime owns durable Workflow runs around the pure CPN kernel: marking
-revisions, selected bindings, reservations, Task invocations, transition
-occurrences, attempts, pure firer coordination, effect lifecycle correlation,
-child Workflow runs, terminal delivery, cancellation, reconciliation,
-checkpoints, and replay.
+Runtime owns durable Workflow runs around the restricted SNAKES CPN execution boundary: canonical marking revisions, selected bindings, reservations, Task invocations, transition occurrences, attempts, effect lifecycle correlation, child Workflow runs, terminal delivery, cancellation, reconciliation, checkpoints, and replay.
+
+The [`runtime.development`](development/) boundary applies those generic capabilities to repeated architecture, exploratory implementation, review, production-slice, and refactoring occurrences. Mothership Tasks remain immutable non-executable definitions; runtime iteration never becomes a cyclic Task dependency graph or mutable Task status.
 
 A parent run contains Task invocations. Atomic Tasks use pure or effectful
 execution routes. A workflow-backed Task retains exact child intent before any
@@ -41,7 +39,4 @@ redispatched; missing or indeterminate evidence requires exact reconciliation.
 Workflow currently supplies no production owner creator or authoritative
 registry adapter.
 
-Runtime does not own source compilation, provider discovery, domain result
-semantics, scientific acceptance, or pure kernel rules. Actions, events, UI work
-items, lifecycle commands, and CPN transitions are projections or evidence, not
-substitutes for Task, occurrence, attempt, or run identity.
+Runtime does not own Mothership Task semantics, source compilation, provider discovery, domain result semantics, scientific acceptance, human acceptance, or SNAKES net rules. Actions, events, UI work items, lifecycle commands, and CPN transitions are projections or evidence, not substitutes for Task, occurrence, attempt, or run identity.

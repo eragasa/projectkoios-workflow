@@ -2,10 +2,40 @@
 
 ## Responsibility
 
-This level maps the architecture to distribution boundaries.
+Implement namespace packages with explicit one-way dependencies and narrow curated exports.
 
-The current repository imports no runtime dependency providing `projectkoios.base`; resolving that packaging boundary is a prerequisite for implementing the target SDK. The preferred direction is a small stable contracts distribution rather than coupling the Workflow service to an application aggregate.
+```mermaid
+flowchart TD
+    B[projectkoios base and serialization contracts]
+    C[projectkoios.petrinet.cpn]
+    S[projectkoios.petrinet.snakes]
+    W[projectkoios.workflow]
+    O[Scientific and ingestion owners]
+    T[Third-party projectkoios-snakes]
 
-No scientific package may become a dependency of the CPN kernel, compiler, registry, persistence layer, or control plane. External packages publish canonical descriptors and typed envelopes. Environment-specific code is hosted by workers in pinned isolated environments.
+    B --> C
+    B --> W
+    C --> S
+    T --> S
+    C --> W
+    S --> W
+    W -. SDK contracts only .-> O
+```
 
-Namespace packages must avoid broad re-exports. Curated public surfaces belong at deliberate SDK, client, or composition roots.
+The base Workflow installation must not require scientific owner packages. The SNAKES dependency remains optional until its production gate closes, and no SNAKES live object crosses into canonical or durable records.
+
+```mermaid
+sequenceDiagram
+    participant O as Owner package
+    participant W as projectkoios.workflow
+    participant C as projectkoios.petrinet.cpn
+    participant S as projectkoios.petrinet.snakes
+
+    O->>W: bounded owner contract or result
+    W->>C: canonical definition and marking
+    W->>S: enable or fire selected binding
+    S-->>W: canonical CPN result
+    W-->>O: retained opaque outcome reference
+```
+
+Namespace packages avoid broad re-exports. Compatibility moves preserve canonical bytes, identities, and behavior before old import paths are retired.

@@ -13,6 +13,11 @@ from _pure_action_fixtures import (
     _service,
     _source,
 )
+from projectkoios.petrinet.cpn.color.identifier import CpnColorIdentifier
+from projectkoios.petrinet.cpn.definitions import (
+    CpnSelectionPolicy,
+)
+from projectkoios.petrinet.cpn.values import CpnValueKind
 from projectkoios.workflow.compilation import (
     ExperimentalWorkflowCpnDefinitionEncoder,
     ExperimentalWorkflowPureActionCpnPlanFactory,
@@ -21,11 +26,6 @@ from projectkoios.workflow.compilation import (
 from projectkoios.workflow.execution import (
     ExperimentalWorkflowPureActionFiringService,
     ExperimentalWorkflowPureActionFiringStatus,
-)
-from projectkoios.workflow.petrinet.colored import (
-    ColoredPetriNetColorIdentity,
-    ColoredPetriNetSelectionPolicy,
-    ColoredPetriNetValueKind,
 )
 from projectkoios.workflow.runtime import (
     ExperimentalWorkflowPureActionRevalidationStatus,
@@ -43,7 +43,7 @@ def test_cpn_plan_closes_definition_bytes_and_execution_profile() -> None:
     )
     changed_definition = replace(
         definition,
-        selection_policy=ColoredPetriNetSelectionPolicy.DIRECTED_ALLOWED,
+        selection_policy=CpnSelectionPolicy.DIRECTED_ALLOWED,
     )
     changed_definition_plan = (
         ExperimentalWorkflowPureActionCpnPlanFactory().execute(
@@ -81,8 +81,8 @@ def test_cpn_plan_closes_definition_bytes_and_execution_profile() -> None:
         places=(
             replace(
                 definition.places[0],
-                allowed_color_identities=(
-                    ColoredPetriNetColorIdentity("unknown.color"),
+                allowed_color_identifiers=(
+                    CpnColorIdentifier("unknown.color"),
                 ),
             ),
         ),
@@ -131,7 +131,7 @@ def test_pure_firing_computes_candidate_successor_without_consuming() -> None:
         ExperimentalWorkflowPureActionFiringStatus.FIRED_CANDIDATE
     )
     assert outcome.identity.value == (
-        "83f48104089bcda48cbd5a2b80509da4a3897048b36009ed8340f0ff9ff9a59e"
+        "7c64f6614d0516ef51ccfa6b6b9ce77cea4721eb9e0f5dee99098e9018b35572"
     )
     assert outcome.firing_result is not None
     assert outcome.firing_result.successor_marking is not None
@@ -162,7 +162,7 @@ def test_pure_firing_rejects_definition_content_substitution() -> None:
     )
     substituted_definition = replace(
         definition,
-        selection_policy=ColoredPetriNetSelectionPolicy.DIRECTED_ALLOWED,
+        selection_policy=CpnSelectionPolicy.DIRECTED_ALLOWED,
     )
     substituted_plan = ExperimentalWorkflowPureActionCpnPlanFactory().execute(
         input_plan=fixture.authorized.admitted_inputs.input_bindings.input_plan,
@@ -185,7 +185,7 @@ def test_pure_firing_rejects_definition_content_substitution() -> None:
 
 def test_pure_firing_preserves_cpn_output_color_rejection() -> None:
     definition, marking, evidence = _cpn_firing_fixture(
-        color_kind=ColoredPetriNetValueKind.INTEGER
+        color_kind=CpnValueKind.INTEGER
     )
     fixture = _invocation_fixture(
         evidence=evidence,

@@ -2,30 +2,30 @@
 
 from __future__ import annotations
 
-from projectkoios.workflow.petrinet.colored import (
-    ColoredPetriNetValue,
-    ColoredPetriNetValueKind,
+from projectkoios.petrinet.cpn.values import (
+    CpnValue,
+    CpnValueKind,
 )
 
 MAX_CPN_REPRESENTATION_ITEMS = 65_536
 MAX_CPN_REPRESENTATION_TEXT_BYTES = 512
 
 
-def value_state(value: ColoredPetriNetValue) -> dict[str, object]:
+def value_state(value: CpnValue) -> dict[str, object]:
     """Return the exact JSON-ready representation of one closed CPN value."""
     active = value.value
-    if value.kind is ColoredPetriNetValueKind.REAL:
+    if value.kind is CpnValueKind.REAL:
         assert type(active) is float
         represented: object = active.hex()
-    elif value.kind is ColoredPetriNetValueKind.INTEGER:
+    elif value.kind is CpnValueKind.INTEGER:
         assert type(active) is int
         represented = str(active)
-    elif value.kind is ColoredPetriNetValueKind.STRING_SEQUENCE:
+    elif value.kind is CpnValueKind.STRING_SEQUENCE:
         assert type(active) is tuple
         represented = [
             bounded_text(item, "string-sequence item") for item in active
         ]
-    elif value.kind is ColoredPetriNetValueKind.STRING:
+    elif value.kind is CpnValueKind.STRING:
         assert type(active) is str
         represented = bounded_text(active, "string literal")
     else:
@@ -33,36 +33,36 @@ def value_state(value: ColoredPetriNetValue) -> dict[str, object]:
     return {"kind": value.kind.value, "value": represented}
 
 
-def value_from_state(value: object) -> ColoredPetriNetValue:
+def value_from_state(value: object) -> CpnValue:
     """Reconstruct one closed CPN value from its exact represented state."""
     state = closed_object(value, {"kind", "value"})
-    kind = ColoredPetriNetValueKind(exact_text(state["kind"]))
+    kind = CpnValueKind(exact_text(state["kind"]))
     represented = state["value"]
     active: None | bool | int | float | str | tuple[str, ...]
-    if kind is ColoredPetriNetValueKind.NONE:
+    if kind is CpnValueKind.NONE:
         if represented is not None:
             raise TypeError("none value must be null")
         active = None
-    elif kind is ColoredPetriNetValueKind.BOOLEAN:
+    elif kind is CpnValueKind.BOOLEAN:
         if type(represented) is not bool:
             raise TypeError("boolean value must be a Boolean")
         active = represented
-    elif kind is ColoredPetriNetValueKind.INTEGER:
+    elif kind is CpnValueKind.INTEGER:
         text = exact_text(represented)
         active = int(text)
         if str(active) != text:
             raise ValueError("integer value is not canonical")
-    elif kind is ColoredPetriNetValueKind.REAL:
+    elif kind is CpnValueKind.REAL:
         text = exact_text(represented)
         active = float.fromhex(text)
         if active.hex() != text:
             raise ValueError("real value is not canonical")
-    elif kind is ColoredPetriNetValueKind.STRING:
+    elif kind is CpnValueKind.STRING:
         active = exact_text(represented)
     else:
         active = tuple(exact_text(item) for item in closed_array(represented))
         bounded_count(active, "string-sequence entries")
-    return ColoredPetriNetValue(kind=kind, value=active)
+    return CpnValue(kind=kind, value=active)
 
 
 def closed_object(value: object, fields: set[str]) -> dict[str, object]:

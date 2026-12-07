@@ -3,17 +3,12 @@
 ## Responsibility
 
 Provide nominal runtime-enforced source ABCs, not structural protocols. The
-candidate relationship is `AbstractWorkflow(AbstractTask)`: every Workflow can
-occupy one Task position in a parent composition, while an atomic Task cannot
-claim Workflow composition behavior.
+candidate relationship is `AbstractWorkflow(AbstractTask)`: every Workflow execution role can occupy one role position in a parent composition, while an atomic role cannot claim Workflow composition behavior. The names do not transfer canonical Task ownership from `projectkoios.tasks`.
 
-A final definition constructor validates exact built-in fields, immutable Task
-instance order, unique identities, route closure, and child definition
-references. It returns frozen generic definitions and retains no owner object,
+A final definition constructor validates exact built-in fields, exact external Task references, immutable role-instance order, unique identities, route closure, and child definition references. It returns frozen Workflow execution definitions and retains no owner object,
 callable, handler, firer, repository, provider, path, or payload body.
 
-Atomic Task declarations distinguish pure `Firer` execution from effectful
-lifecycle execution. Workflow declarations instead provide composition and
+Atomic role declarations distinguish pure `Firer` execution from effectful lifecycle execution. Workflow declarations instead provide composition and
 child export contracts. They do not pretend that a complete child Workflow is
 an atomic provider call. Direct and indirect self-nesting are rejected.
 

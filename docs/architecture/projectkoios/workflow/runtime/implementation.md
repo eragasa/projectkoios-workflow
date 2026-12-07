@@ -14,12 +14,9 @@ execution routes:
 3. workflow-backed Task execution through a distinct correlated child Workflow
    run and explicit terminal delivery.
 
-Every state change is immutable evidence. Markings and query tables are derived
-projections. Authoritative replay rehydrates exact definitions, plans, bindings,
-Task instances, invocations, occurrences, attempts, results, child correlations,
-evidence, and markings without invoking an owner or repeating an effect.
-Missing or corrupt required evidence fails closed; replay never repairs history
-from current defaults.
+Every state change is immutable evidence. The restricted SNAKES adapter reconstructs only ephemeral in-memory nets; canonical markings and query tables are derived durable projections owned by Workflow. Authoritative replay rehydrates exact definitions, plans, bindings, Task references, invocations, occurrences, attempts, results, child correlations, evidence, and markings without invoking an owner or repeating an effect. Missing or corrupt required evidence fails closed; replay never repairs history from current defaults.
+
+The [development-cycle runtime](development/) uses the same occurrence and effect boundaries for architecture, exploratory implementation, technical review, production slices, and refactoring. Review routing is executable CPN state; it is not a hidden phase state machine beside the net.
 
 The implemented experimental pure-action chain is the candidate executor for
 route 1. Its existing names and bytes remain compatible. Pure owner

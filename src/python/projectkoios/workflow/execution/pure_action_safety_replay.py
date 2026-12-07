@@ -7,7 +7,9 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import final
 
-from projectkoios.workflow.petrinet.colored import ColoredPetriNetMarking
+from projectkoios.petrinet.cpn.markings import (
+    CpnMarking,
+)
 from projectkoios.workflow.runtime import (
     ExperimentalWorkflowPureActionCommittedSnapshot,
     ExperimentalWorkflowPureActionCurrentPredecessor,
@@ -15,6 +17,7 @@ from projectkoios.workflow.runtime import (
     ExperimentalWorkflowPureActionReservationLifecycleEvent,
     ExperimentalWorkflowPureActionReservationLifecycleState,
 )
+from projectkoios.workflow_sdk.identities import WorkflowMarkingIdentity
 
 from .pure_action_cpn_replay_evidence import (
     ExperimentalWorkflowPureActionCpnReplayEvidence,
@@ -32,8 +35,8 @@ class ExperimentalWorkflowPureActionSafetyStateSnapshot:
     ]
     committed_snapshot: ExperimentalWorkflowPureActionCommittedSnapshot
     replay_evidence: ExperimentalWorkflowPureActionCpnReplayEvidence
-    predecessor_marking: ColoredPetriNetMarking
-    successor_marking: ColoredPetriNetMarking
+    predecessor_marking: CpnMarking
+    successor_marking: CpnMarking
 
     def __post_init__(self) -> None:
         if (
@@ -71,14 +74,20 @@ class ExperimentalWorkflowPureActionSafetyStateSnapshot:
         ):
             raise TypeError("replay_evidence must be CPN replay evidence")
         if (
-            type(self.predecessor_marking) is not ColoredPetriNetMarking
-            or type(self.successor_marking) is not ColoredPetriNetMarking
+            type(self.predecessor_marking) is not CpnMarking
+            or type(self.successor_marking) is not CpnMarking
         ):
-            raise TypeError("markings must be ColoredPetriNetMarking")
+            raise TypeError("markings must be CpnMarking")
         record = self.committed_snapshot.record
         reservation = self.lifecycle[0].reservation
         lifecycle_state = (
             ExperimentalWorkflowPureActionReservationLifecycleState
+        )
+        predecessor_identity = WorkflowMarkingIdentity(
+            self.predecessor_marking.identifier.value
+        )
+        successor_identity = WorkflowMarkingIdentity(
+            self.successor_marking.identifier.value
         )
         if (
             self.initial_predecessor.net_instance_identity
@@ -103,10 +112,8 @@ class ExperimentalWorkflowPureActionSafetyStateSnapshot:
             != record.cpn_plan_identity
             or self.replay_evidence.cpn_firing_result_identity
             != record.cpn_firing_result_identity
-            or self.predecessor_marking.identity.value
-            != record.predecessor_marking_identity.value
-            or self.successor_marking.identity.value
-            != record.successor_marking_identity.value
+            or predecessor_identity != record.predecessor_marking_identity
+            or successor_identity != record.successor_marking_identity
         ):
             raise ValueError("safety-state components are not correlated")
 

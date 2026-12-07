@@ -77,11 +77,11 @@ def test_reconstructs_one_correlated_committed_safety_snapshot(
         == commit.successor_revision
     )
     assert (
-        result.snapshot.predecessor_marking.identity.value
+        result.snapshot.predecessor_marking.identifier.value
         == commit.predecessor_marking_identity.value
     )
     assert (
-        result.snapshot.successor_marking.identity.value
+        result.snapshot.successor_marking.identifier.value
         == commit.successor_marking_identity.value
     )
     assert fixture.invocation_fixture.firer.calls == owner_calls == 1

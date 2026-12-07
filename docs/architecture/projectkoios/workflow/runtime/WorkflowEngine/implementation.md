@@ -36,7 +36,7 @@ For one pure atomic Task it must:
 4. invoke the mapping only for a current success and validate its candidate
    external variable against the compiled transition;
 5. revalidate the reservation immediately before firing;
-6. call `ColoredPetriNetTransitionFirer` only for admitted success; and
+6. call `CpnTransitionFirer` only for admitted success; and
 7. atomically retain SDK request/result/evidence, mapping identity, external
    binding, firing audit, successor marking, and occurrence history.
 
@@ -114,8 +114,8 @@ by the eventual complete execution plan.
 outcome with the exact authorized inputs, active reservation, selected-binding
 evidence, supplied flat definition, and supplied predecessor marking. It repeats
 source and predecessor revalidation before constructing
-`ColoredPetriNetFiringInput`, invokes the provenance-bound pure
-`ColoredPetriNetTransitionFirer`, and revalidates again after computation.
+`CpnFiringInput`, invokes the provenance-bound pure
+`CpnTransitionFirer`, and revalidates again after computation.
 
 The CPN firer remains authoritative for definition and marking validation,
 enablement and selection replay, external-output assignment and color
@@ -191,7 +191,7 @@ external-output bindings, directed-selection identity or absence, and the
 expected firing-result identity. Its strict canonical codec verifies the
 complete candidate plan identity and exact bytes. The pure replay service
 rebuilds enablement and selection, invokes only
-`ColoredPetriNetTransitionFirer`, and compares the complete result identity and
+`CpnTransitionFirer`, and compares the complete result identity and
 successor. Unsupported but internally consistent retained profiles remain
 `INCOMPATIBLE`; transcript corruption remains distinct from unexpected replay
 errors.

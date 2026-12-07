@@ -4,13 +4,19 @@ from __future__ import annotations
 
 from typing import final
 
-from projectkoios.workflow.petrinet.colored import (
-    ColoredPetriNetBinding,
-    ColoredPetriNetBindingAssignment,
-    ColoredPetriNetTransitionDefinition,
-    ColoredPetriNetTransitionIdentity,
-    ColoredPetriNetValue,
-    ColoredPetriNetValueKind,
+from projectkoios.petrinet.cpn.definitions import (
+    CpnTransitionDefinition,
+)
+from projectkoios.petrinet.cpn.markings import (
+    CpnBinding,
+    CpnBindingVariable,
+)
+from projectkoios.petrinet.cpn.transition.identifier import (
+    CpnTransitionIdentifier,
+)
+from projectkoios.petrinet.cpn.values import (
+    CpnValue,
+    CpnValueKind,
 )
 from projectkoios.workflow_sdk.firing import (
     WorkflowFiringRequest,
@@ -49,7 +55,7 @@ class ExperimentalWorkflowAsciiOutputMapper:
         self,
         *,
         mapping: ExperimentalWorkflowAsciiOutputMappingDescriptor,
-        transition: ColoredPetriNetTransitionDefinition,
+        transition: CpnTransitionDefinition,
         expected_context: WorkflowOccurrenceContext,
         request: WorkflowFiringRequest,
         result: WorkflowFiringSucceeded,
@@ -79,10 +85,8 @@ class ExperimentalWorkflowAsciiOutputMapper:
         )
         if validated_mapping != mapping:
             raise ValueError("mapping differs from its content identity")
-        if type(transition) is not ColoredPetriNetTransitionDefinition:
-            raise TypeError(
-                "transition must be ColoredPetriNetTransitionDefinition"
-            )
+        if type(transition) is not CpnTransitionDefinition:
+            raise TypeError("transition must be CpnTransitionDefinition")
         if type(expected_context) is not WorkflowOccurrenceContext:
             raise TypeError(
                 "expected_context must be WorkflowOccurrenceContext"
@@ -131,9 +135,9 @@ class ExperimentalWorkflowAsciiOutputMapper:
             raise ValueError("request definition identity differs from mapping")
         if request.context.transition_identity != binding.transition_identity:
             raise ValueError("request transition identity differs from mapping")
-        if transition.identity.value != binding.transition_identity.value:
+        if transition.identifier.value != binding.transition_identity.value:
             raise ValueError("CPN transition identity differs from mapping")
-        if transition.external_output_variable_identities != (
+        if transition.external_output_variable_names != (
             mapping.external_variable_identity,
         ):
             raise ValueError(
@@ -171,15 +175,15 @@ class ExperimentalWorkflowAsciiOutputMapper:
             source_output.payload,
             mapping.output_contract.maximum_byte_length,
         )
-        external_output_binding = ColoredPetriNetBinding(
-            transition_identity=ColoredPetriNetTransitionIdentity(
+        external_output_binding = CpnBinding(
+            transition_identifier=CpnTransitionIdentifier(
                 binding.transition_identity.value
             ),
-            assignments=(
-                ColoredPetriNetBindingAssignment(
-                    variable_identity=mapping.external_variable_identity,
-                    value=ColoredPetriNetValue(
-                        kind=ColoredPetriNetValueKind.STRING,
+            variables=(
+                CpnBindingVariable(
+                    name=mapping.external_variable_identity,
+                    value=CpnValue(
+                        kind=CpnValueKind.STRING,
                         value=identity_text,
                     ),
                 ),

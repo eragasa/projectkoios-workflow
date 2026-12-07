@@ -24,12 +24,7 @@ or broad owner adoption.
 All iteration 2 records use the canonical
 [Workflow nomenclature](../../../contracts/workflow-nomenclature.md).
 
-The second iteration treats Task as the parent-visible unit of work and Workflow
-as a composite Task. A parent contains Task instances only. When one Task is
-backed by a Workflow, runtime creates a distinct child Workflow run correlated
-to both the parent Task invocation and one logical Task occurrence; it does not
-embed the child CPN in the parent run. Retries preserve that occurrence and its
-preallocated child target, while recurrence creates a new occurrence and target.
+The second iteration consumes Mothership Tasks as the parent-visible definitions of work and projects them into Workflow-owned execution roles. Workflow does not own a second Task semantic family. A parent composition contains execution-role projections with exact external Task references where applicable. When one role is backed by a Workflow, runtime creates a distinct child Workflow run correlated to both the referenced Task invocation and one logical occurrence; it does not embed the child CPN in the parent run. Retries preserve that occurrence and its preallocated child target, while recurrence creates a new occurrence and target.
 
 Owner evidence shapes this direction:
 
@@ -46,16 +41,15 @@ Simulations and Ingestion are the structurally independent two-owner gate for
 the common contract. KSD retained-run inventory is optional provisional evidence
 only and is not an iteration-2 gate.
 
-Execution is separate from retained Task definition. A pure atomic Task uses the
-validated SDK `Firer` boundary and the existing durable pure-action runtime. An
-effectful Task uses a separately accepted lifecycle handler. A workflow-backed
-Task creates and reconciles a child Workflow run. Its experimental creation coordinator
+Execution is separate from the retained Mothership Task definition. Workflow-local definitions are execution projections and must not copy objective, inputs, outputs, acceptance, non-goals, or graph semantics. A pure atomic route uses the validated SDK `Firer` boundary and the existing durable pure-action runtime. An effectful route uses a separately reviewed lifecycle handler. A workflow-backed route creates and reconciles a child Workflow run. Its experimental creation coordinator
 lives under `projectkoios.workflow.execution`; immutable contracts remain under
 `runtime`, and atomic adapters remain under `persistence`. The coordinator
 retains an exact dispatch before invoking a nominal creator and uses a distinct
-registry observer for no-create reconciliation. Actions, events, lifecycle
-commands, and CPN transitions are not reclassified as Tasks merely because they
-occur inside a Workflow.
+registry observer for no-create reconciliation. Actions, events, lifecycle commands, and CPN transitions are not reclassified as Tasks merely because they occur inside a Workflow.
+
+The architecture phase now selects `projectkoios-snakes` as the candidate authoritative CPN firing engine beneath Workflow's durable control plane. Workflow retains canonical definitions, deterministic binding selection, run state, effects, restart, and replay. Live SNAKES objects are ephemeral and never persisted. The native CPN package is limited to canonical interchange validation and conformance comparison during migration.
+
+A first general cyclic use case coordinates Mothership-owned architecture, implementation, and review Tasks. The Mothership graph remains immutable, acyclic, and non-executable; Workflow creates repeated phase occurrences and routes technical review outcomes through a SNAKES net until architecture evidence, production slices, refactoring, and required human gates satisfy the terminal predicate.
 
 ## Compatibility direction
 

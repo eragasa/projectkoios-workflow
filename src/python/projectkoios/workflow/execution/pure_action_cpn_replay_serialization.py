@@ -7,6 +7,22 @@ import binascii
 import json
 from typing import final
 
+from projectkoios.petrinet.cpn.binding.variable.name import (
+    CpnBindingVariableName,
+)
+from projectkoios.petrinet.cpn.firing.result.identity import (
+    CpnFiringResultContentIdentity,
+)
+from projectkoios.petrinet.cpn.markings import (
+    CpnBinding,
+    CpnBindingVariable,
+)
+from projectkoios.petrinet.cpn.selection.directive.identity import (
+    CpnSelectionDirectiveContentIdentity,
+)
+from projectkoios.petrinet.cpn.transition.identifier import (
+    CpnTransitionIdentifier,
+)
 from projectkoios.workflow.compilation import (
     ExperimentalWorkflowCpnDefinitionRepresentationProfileIdentity,
     ExperimentalWorkflowCpnExecutionProfile,
@@ -20,14 +36,6 @@ from projectkoios.workflow.compilation._cpn_representation import (
     exact_text,
     value_from_state,
     value_state,
-)
-from projectkoios.workflow.petrinet.colored import (
-    ColoredPetriNetBinding,
-    ColoredPetriNetBindingAssignment,
-    ColoredPetriNetBindingVariableIdentity,
-    ColoredPetriNetFiringResultIdentity,
-    ColoredPetriNetSelectionDirectiveIdentity,
-    ColoredPetriNetTransitionIdentity,
 )
 
 from .pure_action_cpn_replay_bundle import (
@@ -212,7 +220,7 @@ class ExperimentalWorkflowPureActionCpnReplayBundleJsonCodec:
                 successor_marking_bytes=_base64_decode(
                     bundle["successor_marking_bytes_base64"]
                 ),
-                transition_identity=ColoredPetriNetTransitionIdentity(
+                transition_identity=CpnTransitionIdentifier(
                     exact_text(bundle["transition_identity"])
                 ),
                 selected_binding=_binding_from_state(
@@ -221,14 +229,14 @@ class ExperimentalWorkflowPureActionCpnReplayBundleJsonCodec:
                 directive_identity=(
                     None
                     if directive_value is None
-                    else ColoredPetriNetSelectionDirectiveIdentity(
+                    else CpnSelectionDirectiveContentIdentity(
                         exact_text(directive_value)
                     )
                 ),
                 external_output_binding=_binding_from_state(
                     bundle["external_output_binding"]
                 ),
-                expected_firing_result_identity=ColoredPetriNetFiringResultIdentity(
+                expected_firing_result_identity=CpnFiringResultContentIdentity(
                     exact_text(bundle["expected_firing_result_identity"])
                 ),
             )
@@ -250,21 +258,21 @@ class ExperimentalWorkflowPureActionCpnReplayBundleJsonCodec:
         return decoded
 
 
-def _binding_state(value: ColoredPetriNetBinding) -> dict[str, object]:
+def _binding_state(value: CpnBinding) -> dict[str, object]:
     binding = _reconstruct_binding(value)
     return {
         "assignments": [
             {
                 "value": value_state(item.value),
-                "variable_identity": item.variable_identity.value,
+                "variable_identity": item.name.value,
             }
-            for item in binding.assignments
+            for item in binding.variables
         ],
-        "transition_identity": binding.transition_identity.value,
+        "transition_identity": binding.transition_identifier.value,
     }
 
 
-def _binding_from_state(value: object) -> ColoredPetriNetBinding:
+def _binding_from_state(value: object) -> CpnBinding:
     state = closed_object(value, {"assignments", "transition_identity"})
     assignments_value = closed_array(state["assignments"])
     if len(assignments_value) > _MAX_BINDING_ASSIGNMENTS:
@@ -273,18 +281,18 @@ def _binding_from_state(value: object) -> ColoredPetriNetBinding:
     for item in assignments_value:
         assignment = closed_object(item, {"value", "variable_identity"})
         assignments.append(
-            ColoredPetriNetBindingAssignment(
-                variable_identity=ColoredPetriNetBindingVariableIdentity(
+            CpnBindingVariable(
+                name=CpnBindingVariableName(
                     exact_text(assignment["variable_identity"])
                 ),
                 value=value_from_state(assignment["value"]),
             )
         )
-    return ColoredPetriNetBinding(
-        transition_identity=ColoredPetriNetTransitionIdentity(
+    return CpnBinding(
+        transition_identifier=CpnTransitionIdentifier(
             exact_text(state["transition_identity"])
         ),
-        assignments=tuple(assignments),
+        variables=tuple(assignments),
     )
 
 

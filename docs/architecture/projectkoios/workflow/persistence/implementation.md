@@ -4,9 +4,7 @@
 
 The initial local deployment may use private SQLite plus a private content-addressed blob store. Preserve confinement, no-follow paths, ownership/mode checks, full durability, foreign keys, CAS, exact idempotency, corruption detection, and explicit indeterminate commit status from the current persistence prototype.
 
-The production schema must be purpose-built rather than storing the whole
-platform in the existing opaque revision table. Backups require a drained,
-quiescent, schema-aware operation; state history is never rolled back.
+The production schema must be purpose-built rather than storing the whole platform in the existing opaque revision table. The first iterative-development schema must separate run revisions, canonical markings, selected SNAKES bindings, phase occurrences, effect requests, effect results, technical reviews, external human decision references, gate-admission firings, and artifact references. An external result is retained idempotently before a later admission firing; replay consumes that retained result and never repeats the effect. Human decisions are retained and admitted separately from technical reviews, and replay never requests or infers another decision. Backups require a drained, quiescent, schema-aware operation; state history is never rolled back.
 
 ## Experimental pure-action SQLite repository
 

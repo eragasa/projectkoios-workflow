@@ -5,9 +5,17 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import NoReturn, SupportsIndex
 
+from projectkoios.serialization.mapping_json import (
+    TypedJsonMappingDeserializer,
+    TypedJsonMappingSerializer,
+)
+from projectkoios.serialization.records import BaseTypedRecord
+from projectkoios.serialization.typed_values import SerializableValue
 from projectkoios.workflow.core import (
     WorkflowOperationIdentity,
     WorkflowRunIdentity,
@@ -22,6 +30,7 @@ WORKFLOW_RUNTIME_IMPLEMENTATION_IDENTITY = (
 _MAX_REFERENCES = 256
 _MAX_REASONS = 64
 _MAX_TEXT = 512
+_MAX_RETAINED_STATE_BYTES = 1_048_576
 _IDENTIFIER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,511}$", re.ASCII)
 
 
@@ -143,7 +152,115 @@ class WorkflowRuntimeEventKind(StrEnum):
     PLAN_DISABLED = "plan_disabled"
     PLAN_REJECTED = "plan_rejected"
     TRANSITION_RECORDED = "transition_recorded"
+    EFFECT_RESULT_RETAINED = "effect_result_retained"
     TERMINAL_FAILURE_RECORDED = "terminal_failure_recorded"
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowRuntimeStateSnapshot(BaseTypedRecord):
+    """One canonical state payload retained by the runtime event chain."""
+
+    schema_identity: str
+    content_identity: str
+    canonical_json: str
+
+    @classmethod
+    def create(
+        cls,
+        *,
+        schema_identity: str,
+        payload: bytes,
+    ) -> WorkflowRuntimeStateSnapshot:
+        """Construct a snapshot with its verified SHA-256 identity."""
+        if type(payload) is not bytes:
+            raise TypeError("payload must be built-in bytes")
+        try:
+            canonical_json = payload.decode("utf-8", errors="strict")
+        except UnicodeDecodeError as error:
+            raise ValueError("payload must be canonical UTF-8 JSON") from error
+        return cls(
+            schema_identity=schema_identity,
+            content_identity=hashlib.sha256(payload).hexdigest(),
+            canonical_json=canonical_json,
+        )
+
+    def __post_init__(self) -> None:
+        """Validate exact schema, digest, and payload bounds."""
+        _identity(self.schema_identity, "schema_identity")
+        if (
+            type(self.content_identity) is not str
+            or re.fullmatch(r"[0-9a-f]{64}", self.content_identity) is None
+        ):
+            raise ValueError("content_identity must be 64 lowercase hex")
+        if type(self.canonical_json) is not str:
+            raise TypeError("canonical_json must be a built-in string")
+        payload = self.canonical_json.encode("utf-8")
+        if not payload or len(payload) > _MAX_RETAINED_STATE_BYTES:
+            raise ValueError("canonical_json must be nonempty and bounded")
+        try:
+            represented = TypedJsonMappingDeserializer().deserialize(payload)
+        except (TypeError, ValueError, UnicodeDecodeError) as error:
+            raise ValueError(
+                "canonical_json must use Project Koios typed JSON"
+            ) from error
+        if TypedJsonMappingSerializer().serialize(represented) != payload:
+            raise ValueError(
+                "canonical_json must be canonical Project Koios typed JSON"
+            )
+        if hashlib.sha256(payload).hexdigest() != self.content_identity:
+            raise ValueError("content_identity must match canonical_json")
+
+    @property
+    def payload(self) -> bytes:
+        """Return the retained canonical Project Koios JSON bytes."""
+        return self.canonical_json.encode("utf-8")
+
+    def _mapping(self) -> Mapping[str, SerializableValue]:
+        """Return the standard typed representation of the snapshot."""
+        return {
+            "schema_identity": self.schema_identity,
+            "content_identity": self.content_identity,
+            "canonical_json": self.canonical_json,
+        }
+
+    @classmethod
+    def _from_mapping(
+        cls,
+        values: Mapping[str, SerializableValue],
+    ) -> WorkflowRuntimeStateSnapshot:
+        """Reconstruct one exact state snapshot."""
+        if set(values) != {
+            "schema_identity",
+            "content_identity",
+            "canonical_json",
+        }:
+            raise ValueError("runtime state snapshot fields are invalid")
+        schema_identity = values["schema_identity"]
+        content_identity = values["content_identity"]
+        canonical_json = values["canonical_json"]
+        if type(schema_identity) is not str:
+            raise TypeError("schema_identity must be a built-in string")
+        if type(content_identity) is not str:
+            raise TypeError("content_identity must be a built-in string")
+        if type(canonical_json) is not str:
+            raise TypeError("canonical_json must be a built-in string")
+        return cls(
+            schema_identity=schema_identity,
+            content_identity=content_identity,
+            canonical_json=canonical_json,
+        )
+
+    def __reduce__(self) -> NoReturn:
+        """Reject pickle in favor of canonical runtime-event JSON."""
+        raise TypeError(
+            "WorkflowRuntimeStateSnapshot does not support pickle; "
+            "retain it through WorkflowRuntimeEventSerializer"
+        )
+
+    def __reduce_ex__(self, protocol: SupportsIndex) -> NoReturn:
+        """Reject protocol-specific pickle persistence."""
+        del protocol
+        self.__reduce__()
 
 
 @dataclass(frozen=True, slots=True)
@@ -164,6 +281,7 @@ class WorkflowRuntimeEvent:
     reason_codes: tuple[str, ...]
     contract_version: str = WORKFLOW_RUNTIME_CONTRACT_VERSION
     producer_implementation: str = WORKFLOW_RUNTIME_IMPLEMENTATION_IDENTITY
+    retained_state: WorkflowRuntimeStateSnapshot | None = None
 
     @classmethod
     def create(
@@ -180,6 +298,7 @@ class WorkflowRuntimeEvent:
         operation_identity: WorkflowOperationIdentity | None = None,
         evidence_references: tuple[WorkflowRuntimeEvidenceReference, ...] = (),
         reason_codes: tuple[str, ...] = (),
+        retained_state: WorkflowRuntimeStateSnapshot | None = None,
     ) -> WorkflowRuntimeEvent:
         """Construct a content-identified event."""
         evidence = _evidence(evidence_references)
@@ -196,6 +315,7 @@ class WorkflowRuntimeEvent:
             operation_identity,
             evidence,
             reasons,
+            retained_state,
         )
         return cls(
             WorkflowRuntimeEventIdentity(
@@ -212,6 +332,7 @@ class WorkflowRuntimeEvent:
             operation_identity,
             evidence,
             reasons,
+            retained_state=retained_state,
         )
 
     def __post_init__(self) -> None:
@@ -267,6 +388,12 @@ class WorkflowRuntimeEvent:
             WORKFLOW_RUNTIME_IMPLEMENTATION_IDENTITY
         ):
             raise ValueError("unsupported runtime producer implementation")
+        if self.retained_state is not None and (
+            type(self.retained_state) is not WorkflowRuntimeStateSnapshot
+        ):
+            raise TypeError(
+                "retained_state must be WorkflowRuntimeStateSnapshot or None"
+            )
         expected = WorkflowRuntimeEventIdentity(
             _content_identity(
                 "workflow-runtime-event:1",
@@ -282,6 +409,7 @@ class WorkflowRuntimeEvent:
                     self.operation_identity,
                     self.evidence_references,
                     self.reason_codes,
+                    self.retained_state,
                 ),
             )
         )
@@ -330,8 +458,9 @@ def _event_parts(
     operation: WorkflowOperationIdentity | None,
     evidence: tuple[WorkflowRuntimeEvidenceReference, ...],
     reasons: tuple[str, ...],
+    retained_state: WorkflowRuntimeStateSnapshot | None = None,
 ) -> list[object]:
-    return [
+    parts: list[object] = [
         kind.value,
         run_identity.value,
         ordinal,
@@ -349,3 +478,12 @@ def _event_parts(
         WORKFLOW_RUNTIME_CONTRACT_VERSION,
         WORKFLOW_RUNTIME_IMPLEMENTATION_IDENTITY,
     ]
+    if retained_state is not None:
+        parts.append(
+            [
+                "retained-state",
+                retained_state.schema_identity,
+                retained_state.content_identity,
+            ]
+        )
+    return parts
