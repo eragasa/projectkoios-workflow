@@ -409,37 +409,17 @@ class DevelopmentRunCoordinator:
         run_identity: WorkflowRunIdentity,
     ) -> DevelopmentRunCoordinatorResult:
         """Re-fire retained canonical history without invoking effects."""
-        loaded = self._load(run_identity=run_identity)
+        loaded = self._load(
+            run_identity=run_identity,
+            validate_replay=False,
+        )
         if isinstance(loaded, DevelopmentRunCoordinatorResult):
             return loaded
         state: DevelopmentRunState = loaded.state
-        marking: CpnMarking = state.initial_marking
-        try:
-            for retained in state.firings:
-                successor, firing = self._fire(
-                    marking=marking,
-                    expected_transition=retained.transition_identifier.value,
-                )
-                if (
-                    firing != retained
-                    or successor != retained.successor_marking
-                ):
-                    return DevelopmentRunCoordinatorResult(
-                        status=DevelopmentRunCoordinatorStatus.DIVERGED,
-                        diagnostics=("retained_firing_diverged",),
-                        state=state,
-                    )
-                marking = successor
-        except TypeError, ValueError, RuntimeError:
+        if not self._state_replays_exactly(state=state):
             return DevelopmentRunCoordinatorResult(
                 status=DevelopmentRunCoordinatorStatus.DIVERGED,
-                diagnostics=("retained_firing_rejected",),
-                state=state,
-            )
-        if marking != state.current_marking:
-            return DevelopmentRunCoordinatorResult(
-                status=DevelopmentRunCoordinatorStatus.DIVERGED,
-                diagnostics=("replayed_marking_mismatch",),
+                diagnostics=("retained_state_diverged",),
                 state=state,
             )
         return DevelopmentRunCoordinatorResult(
@@ -452,18 +432,54 @@ class DevelopmentRunCoordinator:
         self,
         *,
         run_identity: WorkflowRunIdentity,
+        validate_replay: bool = True,
     ) -> _DevelopmentRunSnapshot | DevelopmentRunCoordinatorResult:
-        """Load and decode one authoritative runtime history head."""
+        """Load and verify one authoritative runtime history head."""
         if type(run_identity) is not WorkflowRunIdentity:
             raise TypeError("run_identity must be WorkflowRunIdentity")
+        if type(validate_replay) is not bool:
+            raise TypeError("validate_replay must be bool")
         loaded = self._runtime_history.load(run_identity.value)
         if loaded.status is WorkflowHistoryLoadStatus.LOADED:
             assert loaded.history is not None
-            return self._decode_history(history=loaded.history)
+            decoded: _DevelopmentRunSnapshot | DevelopmentRunCoordinatorResult
+            decoded = self._decode_history(history=loaded.history)
+            if (
+                validate_replay
+                and isinstance(decoded, _DevelopmentRunSnapshot)
+                and not self._state_replays_exactly(state=decoded.state)
+            ):
+                return DevelopmentRunCoordinatorResult(
+                    status=DevelopmentRunCoordinatorStatus.ERROR,
+                    diagnostics=("development_state_replay_invalid",),
+                    state=decoded.state,
+                )
+            return decoded
         return self._load_failure(
             status=loaded.status,
             diagnostics=loaded.diagnostics,
         )
+
+    def _state_replays_exactly(self, *, state: DevelopmentRunState) -> bool:
+        """Return whether retained firings reconstruct the exact state head."""
+        marking: CpnMarking = state.initial_marking
+        try:
+            for retained in state.firings:
+                successor: CpnMarking
+                firing: DevelopmentFiringRecord
+                successor, firing = self._fire(
+                    marking=marking,
+                    expected_transition=retained.transition_identifier.value,
+                )
+                if (
+                    firing != retained
+                    or successor != retained.successor_marking
+                ):
+                    return False
+                marking = successor
+        except TypeError, ValueError, RuntimeError:
+            return False
+        return marking == state.current_marking
 
     @staticmethod
     def _decode_history(

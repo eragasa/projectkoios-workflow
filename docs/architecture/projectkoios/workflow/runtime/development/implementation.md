@@ -57,8 +57,11 @@ event chain:
   Project Koios typed JSON;
 - each development event retains the complete canonical `DevelopmentRunState`;
 - runtime revision compare-and-append remains the sole durable write boundary;
-- restart decodes the latest state-bearing event; and
-- replay re-fires retained canonical firing history without invoking effects.
+- restart decodes the latest state-bearing event and validates the complete
+  deterministic route prefix;
+- ordinary operations semantically re-fire retained history before pending
+  effect access; and
+- explicit replay re-fires retained canonical history without invoking effects.
 
 ```mermaid
 sequenceDiagram
@@ -70,12 +73,16 @@ sequenceDiagram
 
     T->>C: advance(run)
     C->>H: load verified runtime history
+    C->>S: semantically re-fire retained history
+    S-->>C: exact retained head verified
     C->>S: fire selected dispatch transition
     S-->>C: canonical successor marking
     C->>H: append state-bearing transition event
     C-->>T: dispatch committed
     T->>C: settle_effect(run)
     C->>H: load committed request
+    C->>S: semantically re-fire retained history
+    S-->>C: pending request state verified
     C->>E: observe exact request identity
     alt no external result exists
         C->>E: idempotent dispatch

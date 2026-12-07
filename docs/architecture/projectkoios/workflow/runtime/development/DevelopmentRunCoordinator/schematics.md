@@ -16,7 +16,9 @@ sequenceDiagram
 
     C->>H: load verified runtime history
     H-->>C: latest canonical DevelopmentRunState
-    C->>S: enabled bindings and exact firing
+    C->>S: semantically re-fire retained history
+    S-->>C: exact retained head verified
+    C->>S: enabled bindings and next exact firing
     S-->>C: canonical successor marking
     C->>H: compare-and-append transition event
     alt committed request awaits result

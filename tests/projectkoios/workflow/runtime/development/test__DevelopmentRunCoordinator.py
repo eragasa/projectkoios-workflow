@@ -8,9 +8,23 @@ acceptance, release, or deployment claim.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
-from projectkoios.workflow.core.identities import WorkflowRunIdentity
+import pytest
+from projectkoios.petrinet.cpn.marking.identifier import CpnMarkingIdentifier
+from projectkoios.petrinet.cpn.marking.state import CpnMarkingState
+from projectkoios.petrinet.cpn.markings import CpnMarking
+from projectkoios.petrinet.cpn.transition.identifier import (
+    CpnTransitionIdentifier,
+)
+from projectkoios.serialization.mapping_json import TypedJsonMappingSerializer
+from projectkoios.serialization.typed_values import SerializableValue
+from projectkoios.workflow.core.identities import (
+    WorkflowRunIdentity,
+    WorkflowStateIdentity,
+    WorkflowTransitionRequestIdentity,
+)
 from projectkoios.workflow.persistence.sqlite import SQLiteAtomicRevisionStore
 from projectkoios.workflow.runtime.development.coordinator import (
     DevelopmentRunCoordinator,
@@ -31,6 +45,7 @@ from projectkoios.workflow.runtime.development.records import (
     DevelopmentEffectOutcome,
     DevelopmentEffectRequest,
     DevelopmentEffectResult,
+    DevelopmentFiringRecord,
     DevelopmentRunState,
     MothershipTaskReference,
 )
@@ -38,10 +53,12 @@ from projectkoios.workflow.runtime.records import (
     WorkflowRuntimeEvent,
     WorkflowRuntimeEventIdentity,
     WorkflowRuntimeEventKind,
+    WorkflowRuntimeStateSnapshot,
 )
 from projectkoios.workflow.runtime.repository import (
     WorkflowEventAppendResult,
     WorkflowEventAppendStatus,
+    WorkflowHistoryLoadResult,
     WorkflowRuntimeRepository,
 )
 
@@ -510,6 +527,305 @@ class TestDevelopmentRunCoordinator:
 
         assert replayed.status is DevelopmentRunCoordinatorStatus.REPLAYED
         assert replayed.state == retained
+
+    def test__state__rejects_each_contradictory_route_partition(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        """Reject each independent request, result, firing, and marking fault.
+
+        Parameters
+        ----------
+        tmp_path
+            Pytest-owned directory for the isolated SQLite runtime history.
+
+        Each mutation changes one correlation coordinate. Exact exceptions
+        prove the bounded state cannot represent an unsupported route prefix.
+        """
+        retained: DevelopmentRunState = self._complete_route(
+            runtime_history=self._runtime_history(
+                database=tmp_path / "contradictory.sqlite"
+            ),
+            effects=self._EffectPort(),
+            run_identity=WorkflowRunIdentity("development-run-contradictory"),
+        )
+        first_boundary: DevelopmentRunState = replace(
+            retained,
+            current_marking=retained.firings[0].successor_marking,
+            requests=(retained.requests[0],),
+            results=(),
+            firings=(retained.firings[0],),
+            revision=1,
+        )
+
+        for request in (
+            replace(
+                retained.requests[0],
+                kind=DevelopmentEffectKind.TECHNICAL_REVIEW,
+            ),
+            replace(retained.requests[0], attempt=2),
+            replace(
+                retained.requests[0],
+                dispatch_transition_identifier=CpnTransitionIdentifier(
+                    "dispatch_review"
+                ),
+            ),
+        ):
+            with pytest.raises(
+                ValueError,
+                match=(
+                    "effect request does not match its deterministic dispatch"
+                ),
+            ):
+                replace(first_boundary, requests=(request,))
+
+        first_result_boundary: DevelopmentRunState = replace(
+            first_boundary,
+            results=(retained.results[0],),
+            revision=2,
+        )
+        with pytest.raises(
+            ValueError,
+            match="effect results must reference retained requests",
+        ):
+            replace(
+                first_result_boundary,
+                results=(
+                    replace(
+                        retained.results[0],
+                        request_identity=WorkflowTransitionRequestIdentity(
+                            "unrelated-request"
+                        ),
+                    ),
+                ),
+            )
+        with pytest.raises(
+            ValueError,
+            match="effect result does not authorize its admission firing",
+        ):
+            replace(
+                first_result_boundary,
+                results=(
+                    replace(
+                        retained.results[0],
+                        outcome=DevelopmentEffectOutcome.CHANGES_REQUIRED,
+                    ),
+                ),
+            )
+
+        contradictory_firings: list[DevelopmentFiringRecord] = list(
+            retained.firings
+        )
+        contradictory_firings[3] = replace(
+            contradictory_firings[3],
+            transition_identifier=CpnTransitionIdentifier(
+                "admit_review_no_blocking_findings"
+            ),
+        )
+        with pytest.raises(
+            ValueError,
+            match="firing history must be an exact deterministic route prefix",
+        ):
+            replace(retained, firings=tuple(contradictory_firings))
+
+        with pytest.raises(
+            ValueError,
+            match="development history must end at a durable route boundary",
+        ):
+            replace(
+                retained,
+                current_marking=retained.initial_marking,
+                requests=(retained.requests[0],),
+                results=(),
+                firings=(),
+                revision=0,
+            )
+        with pytest.raises(
+            ValueError,
+            match="initial marking must be the canonical development marking",
+        ):
+            replace(
+                retained,
+                initial_marking=retained.current_marking,
+                requests=(),
+                results=(),
+                firings=(),
+                revision=0,
+            )
+        with pytest.raises(
+            ValueError,
+            match="successor marking does not match its deterministic phase",
+        ):
+            replace(
+                first_boundary,
+                current_marking=retained.current_marking,
+                firings=(
+                    replace(
+                        retained.firings[0],
+                        successor_marking=retained.current_marking,
+                    ),
+                ),
+            )
+
+    def test__replay__rejects_forged_canonical_snapshot_without_effects(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        """Fail closed when runtime history contains a forged initial marking.
+
+        Parameters
+        ----------
+        tmp_path
+            Pytest-owned directories for source and forged runtime histories.
+
+        The payload is serialized through the canonical Project Koios typed
+        mapping boundary but bypasses the record constructor to model persisted
+        contradictory evidence. Replay must reject it before any effect call.
+        """
+        run_identity = WorkflowRunIdentity("development-run-forged")
+        retained: DevelopmentRunState = self._complete_route(
+            runtime_history=self._runtime_history(
+                database=tmp_path / "forged-source.sqlite"
+            ),
+            effects=self._EffectPort(),
+            run_identity=run_identity,
+        )
+        forged_mapping: dict[str, SerializableValue] = dict(retained.to_dict())
+        forged_mapping.update(
+            {
+                "initial_marking": CpnMarkingState(
+                    marking=retained.current_marking
+                ),
+                "requests": [],
+                "results": [],
+                "firings": [],
+                "revision": 0,
+            }
+        )
+        forged_payload: bytes = TypedJsonMappingSerializer().serialize(
+            forged_mapping
+        )
+        forged_event: WorkflowRuntimeEvent = WorkflowRuntimeEvent.create(
+            kind=WorkflowRuntimeEventKind.RUN_STARTED,
+            run_identity=run_identity,
+            ordinal=0,
+            predecessor_event_identity=None,
+            core_revision=0,
+            core_state_identity=WorkflowStateIdentity(
+                retained.current_marking.identifier.value
+            ),
+            reason_codes=("forged_test_state",),
+            retained_state=WorkflowRuntimeStateSnapshot.create(
+                schema_identity=(
+                    "projectkoios.workflow.development-task-run-state:1"
+                ),
+                payload=forged_payload,
+            ),
+        )
+        forged_history: WorkflowRuntimeRepository = self._runtime_history(
+            database=tmp_path / "forged-target.sqlite"
+        )
+        appended: WorkflowEventAppendResult = forged_history.append(
+            forged_event,
+            expected_event_identity=None,
+            idempotency_identity="forged-development-run-state",
+        )
+        assert appended.status is WorkflowEventAppendStatus.APPENDED
+
+        replayed: DevelopmentRunCoordinatorResult = self._coordinator(
+            runtime_history=forged_history,
+            effects=self._RejectingEffectPort(),
+        ).replay(run_identity=run_identity)
+
+        assert replayed.status is DevelopmentRunCoordinatorStatus.ERROR
+        assert replayed.diagnostics == ("development_state_snapshot_invalid",)
+
+    def test__settle_effect__rejects_forged_successor_before_effect(
+        self,
+        tmp_path: Path,
+    ) -> None:
+        """Replay-verify a structurally valid successor before dispatch.
+
+        Parameters
+        ----------
+        tmp_path
+            Pytest-owned directories for source and forged runtime histories.
+
+        The forged marking has the correct phase token but an identity not
+        produced by the retained firing. Operational recovery must reject it
+        before observing or dispatching the pending effect.
+        """
+        run_identity = WorkflowRunIdentity("development-run-forged-successor")
+        retained: DevelopmentRunState = self._complete_route(
+            runtime_history=self._runtime_history(
+                database=tmp_path / "successor-source.sqlite"
+            ),
+            effects=self._EffectPort(),
+            run_identity=run_identity,
+        )
+        forged_marking: CpnMarking = replace(
+            retained.firings[0].successor_marking,
+            identifier=CpnMarkingIdentifier("forged-successor-marking"),
+        )
+        forged_firing: DevelopmentFiringRecord = replace(
+            retained.firings[0],
+            successor_marking=forged_marking,
+        )
+        forged_state: DevelopmentRunState = replace(
+            retained,
+            current_marking=forged_marking,
+            requests=(retained.requests[0],),
+            results=(),
+            firings=(forged_firing,),
+            revision=1,
+        )
+        forged_history: WorkflowRuntimeRepository = self._runtime_history(
+            database=tmp_path / "successor-target.sqlite"
+        )
+        started: DevelopmentRunCoordinatorResult = self._coordinator(
+            runtime_history=forged_history,
+            effects=self._RejectingEffectPort(),
+        ).start(
+            task_reference=self._task_reference(),
+            run_identity=run_identity,
+        )
+        assert started.status is DevelopmentRunCoordinatorStatus.STARTED
+        loaded: WorkflowHistoryLoadResult = forged_history.load(
+            run_identity.value
+        )
+        assert loaded.history is not None
+        forged_event: WorkflowRuntimeEvent = WorkflowRuntimeEvent.create(
+            kind=WorkflowRuntimeEventKind.TRANSITION_RECORDED,
+            run_identity=run_identity,
+            ordinal=1,
+            predecessor_event_identity=loaded.history.head.identity,
+            core_revision=1,
+            core_state_identity=WorkflowStateIdentity(
+                forged_marking.identifier.value
+            ),
+            request_identity=forged_state.requests[0].identity,
+            reason_codes=("forged_successor_test_state",),
+            retained_state=WorkflowRuntimeStateSnapshot.create(
+                schema_identity=(
+                    "projectkoios.workflow.development-task-run-state:1"
+                ),
+                payload=forged_state.to_json(),
+            ),
+        )
+        appended: WorkflowEventAppendResult = forged_history.append(
+            forged_event,
+            expected_event_identity=loaded.history.head.identity,
+            idempotency_identity="forged-development-successor-state",
+        )
+        assert appended.status is WorkflowEventAppendStatus.APPENDED
+
+        recovered: DevelopmentRunCoordinatorResult = self._coordinator(
+            runtime_history=forged_history,
+            effects=self._RejectingEffectPort(),
+        ).settle_effect(run_identity=run_identity)
+
+        assert recovered.status is DevelopmentRunCoordinatorStatus.ERROR
+        assert recovered.diagnostics == ("development_state_replay_invalid",)
 
     def test__settle_effect__recovers_external_result_after_append_conflict(
         self,

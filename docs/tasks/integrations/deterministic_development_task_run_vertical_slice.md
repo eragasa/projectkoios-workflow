@@ -1,6 +1,6 @@
 # Deterministic development Task-run vertical slice
 
-- **Status:** implemented and locally validated; commit remains separately gated
+- **Status:** implemented, independently review-corrected, and locally validated; correction commit remains separately gated
 - **Owner:** `projectkoios-workflow`
 - **Source scope:** `projectkoios.workflow.runtime.development` and the shared runtime event history
 - **Architecture:** `docs/architecture/projectkoios/workflow/runtime/development/`
@@ -28,7 +28,8 @@ The slice runs one immutable Mothership Task reference through:
 - A later admission transition advances the marking.
 - Every shared runtime event retains the complete canonical development state needed at that boundary.
 - Restart reconstructs standard Project Koios JSON retained by the authoritative shared runtime event chain.
-- Replay validates every retained firing without invoking the external-effect port.
+- Every operational load validates the canonical route prefix and semantically re-fires retained history before any pending effect observation or dispatch.
+- Explicit replay validates every retained firing without invoking the external-effect port.
 - Technical review never satisfies the separate human-decision gate.
 
 ## Initial exclusions
@@ -46,19 +47,28 @@ The slice runs one immutable Mothership Task reference through:
 - A fresh coordinator can resume after every committed firing and every retained result.
 - Repeated settlement after a retained result performs no second external invocation.
 - Replay reaches the exact retained marking and performs zero external observations or dispatches.
-- Conflicting runtime-event appends, mismatched effect outcomes, and unavailable admission evidence fail closed.
+- Conflicting runtime-event appends, mismatched effect outcomes, unavailable admission evidence, contradictory route histories, and forged retained markings fail closed.
 - Full Workflow, SDK, static-analysis, architecture, packaging, clean-install, and restricted real-SNAKES checks pass before commit authorization.
 
 ## Deferred architecture question
 
 The candidate retains explicit `__post_init__` validation where required. Validation-boilerplate reduction is deferred because no clean Project Koios architectural mechanism currently owns automatic nominal and cross-field validation. This slice must not introduce a local reflection framework, validator registry, metaclass, or new validation dependency. Revisit only through a separately reviewed shared-record architecture.
 
+## Independent review evidence
+
+A first fresh-context implementation review returned `CHANGES_REQUIRED` because retained requests, results, and firings were not fully correlated and payload-free runtime-event v1 lacked an independent byte oracle. The correction added exact route-prefix correlation and a literal identity/byte fixture captured from base `54eb86a339300d9914d37b5d60dc213ff0bd6413`.
+
+A second fresh-context correction review returned `CHANGES_REQUIRED` because structurally plausible forged markings could still bypass the intended route and the negative partitions were not independently exercised. The correction then added canonical initial-marking validation, exact successor phase/attempt/place/token validation, semantic replay before operational effect recovery, single-coordinate negative partitions, and forged persisted-snapshot tests.
+
+A third fresh-context review inspected the final correction diff and returned `NO_BLOCKING_FINDINGS`. This technical result establishes no human acceptance, release, deployment, production effect, or SNAKES-adoption authority.
+
 ## Local validation evidence
 
-- Workflow suite: 615 passed.
+- Workflow suite: 619 passed.
 - Frozen SDK suite: 176 passed.
-- Ruff lint and format checks passed for Workflow and SDK sources and tests.
-- Mypy passed for 179 Workflow and 41 SDK source files.
+- Focused correction suite: 17 passed.
+- Ruff lint passed repository-wide; formatting checks passed for every changed Python file.
+- Mypy passed for Workflow and SDK sources plus the changed test modules.
 - Compileall and `git diff --check` passed.
 - Workflow and SDK wheels and source distributions built successfully.
 - The built Workflow wheel contains the development package and no development-specific state-store module.

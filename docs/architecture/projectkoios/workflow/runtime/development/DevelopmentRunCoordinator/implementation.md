@@ -11,12 +11,15 @@ For each operation the coordinator:
 
 1. loads and verifies the complete runtime event chain;
 2. decodes the latest canonical `DevelopmentRunState` snapshot;
-3. reconstructs the canonical CPN definition and marking;
-4. verifies the deterministic native selection against restricted real-SNAKES
+3. validates the exact request, result, firing, marking, and durable-boundary
+   route prefix;
+4. semantically re-fires the retained history before any pending effect access;
+5. reconstructs the canonical CPN definition and current marking;
+6. verifies the deterministic native selection against restricted real-SNAKES
    enablement;
-5. fires at most one transition;
-6. appends one state-bearing runtime event through compare-and-append; and
-7. returns without performing another marking mutation.
+7. fires at most one transition;
+8. appends one state-bearing runtime event through compare-and-append; and
+9. returns without performing another marking mutation.
 
 ## Effect ordering
 
@@ -65,9 +68,11 @@ coordinator implements no human-decision admission transition.
 
 Every appended runtime event retains the complete canonical state for its
 boundary. A fresh coordinator can therefore resume after each dispatch firing,
-result retention, or admission firing.
+result retention, or admission firing. Before an ordinary operation observes or
+dispatches a pending effect, the coordinator semantically re-fires all retained
+history and requires exact firing, successor-marking, and head-marking equality.
 
-Replay starts from the retained initial marking and re-fires each ordered firing
+Explicit replay starts from the retained initial marking and re-fires each ordered firing
 record with `SnakesExecutionEngine`. The replayed transition, successor marking,
 and final marking must exactly equal retained evidence. Replay never calls
 `DevelopmentEffectPort.observe` or `DevelopmentEffectPort.dispatch`.

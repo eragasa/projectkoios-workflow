@@ -10,6 +10,7 @@ from typing import NoReturn, Self, SupportsIndex
 from projectkoios.petrinet.cpn.marking.identifier import CpnMarkingIdentifier
 from projectkoios.petrinet.cpn.marking.state import CpnMarkingState
 from projectkoios.petrinet.cpn.markings import CpnMarking
+from projectkoios.petrinet.cpn.place.identifier import CpnPlaceIdentifier
 from projectkoios.petrinet.cpn.transition.identifier import (
     CpnTransitionIdentifier,
 )
@@ -58,6 +59,60 @@ class DevelopmentEffectOutcome(StrEnum):
     COMPLETED = "completed"
     CHANGES_REQUIRED = "changes_required"
     NO_BLOCKING_FINDINGS = "no_blocking_findings"
+
+
+_FIRING_ROUTE = tuple(
+    CpnTransitionIdentifier(value)
+    for value in (
+        "dispatch_implementation",
+        "admit_implementation",
+        "dispatch_review",
+        "admit_review_changes_required",
+        "dispatch_implementation",
+        "admit_implementation",
+        "dispatch_review",
+        "admit_review_no_blocking_findings",
+    )
+)
+_REQUEST_ROUTE = (
+    (DevelopmentEffectKind.IMPLEMENTATION, 1, _FIRING_ROUTE[0]),
+    (DevelopmentEffectKind.TECHNICAL_REVIEW, 1, _FIRING_ROUTE[2]),
+    (DevelopmentEffectKind.IMPLEMENTATION, 2, _FIRING_ROUTE[4]),
+    (DevelopmentEffectKind.TECHNICAL_REVIEW, 2, _FIRING_ROUTE[6]),
+)
+_RESULT_ROUTE = (
+    DevelopmentEffectOutcome.COMPLETED,
+    DevelopmentEffectOutcome.CHANGES_REQUIRED,
+    DevelopmentEffectOutcome.COMPLETED,
+    DevelopmentEffectOutcome.NO_BLOCKING_FINDINGS,
+)
+_SUCCESSOR_MARKING_ROUTE = (
+    ("implementation_waiting", 1),
+    ("review_ready", 1),
+    ("review_waiting", 1),
+    ("implementation_ready", 2),
+    ("implementation_waiting", 2),
+    ("review_ready", 2),
+    ("review_waiting", 2),
+    ("human_decision_required", 2),
+)
+_ROUTE_BOUNDARIES = frozenset(
+    {
+        (0, 0, 0),
+        (1, 1, 0),
+        (1, 1, 1),
+        (2, 1, 1),
+        (3, 2, 1),
+        (3, 2, 2),
+        (4, 2, 2),
+        (5, 3, 2),
+        (5, 3, 3),
+        (6, 3, 3),
+        (7, 4, 3),
+        (7, 4, 4),
+        (8, 4, 4),
+    }
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -439,6 +494,90 @@ class DevelopmentRunState(_DevelopmentRecordNoPickle, BaseTypedRecord):
             if firing.predecessor_marking_identifier != predecessor.identifier:
                 raise ValueError("firing history has a predecessor gap")
             predecessor = firing.successor_marking
+        self._validate_deterministic_route()
+
+    def _validate_deterministic_route(self) -> None:
+        """Bind requests, results, and firings to one allowed route prefix."""
+        boundary = (
+            len(self.firings),
+            len(self.requests),
+            len(self.results),
+        )
+        if boundary not in _ROUTE_BOUNDARIES:
+            raise ValueError(
+                "development history must end at a durable route boundary"
+            )
+        actual_firings = tuple(
+            firing.transition_identifier for firing in self.firings
+        )
+        if actual_firings != _FIRING_ROUTE[: len(actual_firings)]:
+            raise ValueError(
+                "firing history must be an exact deterministic route prefix"
+            )
+        for request, expected in zip(
+            self.requests,
+            _REQUEST_ROUTE[: len(self.requests)],
+            strict=True,
+        ):
+            kind, attempt, transition_identifier = expected
+            if (
+                request.kind is not kind
+                or request.attempt != attempt
+                or request.dispatch_transition_identifier
+                != transition_identifier
+            ):
+                raise ValueError(
+                    "effect request does not match its deterministic dispatch"
+                )
+        for index, result in enumerate(self.results):
+            if result.request_identity != self.requests[index].identity:
+                raise ValueError(
+                    "effect result does not match its deterministic request"
+                )
+            if result.outcome is not _RESULT_ROUTE[index]:
+                raise ValueError(
+                    "effect result does not authorize its admission firing"
+                )
+        self._validate_route_markings()
+
+    def _validate_route_markings(self) -> None:
+        """Require canonical initial state and exact phase-token prefixes."""
+        from projectkoios.workflow.runtime.development.net import (
+            DeterministicDevelopmentTaskNet,
+        )
+
+        net: DeterministicDevelopmentTaskNet = DeterministicDevelopmentTaskNet()
+        expected_initial: CpnMarking = net.initial_marking(
+            run_identity=self.run_identity
+        )
+        if self.initial_marking != expected_initial:
+            raise ValueError(
+                "initial marking must be the canonical development marking"
+            )
+        expected_place_identifiers: tuple[CpnPlaceIdentifier, ...] = tuple(
+            place.identifier for place in net.definition.places
+        )
+        for firing, expected_phase in zip(
+            self.firings,
+            _SUCCESSOR_MARKING_ROUTE[: len(self.firings)],
+            strict=True,
+        ):
+            marking: CpnMarking = firing.successor_marking
+            if marking.definition_identifier != net.definition.identifier:
+                raise ValueError(
+                    "successor marking must use the development definition"
+                )
+            if (
+                tuple(place.place_identifier for place in marking.places)
+                != expected_place_identifiers
+            ):
+                raise ValueError(
+                    "successor marking must retain the exact place inventory"
+                )
+            if net.phase(marking=marking) != expected_phase:
+                raise ValueError(
+                    "successor marking does not match its deterministic phase"
+                )
 
     def _mapping(self) -> Mapping[str, SerializableValue]:
         """Return the complete run through standard typed state."""
