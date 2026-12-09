@@ -186,6 +186,7 @@ class WorkflowRuntimeStateSnapshot(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate exact schema, digest, and payload bounds."""
+        super().__post_init__()
         _identity(self.schema_identity, "schema_identity")
         if (
             type(self.content_identity) is not str
@@ -224,7 +225,7 @@ class WorkflowRuntimeStateSnapshot(BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> WorkflowRuntimeStateSnapshot:

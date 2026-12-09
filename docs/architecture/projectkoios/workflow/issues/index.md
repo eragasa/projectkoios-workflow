@@ -13,7 +13,7 @@ Issue identities never encode mutable status. Records remain at the same path af
 
 ## Current scope
 
-The initial records cover packaging, authority, process supervision, success layering, cancellation, compatibility, persistence, owner action readiness, missing execution evidence, lifecycle reservation semantics, architecture-review evidence, and the externally owned Mothership Task subclass artifact required by the SDK. Their presence documents uncertainty; it does not select an implementation sequence.
+The initial records cover packaging, authority, process supervision, success layering, cancellation, compatibility, persistence, owner action readiness, missing execution evidence, lifecycle reservation semantics, architecture-review evidence, and the exact Mothership source integration and remaining release boundary for the SDK Task subclass. Their presence documents uncertainty; it does not select an implementation sequence.
 
 ## Records
 

@@ -2,20 +2,34 @@
 
 ## Responsibility
 
+The public enum is `TaskMethodRouteKind`, with exactly `PURE` and `EFFECTFUL`.
+The name is scoped to method boundaries and has no compatibility alias because
+no artifact or external adoption was designated under the obsolete unreleased
+name.
+
 `TaskMethodBoundary` is a frozen, slotted typed record containing:
 
+- one `TaskMethodRouteKind` value;
 - `method_name`;
 - canonically ordered `TaskArgumentPort` records;
-- one request-port identity;
+- one request-port name;
 - one exact `CpnTransitionName` owned by the Task fragment;
 - one `TaskResultPort` with a payload or unit result contract;
 - canonically ordered `TaskErrorPort` alternatives;
-- `TaskRouteKind.PURE` or `TaskRouteKind.EFFECTFUL`;
-- `contract_version`;
-- a content-derived `TaskMethodBoundaryIdentity`.
+- `contract_version`; and
+- one content-derived boundary identity under the existing Task identity model.
 
-Argument ordinals must be contiguous from zero. Roles, declared error identities, and request, argument, success, and error port names must not overlap. Request and argument ports must reference fragment entry ports. Success and error ports must reference fragment exit ports. The transition name must resolve to exactly one transition in the same fragment.
+Argument ordinals are contiguous from zero. Roles, error codes, and request,
+argument, success, and error port names do not overlap. All declared ports and
+the transition resolve exactly within the same `CpnFragment`.
 
-The route kind is declarative. Pure routes may be lowered only to deterministic effect-free execution. Effectful routes require a durable request/outcome implementation outside the pure `Firer`. The boundary record does not prescribe a shared runtime lifecycle.
+The compiler branches on the enum before inspecting implementation selections.
+A pure method requires exactly one compatible pure `Firer` selection. An
+effectful method requires exactly one compatible effectful-method implementation
+selection and must not accept a `Firer`. Missing, duplicate, substituted, extra,
+or cross-kind selections fail closed.
 
-Compilation consumes the immutable declaration. It must not import, inspect, persist, or invoke a Python method body. Payload compatibility between connected ports is not inferred by this record.
+The boundary does not contain a Python method, callable, implementation name,
+host, authority, invocation, attempt, effect outcome, or child connection.
+Payload compatibility between connected ports remains explicit composition
+validation rather than signature inference.

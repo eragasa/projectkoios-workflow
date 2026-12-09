@@ -38,6 +38,7 @@ class TaskInputReference(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate the optional parent-local Task name and exact port."""
+        super().__post_init__()
         _validate_task_name(value=self.task_name)
         if type(self.port_name) is not CpnFragmentPortName:
             raise TypeError("port_name must be CpnFragmentPortName")
@@ -50,7 +51,7 @@ class TaskInputReference(BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:
@@ -81,6 +82,7 @@ class TaskExitReference(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate the optional parent-local Task name and exact port."""
+        super().__post_init__()
         _validate_task_name(value=self.task_name)
         if type(self.port_name) is not CpnFragmentPortName:
             raise TypeError("port_name must be CpnFragmentPortName")
@@ -93,7 +95,7 @@ class TaskExitReference(BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:
@@ -125,6 +127,7 @@ class TaskConnection(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate the closed source union and child-only target."""
+        super().__post_init__()
         if type(self.source) not in {
             TaskInputReference,
             TaskExitReference,
@@ -156,7 +159,7 @@ class TaskConnection(BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:
@@ -191,6 +194,7 @@ class TaskExport(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate exact exit references and a containing-Task target."""
+        super().__post_init__()
         if type(self.source) is not TaskExitReference:
             raise TypeError("source must be TaskExitReference")
         if type(self.target) is not TaskExitReference:
@@ -205,7 +209,7 @@ class TaskExport(BaseTypedRecord):
         return {"source": self.source, "target": self.target}
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:

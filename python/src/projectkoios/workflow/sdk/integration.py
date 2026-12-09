@@ -44,6 +44,7 @@ class WorkflowIntegrationManifest(BaseTypedRecord):
     firer_descriptors: tuple[WorkflowFirerDescriptor, ...]
 
     def __post_init__(self) -> None:
+        super().__post_init__()
         if type(self.integration_identity) is not WorkflowIntegrationIdentity:
             raise TypeError("integration_identity must be WorkflowIntegrationIdentity")
         validate_ascii_text(self.package_name, "package_name", MAX_TEXT_BYTES)
@@ -87,7 +88,7 @@ class WorkflowIntegrationManifest(BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
+    def from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
         require_fields(
             values=values,
             expected={

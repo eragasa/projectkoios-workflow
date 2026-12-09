@@ -42,7 +42,7 @@ class TaskResultKind(StrWireEnum):
     UNIT = "UNIT"
 
 
-class TaskRouteKind(StrWireEnum):
+class TaskMethodRouteKind(StrWireEnum):
     """Closed execution routes for one declared Task method."""
 
     PURE = "PURE"
@@ -60,6 +60,7 @@ class TaskArgumentPort(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate one exact argument-to-port boundary."""
+        super().__post_init__()
         _validate_role(value=self.role, label="role")
         if type(self.ordinal) is not int:
             raise TypeError("ordinal must be an integer")
@@ -80,7 +81,7 @@ class TaskArgumentPort(BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:
@@ -119,6 +120,7 @@ class TaskResultPort(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate the closed result contract and terminal success port."""
+        super().__post_init__()
         if type(self.contract) not in {
             TaskPayloadResultContract,
             TaskUnitResultContract,
@@ -141,7 +143,7 @@ class TaskResultPort(BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:
@@ -178,6 +180,7 @@ class TaskErrorPort(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate the exact error contract and port name."""
+        super().__post_init__()
         if type(self.contract) is not TaskErrorContract:
             raise TypeError("contract must be TaskErrorContract")
         if type(self.port_name) is not CpnFragmentPortName:
@@ -191,7 +194,7 @@ class TaskErrorPort(BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:
@@ -223,6 +226,7 @@ class TaskConstructorBoundary(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate the closed constructor boundary and derive its identity."""
+        super().__post_init__()
         _validate_arguments(self.arguments)
         if type(self.initial_control_port_name) is not CpnFragmentPortName:
             raise TypeError("initial_control_port_name must be CpnFragmentPortName")
@@ -259,7 +263,7 @@ class TaskConstructorBoundary(BaseTypedRecord):
         return {"identity": self.identity, **self._identity_mapping()}
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:
@@ -308,11 +312,12 @@ class TaskMethodBoundary(BaseTypedRecord):
     transition_name: CpnTransitionName
     result: TaskResultPort
     errors: tuple[TaskErrorPort, ...]
-    route_kind: TaskRouteKind
+    route_kind: TaskMethodRouteKind
     contract_version: str
 
     def __post_init__(self) -> None:
         """Validate the closed method boundary and derive its identity."""
+        super().__post_init__()
         if type(self.method_name) is not str:
             raise TypeError("method_name must be a string")
         if (
@@ -329,8 +334,8 @@ class TaskMethodBoundary(BaseTypedRecord):
         if type(self.result) is not TaskResultPort:
             raise TypeError("result must be TaskResultPort")
         _validate_errors(self.errors, label="errors")
-        if type(self.route_kind) is not TaskRouteKind:
-            raise TypeError("route_kind must be TaskRouteKind")
+        if type(self.route_kind) is not TaskMethodRouteKind:
+            raise TypeError("route_kind must be TaskMethodRouteKind")
         _validate_unique_ports(
             arguments=self.arguments,
             control=self.request_port_name,
@@ -367,7 +372,7 @@ class TaskMethodBoundary(BaseTypedRecord):
         return {"identity": self.identity, **self._identity_mapping()}
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:
@@ -409,7 +414,7 @@ class TaskMethodBoundary(BaseTypedRecord):
                 _require_mapping(value=values["result"], label="result")
             ),
             errors=_errors_from_value(values["errors"]),
-            route_kind=TaskRouteKind.from_wire(
+            route_kind=TaskMethodRouteKind.from_wire(
                 _require_string(value=values["route_kind"], label="route_kind")
             ),
             contract_version=_require_string(

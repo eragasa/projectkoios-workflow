@@ -25,6 +25,7 @@ class CpnFragmentPort(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate exact nominal port fields."""
+        super().__post_init__()
         if type(self.name) is not CpnFragmentPortName:
             raise TypeError("name must be CpnFragmentPortName")
         if type(self.place_name) is not CpnPlaceName:
@@ -41,7 +42,7 @@ class CpnFragmentPort(BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:

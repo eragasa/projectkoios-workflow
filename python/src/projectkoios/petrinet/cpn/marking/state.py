@@ -29,6 +29,7 @@ class CpnMarkingState(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Require the exact canonical marking record."""
+        super().__post_init__()
         if type(self.marking) is not CpnMarking:
             raise TypeError("marking must be CpnMarking")
 
@@ -69,7 +70,7 @@ class CpnMarkingState(BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:

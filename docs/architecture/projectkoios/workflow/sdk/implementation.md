@@ -3,51 +3,40 @@
 ## Responsibility
 
 Build the SDK as a separately installable distribution from the `python/`
-apartment. Production modules live under
-`python/src/projectkoios/workflow/sdk/`, and source-mirrored tests live under
-`python/tests/projectkoios/workflow/sdk/`. The service
-distribution depends inward on the SDK; the SDK never imports Workflow service,
-persistence, compiler, CPN implementation, or owner packages.
+apartment. The SDK depends on Mothership for `projectkoios.tasks.base.Task`,
+`BaseTypedRecord`, typed values, and canonical JSON. It does not copy Task
+semantics or create a parallel serialization, schema, registry, or reflection
+framework.
 
-The SDK depends on Mothership distribution `projectkoios` for the canonical
-`projectkoios.tasks.base.Task` root and the shared typed-record and canonical
-JSON implementation. SDK Task types subclass that nominal Task root rather than
-copying its semantic fields into an unrelated model. SDK records supply explicit
-mappings and domain validation; `projectkoios.serialization` supplies
-normalization, typed values, JSON mechanics, and record round trips. Do not
-create an SDK-local reflection framework, metaclass-based discovery mechanism,
-serializer registry, or parallel generic serialization hierarchy.
+`TaskMethodRouteKind` is the first closed execution classification on each
+method boundary. Compiler and runtime code branch exhaustively on `PURE` and
+`EFFECTFUL`; unknown values and cross-kind implementation substitutions fail
+closed.
 
-`Firer.fire()` is a concrete non-overridable validating template method, and
-consumer integrations implement `_fire()`. It represents one pure Task
-invocation. Prepare, stage, start, observe, reconcile, cancel, collect, claims,
-leases, and effects remain excluded from that pure route. Effectful operations
-must never be routed through `Firer`.
+`Firer.fire()` remains the validating non-overridable template for pure methods.
+Effectful methods never use `Firer`. They use immutable descriptors,
+post-authoring selections, intents, outcomes, and deterministic admission/replay
+functions. These values describe and correlate an effect but never execute,
+persist, schedule, authorize, retry, cancel, or reconcile it by themselves.
 
-The Task/Workflow candidate adds nominal immutable source definitions, bounded
-Task-level CPN fragment contracts, canonical callable boundaries, and child
-Workflow boundary records. The authoring hierarchy is
-`projectkoios.tasks.base.Task` → SDK `Task` → SDK `Workflow`. Ordinary SDK
-`Task` values are concrete and need no leaf marker subtype.
-Constructors bind Task entry ports and declared methods return immutable exit
-references; neither surface executes the source object. Task execution remains
-separate through pure firing, a durable effect lifecycle, or a child Workflow
-run service.
+Concrete records validate in chained `__post_init__` methods and reconstruct
+wire values explicitly in public `from_mapping`. Concrete `__post_init__`
+methods call `super().__post_init__()` before owner invariants. Closed fields use exact concrete
+type checks; Task hierarchy membership uses `isinstance(value, Task)`. Public
+records are frozen and slotted, bounded, explicitly versioned, and contain no
+live Task, CPN engine, provider, repository, process, credential, callable, or
+private owner locator.
 
-Public records are frozen and slotted, reject unbounded domain data, carry
-explicit contract versions, and reconstruct nested nominal types explicitly.
-Nominal ABCs enforce runtime membership; static generic parameters cannot
-replace runtime validation. ABCs have no hidden discovery, storage, authority,
-or execution behavior. Runtime records contain bounded typed values or immutable
-payload references and never persist live Task, CPN-engine, SNAKES, provider, or
-repository objects. Durable garbage collection and retention mechanisms are
-deferred, but this memory boundary is mandatory now.
+The effectful model uses ordinary validated fields for operation names,
+implementation revisions, runtime occurrence identifiers, attempt ordinals, and
+derived content-identity strings. A small nominal class is added only when a
+value has independently reusable behavior that cannot be enforced by its owning
+record. The architecture does not create miniature wrappers merely to make
+same-shaped strings nominally different.
 
-Owner adoption begins through outward adapters and an exact immutable
-SDK–Mothership artifact statement. Source visibility, a mutable checkout, or a Git
-revision alone is insufficient adoption evidence.
-
-Reusable bases may calculate content identities, validate inheritance, enforce
-request/result types, and construct closed outcomes. They must not implement
-scientific policy, mint authority, launch executables, retry effects, create
-child Workflow runs, or mutate CPN state.
+Workflow owns reusable declarations, plan inputs, immutable correlation records,
+and deterministic state transitions. Owner repositories retain their domain
+atomicity and effect implementation. A host retains execution, storage,
+scheduling, authority, and operational recovery. Passing SDK tests is software
+verification only and does not designate an artifact, authorize an effect, or
+claim owner adoption.

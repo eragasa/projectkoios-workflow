@@ -126,6 +126,7 @@ class MothershipTaskReference(_DevelopmentRecordNoPickle, BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate the bounded task reference and exact content digest."""
+        super().__post_init__()
         for field_name in (
             "document_identity",
             "document_version",
@@ -150,7 +151,7 @@ class MothershipTaskReference(_DevelopmentRecordNoPickle, BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:
@@ -196,6 +197,7 @@ class DevelopmentEffectRequest(_DevelopmentRecordNoPickle, BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate exact request correlation fields."""
+        super().__post_init__()
         if type(self.run_identity) is not WorkflowRunIdentity:
             raise TypeError("run_identity must be WorkflowRunIdentity")
         if type(self.kind) is not DevelopmentEffectKind:
@@ -230,7 +232,7 @@ class DevelopmentEffectRequest(_DevelopmentRecordNoPickle, BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:
@@ -280,6 +282,7 @@ class DevelopmentEffectResult(_DevelopmentRecordNoPickle, BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate exact retained-result correlation."""
+        super().__post_init__()
         if type(self.request_identity) is not WorkflowTransitionRequestIdentity:
             raise TypeError(
                 "request_identity must be WorkflowTransitionRequestIdentity"
@@ -306,7 +309,7 @@ class DevelopmentEffectResult(_DevelopmentRecordNoPickle, BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:
@@ -342,6 +345,7 @@ class DevelopmentFiringRecord(_DevelopmentRecordNoPickle, BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate exact nominal firing coordinates."""
+        super().__post_init__()
         if type(self.transition_name) is not CpnTransitionName:
             raise TypeError("transition_name must be CpnTransitionName")
         if (
@@ -372,7 +376,7 @@ class DevelopmentFiringRecord(_DevelopmentRecordNoPickle, BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:
@@ -424,6 +428,7 @@ class DevelopmentRunState(_DevelopmentRecordNoPickle, BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate intrinsic history and current-state consistency."""
+        super().__post_init__()
         if type(self.task_reference) is not MothershipTaskReference:
             raise TypeError("task_reference must be MothershipTaskReference")
         if type(self.run_identity) is not WorkflowRunIdentity:
@@ -585,7 +590,7 @@ class DevelopmentRunState(_DevelopmentRecordNoPickle, BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:

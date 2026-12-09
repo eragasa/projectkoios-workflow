@@ -122,6 +122,12 @@ adapters for the existing consumer call sites:
 Except for closed-union result dispatch and the boundary size check, these are
 thin adapters over `BaseTypedRecord.to_json()` and `from_json()`.
 
+Effectful Task method descriptors, intents, and outcomes use the same standard
+typed-record representation. Their owning records validate operation names,
+implementation revision names, runtime correlation fields, and derived content
+identities directly; they do not introduce a private codec family or one-field
+identity wrapper hierarchy.
+
 ## Exclusions
 
 This serialization contract does not define:
@@ -129,7 +135,7 @@ This serialization contract does not define:
 - RPC framing or a network protocol;
 - schema negotiation or additive readers;
 - unbounded or private payload transfer;
-- effect lifecycle messages;
+- host dispatch envelopes, queues, or effect-execution protocols;
 - credentials, authority grants, or operational capabilities;
 - serialization of live firers, callables, Python classes, CPN markings,
   clients, or persistence objects; or

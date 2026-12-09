@@ -2,20 +2,23 @@
 
 ## Responsibility
 
-Preserve the mandatory plan/runtime-binding separation while adapting historical
-compiler evidence to the iteration-2 Task model. Compiler and linker APIs use
-immutable requests/results, return closed findings, and never return partially
-trusted artifacts.
+Preserve deterministic source-model compilation and strict separation between
+semantic plans and later operational hosting. Compiler APIs consume immutable
+requests, validate exact closed inventories, and never return partially trusted
+artifacts.
 
-The compiler consumes one Workflow definition plus the exact closure of its Task
-definitions. It validates atomic routes, workflow-backed Task targets, child
-input/export contracts, acyclic definition references, fragment composition,
-and canonical flat parent CPN IR. Each child Workflow is compiled independently.
+The compiler validates Task membership, route enum values, pure and effectful
+selection coverage, child Workflow boundaries, input/export contracts, acyclic
+references, fragment composition, exact connection compatibility, transition
+association, and canonical flat CPN output.
 
-The linker binds Tasks to exact firer or lifecycle descriptors and binds
-workflow-backed Tasks to exact child-plan deployments. It does not select new
-semantic mappings or retain live implementations.
+Pure bindings retain exact `Firer` descriptors and manifests. Effectful bindings
+retain exact effectful-method descriptors and manifests. Neither contains a live
+callable. Changing a selected semantic implementation changes the plan;
+changing a host location, worker process, storage system, or runtime authority
+does not.
 
-Current strict canonical definition and marking codecs remain bounded pure-action
-reconstruction primitives. Their schemas and bytes are unchanged; they do not by
-themselves implement the complete Task/Workflow plan or authorize runtime state.
+The compiler and any optional deployment linker fire no transition, invoke no
+Task, construct no owner implementation, dispatch no effect, and create no run.
+Canonical definition and marking codecs remain reconstruction primitives rather
+than operational authorization.

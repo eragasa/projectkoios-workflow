@@ -31,6 +31,7 @@ class CpnBindingVariableName(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate the exact built-in nonempty string boundary."""
+        super().__post_init__()
         if type(self.value) is not str:
             raise TypeError("binding variable name value must be a string")
         if not self.value:
@@ -41,7 +42,7 @@ class CpnBindingVariableName(BaseTypedRecord):
         return {"value": self.value}
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:

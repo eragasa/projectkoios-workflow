@@ -49,6 +49,7 @@ class WorkflowTaskPayloadContract(BaseTypedRecord):
     contract_version: str
 
     def __post_init__(self) -> None:
+        super().__post_init__()
         _require_task_payload_identity_types(self)
         validate_media_type(self.media_type)
         validate_positive_signed_64(
@@ -83,7 +84,7 @@ class WorkflowTaskPayloadContract(BaseTypedRecord):
         return {"identity": self.identity.value, **self._identity_mapping()}
 
     @classmethod
-    def _from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
+    def from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
         expected = {
             "identity",
             "codec_identity",
@@ -158,6 +159,7 @@ class WorkflowDomainPayloadReference(BaseTypedRecord):
     artifact_identity: str
 
     def __post_init__(self) -> None:
+        super().__post_init__()
         validate_opaque_identity(self.payload_identity, "payload_identity")
         if type(self.schema_identity) is not WorkflowPayloadSchemaIdentity:
             raise TypeError("schema_identity must be WorkflowPayloadSchemaIdentity")
@@ -190,7 +192,7 @@ class WorkflowDomainPayloadReference(BaseTypedRecord):
         return {"identity": self.identity.value, **self._identity_mapping()}
 
     @classmethod
-    def _from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
+    def from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
         expected = {
             "identity",
             "artifact_identity",

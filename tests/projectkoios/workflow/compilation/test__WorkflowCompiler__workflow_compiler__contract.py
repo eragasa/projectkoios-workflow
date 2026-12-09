@@ -1,4 +1,4 @@
-"""Contract tests owned by ``WorkflowTaskPlanCompiler``."""
+"""Contract tests owned by ``WorkflowCompiler``."""
 
 from dataclasses import replace
 
@@ -6,19 +6,21 @@ import pytest
 from _source_fixture import (  # type: ignore[import-not-found]
     child_workflow_root,
     compiler_descriptor,
+    effectful_implementation_selection,
     implementation_selection,
     profile,
     pure_task,
     workflow_with_task,
 )
-from projectkoios.workflow.compilation.task_workflow_compiler import (
-    WorkflowTaskPlanCompiler,
-)
-from projectkoios.workflow.compilation.task_workflow_plan import (
+from projectkoios.workflow.compilation.execution_plan import (
     WorkflowExecutionPlan,
     WorkflowExecutionPlanClosure,
 )
-from projectkoios.workflow.sdk.task.boundary.records import TaskRouteKind
+from projectkoios.workflow.compilation.implementation_selections import (
+    WorkflowEffectfulTaskMethodImplementationSelection,
+)
+from projectkoios.workflow.compilation.workflow_compiler import WorkflowCompiler
+from projectkoios.workflow.sdk.task.boundary.records import TaskMethodRouteKind
 from projectkoios.workflow.sdk.task.source import Workflow
 
 
@@ -28,9 +30,9 @@ def _compile(*, workflow: Workflow) -> WorkflowExecutionPlanClosure:
     selections.extend(
         implementation_selection(task=task) for task in workflow.tasks.values()
     )
-    return WorkflowTaskPlanCompiler.compile(
+    return WorkflowCompiler.compile(
         workflow=workflow,
-        implementation_selections=tuple(
+        pure_implementation_selections=tuple(
             sorted(
                 selections,
                 key=lambda item: (
@@ -55,7 +57,7 @@ def _root_plan(
     )
 
 
-class TestWorkflowTaskPlanCompiler:
+class TestWorkflowCompiler:
     """Own software-verification tests for source-model compilation."""
 
     def test__compile__same_source_is_deterministic_and_closed(self) -> None:
@@ -122,9 +124,9 @@ class TestWorkflowTaskPlanCompiler:
             )
         )
 
-        closure = WorkflowTaskPlanCompiler.compile(
+        closure = WorkflowCompiler.compile(
             workflow=workflow,
-            implementation_selections=selections,
+            pure_implementation_selections=selections,
             cpn_execution_profile=profile(),
             compiler_descriptor=compiler_descriptor(),
         )
@@ -160,36 +162,173 @@ class TestWorkflowTaskPlanCompiler:
         """Every pure method requires one exact implementation selection."""
         workflow = workflow_with_task()
 
-        with pytest.raises(ValueError, match="no implementation selection"):
-            WorkflowTaskPlanCompiler.compile(
+        with pytest.raises(
+            ValueError,
+            match="no pure implementation selection",
+        ):
+            WorkflowCompiler.compile(
                 workflow=workflow,
-                implementation_selections=(
+                pure_implementation_selections=(
                     implementation_selection(task=workflow),
                 ),
                 cpn_execution_profile=profile(),
                 compiler_descriptor=compiler_descriptor(),
             )
 
-    def test__compile__effectful_method_rejects_unsupported_lifecycle(
+    def test__compile__effectful_method_lowers_to_semantic_binding(
         self,
     ) -> None:
-        """Effectful methods fail closed without a durable lifecycle."""
-        workflow = workflow_with_task(
-            task=pure_task(route_kind=TaskRouteKind.EFFECTFUL)
+        """Effectful compilation retains semantics and executes no effect."""
+        task = pure_task(route_kind=TaskMethodRouteKind.EFFECTFUL)
+        workflow = workflow_with_task(task=task)
+        closure = WorkflowCompiler.compile(
+            workflow=workflow,
+            pure_implementation_selections=(
+                implementation_selection(task=workflow),
+            ),
+            effectful_implementation_selections=(
+                effectful_implementation_selection(task=task),
+            ),
+            cpn_execution_profile=profile(),
+            compiler_descriptor=compiler_descriptor(),
+        )
+        root = _root_plan(closure=closure)
+
+        assert tuple(
+            binding.task_path for binding in root.task_implementation_bindings
+        ) == (("root-workflow",),)
+        assert tuple(
+            binding.task_path for binding in root.effectful_task_method_bindings
+        ) == (("root-workflow", "operation"),)
+        binding = root.effectful_task_method_bindings[0]
+        assert binding.task_identity == task.identity
+        assert binding.descriptor.operation_name == "test.effectful-operation"
+        assert binding.transition_name.value == "root-workflow/operation/run"
+
+    def test__compile__missing_effectful_selection_rejects_plan(self) -> None:
+        """Every effectful method requires one exact effectful selection."""
+        task = pure_task(route_kind=TaskMethodRouteKind.EFFECTFUL)
+        workflow = workflow_with_task(task=task)
+
+        with pytest.raises(
+            ValueError,
+            match="has no effectful implementation selection",
+        ):
+            WorkflowCompiler.compile(
+                workflow=workflow,
+                pure_implementation_selections=(
+                    implementation_selection(task=workflow),
+                ),
+                effectful_implementation_selections=(),
+                cpn_execution_profile=profile(),
+                compiler_descriptor=compiler_descriptor(),
+            )
+
+    def test__compile__duplicate_effectful_selection_rejects_plan(self) -> None:
+        """One effectful Task method cannot be selected more than once."""
+        task = pure_task(route_kind=TaskMethodRouteKind.EFFECTFUL)
+        workflow = workflow_with_task(task=task)
+        selection = effectful_implementation_selection(task=task)
+
+        with pytest.raises(ValueError, match="duplicate Task method"):
+            WorkflowCompiler.compile(
+                workflow=workflow,
+                pure_implementation_selections=(
+                    implementation_selection(task=workflow),
+                ),
+                effectful_implementation_selections=(selection, selection),
+                cpn_execution_profile=profile(),
+                compiler_descriptor=compiler_descriptor(),
+            )
+
+    def test__compile__effectful_method_rejects_pure_selection(self) -> None:
+        """An effectful route cannot accept a pure Firer selection."""
+        task = pure_task(route_kind=TaskMethodRouteKind.EFFECTFUL)
+        workflow = workflow_with_task(task=task)
+        selections = tuple(
+            sorted(
+                (
+                    implementation_selection(task=workflow),
+                    implementation_selection(task=task),
+                ),
+                key=lambda item: (
+                    item.task_identity.value,
+                    item.method_boundary_identity.value,
+                ),
+            )
         )
 
         with pytest.raises(
             ValueError,
-            match="effectful Task compilation is unsupported",
+            match="has no effectful implementation selection",
         ):
-            WorkflowTaskPlanCompiler.compile(
+            WorkflowCompiler.compile(
                 workflow=workflow,
-                implementation_selections=(
+                pure_implementation_selections=selections,
+                cpn_execution_profile=profile(),
+                compiler_descriptor=compiler_descriptor(),
+            )
+
+    def test__compile__pure_method_rejects_effectful_selection(self) -> None:
+        """A pure route cannot accept an effectful implementation selection."""
+        task = pure_task()
+        workflow = workflow_with_task(task=task)
+        with pytest.raises(
+            ValueError,
+            match="has no pure implementation selection",
+        ):
+            WorkflowCompiler.compile(
+                workflow=workflow,
+                pure_implementation_selections=(
                     implementation_selection(task=workflow),
+                ),
+                effectful_implementation_selections=(
+                    effectful_implementation_selection(task=task),
                 ),
                 cpn_execution_profile=profile(),
                 compiler_descriptor=compiler_descriptor(),
             )
+
+    def test__compile__changed_effectful_descriptor_changes_plan_identity(
+        self,
+    ) -> None:
+        """Effectful semantic selection contributes to plan identity."""
+        task = pure_task(route_kind=TaskMethodRouteKind.EFFECTFUL)
+        workflow = workflow_with_task(task=task)
+        root_selection = implementation_selection(task=workflow)
+        effectful_selection = effectful_implementation_selection(task=task)
+        changed_descriptor = replace(
+            effectful_selection.descriptor,
+            implementation_revision="test.effectful-operation.v2",
+        )
+        changed_selection = replace(
+            effectful_selection,
+            descriptor=changed_descriptor,
+            manifest=replace(
+                effectful_selection.manifest,
+                descriptors=(changed_descriptor,),
+            ),
+        )
+
+        def compile_with(
+            selection: WorkflowEffectfulTaskMethodImplementationSelection,
+        ) -> WorkflowExecutionPlanClosure:
+            return WorkflowCompiler.compile(
+                workflow=workflow,
+                pure_implementation_selections=(root_selection,),
+                effectful_implementation_selections=(selection,),
+                cpn_execution_profile=profile(),
+                compiler_descriptor=compiler_descriptor(),
+            )
+
+        first = compile_with(effectful_selection)
+        changed = compile_with(changed_selection)
+
+        assert (
+            _root_plan(closure=first).identity
+            != _root_plan(closure=changed).identity
+        )
+        assert first.identity != changed.identity
 
     def test__compile__selection_order_must_be_canonical(self) -> None:
         """Caller order cannot alter implementation-selection identity."""
@@ -207,9 +346,9 @@ class TestWorkflowTaskPlanCompiler:
         )
 
         with pytest.raises(ValueError, match="canonically ordered"):
-            WorkflowTaskPlanCompiler.compile(
+            WorkflowCompiler.compile(
                 workflow=workflow,
-                implementation_selections=tuple(reversed(canonical)),
+                pure_implementation_selections=tuple(reversed(canonical)),
                 cpn_execution_profile=profile(),
                 compiler_descriptor=compiler_descriptor(),
             )
@@ -229,15 +368,15 @@ class TestWorkflowTaskPlanCompiler:
                 ),
             )
         )
-        first = WorkflowTaskPlanCompiler.compile(
+        first = WorkflowCompiler.compile(
             workflow=workflow,
-            implementation_selections=selections,
+            pure_implementation_selections=selections,
             cpn_execution_profile=profile(),
             compiler_descriptor=compiler_descriptor(),
         )
-        changed = WorkflowTaskPlanCompiler.compile(
+        changed = WorkflowCompiler.compile(
             workflow=workflow,
-            implementation_selections=selections,
+            pure_implementation_selections=selections,
             cpn_execution_profile=profile(),
             compiler_descriptor=replace(
                 compiler_descriptor(),
@@ -256,9 +395,9 @@ class TestWorkflowTaskPlanCompiler:
     ) -> None:
         """The compiler accepts only the nominal root Workflow boundary."""
         with pytest.raises(TypeError, match="workflow must be Workflow"):
-            WorkflowTaskPlanCompiler.compile(
+            WorkflowCompiler.compile(
                 workflow=pure_task(),
-                implementation_selections=(),
+                pure_implementation_selections=(),
                 cpn_execution_profile=profile(),
                 compiler_descriptor=compiler_descriptor(),
             )

@@ -46,6 +46,7 @@ class CpnColorDefinition(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate and canonicalize the owned admitted-kind set."""
+        super().__post_init__()
         if type(self.name) is not _CpnColorName:
             raise TypeError("name must be CpnColorName")
         if type(self.allowed_value_kinds) is not tuple or any(
@@ -72,7 +73,7 @@ class CpnColorDefinition(BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:
@@ -102,6 +103,7 @@ class CpnPlaceDefinition(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate and canonicalize the owned admitted-color set."""
+        super().__post_init__()
         if type(self.name) is not _CpnPlaceName:
             raise TypeError("name must be CpnPlaceName")
         if type(self.allowed_color_names) is not tuple or any(
@@ -126,7 +128,7 @@ class CpnPlaceDefinition(BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:
@@ -159,6 +161,7 @@ class CpnTransitionDefinition(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate intrinsic transition fields while preserving variable order."""
+        super().__post_init__()
         if type(self.name) is not _CpnTransitionName:
             raise TypeError("name must be CpnTransitionName")
         for field_name in (
@@ -189,7 +192,7 @@ class CpnTransitionDefinition(BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:
@@ -241,6 +244,7 @@ class CpnArcDefinition(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate nominal references and exact inscription discrimination."""
+        super().__post_init__()
         if type(self.name) is not _CpnArcName:
             raise TypeError("name must be CpnArcName")
         if type(self.place_name) is not _CpnPlaceName:
@@ -269,7 +273,7 @@ class CpnArcDefinition(BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:
@@ -326,6 +330,7 @@ class CpnDefinition(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate intrinsic collections, canonicalize them, and close priority."""
+        super().__post_init__()
         if type(self.name) is not _CpnDefinitionName:
             raise TypeError("name must be CpnDefinitionName")
         collections = (
@@ -377,7 +382,7 @@ class CpnDefinition(BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:

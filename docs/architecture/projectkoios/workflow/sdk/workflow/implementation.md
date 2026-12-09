@@ -2,10 +2,22 @@
 
 ## Responsibility
 
-Implement `Workflow` as the sole nominal SDK Task specialization rather than as a parallel root or executable service object. Its immutable definition uses the inherited Mothership Task fields, CPN fragment, child Task mapping, constructor boundary, method boundaries, connections, and exports. It adds only the nominal meaning required to identify a separately compiled and persisted Workflow execution boundary.
+Implement `Workflow` as the sole nominal SDK Task specialization rather than a
+parallel root or executable service object. Its immutable state is inherited
+Mothership Task metadata plus the SDK CPN fragment, constructor boundary, method
+boundaries, parent-local child mapping, connections, and exports.
 
-Validation must reject missing child inputs, duplicate local identities, namespace collisions, ambiguous exports, undeclared exits, recursive Workflow containment, and cycles in the source dependency graph. Canonical ordering must be explicit. Direct connections require exact semantic contracts and CPN colors; mismatches require explicit adapter Tasks. No compiler behavior may depend on owner dictionary ordering, module imports, class discovery, mutable globals, or arbitrary callables.
+Validation rejects unresolved child inputs, duplicate local names, namespace
+collisions, ambiguous exports, undeclared exits, recursive containment, and
+source cycles. Direct composition requires exact contracts and CPN colors;
+differences require explicit adapter Tasks.
 
-Compilation owns namespace assignment verification, CPN fragment composition, canonical flat-definition production, initial-marking construction, execution-profile closure, child-plan binding construction, and final execution-plan identity. The SDK Workflow definition does not retain service-side compiler objects or live CPN engine state.
+Compilation owns deterministic namespace qualification, fragment composition,
+canonical flat-definition production, route-aware pure/effectful method binding,
+child-plan binding construction, and plan identity. It imports no owner methods
+and invokes no implementation.
 
-A Workflow may be used in a parent Task position. That use creates a child-plan declaration and, at runtime, a separately persisted child Workflow run. The parent retains typed request, relation, observation, and terminal-delivery records rather than a Python reference to the child Workflow object.
+A nested `Workflow` produces a separate child-plan declaration. Immutable child
+intent, observation, relation, and terminal-delivery records may correlate a
+host-operated child run, but the SDK does not require Workflow-owned persistence,
+dispatch, scheduling, or authority services.

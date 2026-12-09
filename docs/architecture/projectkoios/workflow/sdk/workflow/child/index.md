@@ -10,4 +10,4 @@ A child Workflow retains its own execution-plan identity, flat CPN definition, i
 
 Creation admission is derived from the immutable source `Workflow`: its `TaskContentIdentity`, constructor boundary, method boundaries, and boundary port names. Runtime relations and observation queries retain the Workflow content identity separately from the compiled execution-plan identity. The obsolete `WorkflowDefinition`, port-declaration, and definition-revision records are not compatibility seams.
 
-The SDK boundary declares immutable requests, commands, observations, relations, conflicts, and terminal delivery values. Workflow service owns creator authority, atomic persistence, idempotency, dispatch, observation, reconciliation, and completion policy.
+The SDK boundary declares immutable requests, commands, observations, relations, conflicts, and terminal delivery values plus deterministic correlation rules. A consuming host owns creator authority, persistence, dispatch, observation transport, reconciliation policy, and operation of the child run; those responsibilities are not required Workflow-library services.

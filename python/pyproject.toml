@@ -16,7 +16,7 @@ authors = [
 dependencies = ["projectkoios==0.0.0"]
 
 [tool.uv.sources]
-projectkoios = { git = "https://github.com/eragasa/projectkoios.git", rev = "95d44ffaa8cb03700120c92b395cbc2bc8e6367e" }
+projectkoios = { git = "https://github.com/eragasa/projectkoios.git", rev = "f8309738d3c74f3c88602065bc153d8844dc274f" }
 
 [tool.setuptools]
 package-dir = {"" = "src"}

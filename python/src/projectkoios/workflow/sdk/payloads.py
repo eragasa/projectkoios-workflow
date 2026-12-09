@@ -47,6 +47,7 @@ class WorkflowPayloadContract(BaseTypedRecord):
     maximum_byte_length: int
 
     def __post_init__(self) -> None:
+        super().__post_init__()
         validate_token(self.role, "role")
         _require_payload_identity_types(self)
         validate_media_type(self.media_type)
@@ -69,7 +70,7 @@ class WorkflowPayloadContract(BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
+    def from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
         require_fields(
             values=values,
             expected={
@@ -131,6 +132,7 @@ class WorkflowInlinePayload(BaseTypedRecord):
     payload_sha256: str
 
     def __post_init__(self) -> None:
+        super().__post_init__()
         validate_token(self.role, "role")
         _require_payload_identity_types(self)
         validate_media_type(self.media_type)
@@ -163,7 +165,7 @@ class WorkflowInlinePayload(BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
+    def from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
         require_fields(
             values=values,
             expected={

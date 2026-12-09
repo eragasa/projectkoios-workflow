@@ -38,6 +38,7 @@ class CpnValue(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Enforce the closed tagged-value invariant."""
+        super().__post_init__()
         if not isinstance(self.kind, CpnValueKind):
             raise TypeError("value kind must be CpnValueKind")
         value = self.value
@@ -78,7 +79,7 @@ class CpnValue(BaseTypedRecord):
         return {"kind": self.kind.value, "value": self.value}
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:
@@ -121,6 +122,7 @@ class CpnToken(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate nominal owner-local token components."""
+        super().__post_init__()
         if type(self.color_name) is not _CpnColorName:
             raise TypeError("color_name must be CpnColorName")
         if type(self.value) is not CpnValue:
@@ -139,7 +141,7 @@ class CpnToken(BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:

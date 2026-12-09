@@ -21,6 +21,7 @@ class TaskContentIdentity(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate the Task content-derived identity."""
+        super().__post_init__()
         validate_candidate_content_identity(
             self.value,
             prefix="projectkoios.workflow.task:1:",
@@ -32,7 +33,7 @@ class TaskContentIdentity(BaseTypedRecord):
         return {"value": self.value}
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:

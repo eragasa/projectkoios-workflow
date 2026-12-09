@@ -26,7 +26,7 @@ from projectkoios.workflow.sdk.workflow.identities import (
     WorkflowWorkerEnvironmentIdentity,
 )
 
-from ._task_workflow_plan_validation import (
+from ._execution_plan_validation import (
     MAX_PLAN_ITEMS,
     require_exact_tuple,
     require_exact_type,
@@ -34,7 +34,7 @@ from ._task_workflow_plan_validation import (
     require_unique,
     validate_contract_version,
 )
-from .task_workflow_plan import (
+from .execution_plan import (
     WorkflowExecutionPlan,
     WorkflowExecutionPlanClosure,
 )

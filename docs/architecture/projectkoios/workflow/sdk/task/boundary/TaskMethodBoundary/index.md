@@ -4,10 +4,30 @@
 
 ## Responsibility
 
-`TaskMethodBoundary` declares one named Task request and its terminal outcomes. It contains a request-port identity, canonically ordered argument-port declarations, the exact CPN transition that owns the route, exactly one success-port declaration, a closed set of declared error ports, a route kind, and a contract version.
+`TaskMethodBoundary` first declares one closed method-route enum value:
 
-The boundary is not an invocation and is not merely an exit boundary. An authored invocation is a separate value that targets this declaration. An immutable result reference identifies a declared terminal port; it is not the runtime result itself.
+```text
+TaskMethodRouteKind.PURE
+TaskMethodRouteKind.EFFECTFUL
+```
 
-A payload result carries the declared payload contract. A unit result carries no domain payload but still uses an explicit success port so successful completion remains distinct from absence, failure, or infrastructure fault.
+The enum is authoritative for compiler exhaustiveness. `PURE` and `EFFECTFUL`
+are not annotations, hints, owner claims, or interchangeable implementation
+styles. Every compiler and runtime branch must handle the selected value
+explicitly and fail closed for an unknown value.
 
-The boundary contains no Python method, bound receiver, supplied argument value, child connection, retained runtime outcome, or enclosing Task identity.
+After route classification, the boundary declares one named Task request and
+its terminal outcomes. It contains a request-port name, canonically ordered
+argument-port declarations, the exact CPN transition that owns the route,
+exactly one success-port declaration, a closed set of declared error ports, and
+a contract version.
+
+A child `Workflow` is not another route enum value. It is the only SDK Task
+specialization and denotes a separately compiled execution boundary. Ordinary
+Task methods remain `PURE` or `EFFECTFUL` even when their parent Task is
+composite.
+
+The boundary is not an invocation and contains no selected implementation.
+Implementation operation names, revisions, manifests, supplied argument values,
+runtime outcomes, and host details are selected or created after authoring and
+therefore remain outside Task content identity.

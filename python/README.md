@@ -11,7 +11,7 @@ comparison evidence and are not a compatibility promise.
 
 The distribution depends on Mothership distribution `projectkoios==0.0.0`.
 This repository's workspace and SDK `uv` source select immutable Mothership
-revision `95d44ffaa8cb03700120c92b395cbc2bc8e6367e`; an external artifact gate
+revision `f8309738d3c74f3c88602065bc153d8844dc274f`; an external artifact gate
 must bind the SDK wheel to the exact Mothership artifact used to satisfy that
 dependency. Wheel metadata alone cannot prove the Git source.
 

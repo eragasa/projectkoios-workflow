@@ -2,12 +2,17 @@
 
 ## Responsibility
 
-The bindings module links one exact compiled Workflow plan to one complete
-route-compatible deployment. It verifies pure firers, effect lifecycle handlers,
-worker environments, and separately deployed child Workflow plans without
-modifying plan semantics.
+The bindings module links an exact semantic plan to optional deployment details
+that are still Workflow-controlled. The current bounded responsibility covers
+pure firer deployment environments and separately deployed child Workflow
+plans without modifying plan semantics.
 
-Tasks link to exact owner execution descriptors. Workflow-backed Tasks
-link to exact child-plan deployments and child Workflow run services. Binding is distinct
-from discovery and invocation; runtime receives a complete artifact and never
-silently chooses another provider or child definition.
+Effectful method implementation selection is already closed in the semantic
+plan. The actual host that consumes an effectful intent is owner- or
+operator-controlled and is not added to `WorkflowExecutionBindings`. Workflow
+must not claim ownership of that host, its scheduler, persistence, authority, or
+recovery policy.
+
+Binding is distinct from discovery and invocation. It accepts exact immutable
+artifacts, performs no registry lookup, invokes no implementation, and cannot
+substitute another pure implementation or child plan.

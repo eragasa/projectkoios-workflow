@@ -11,14 +11,14 @@ from _source_fixture import (  # type: ignore[import-not-found]
     workflow_with_task,
 )
 from projectkoios.serialization.mapping_json import TypedJsonMappingSerializer
-from projectkoios.workflow.compilation.task_workflow_compiler import (
-    WorkflowTaskPlanCompiler,
-)
-from projectkoios.workflow.compilation.task_workflow_plan import (
+from projectkoios.workflow.compilation.execution_plan import (
     WorkflowExecutionPlan,
     WorkflowExecutionPlanClosure,
+)
+from projectkoios.workflow.compilation.implementation_selections import (
     WorkflowPureTaskImplementationSelection,
 )
+from projectkoios.workflow.compilation.workflow_compiler import WorkflowCompiler
 from projectkoios.workflow.sdk.task.source import Workflow
 from projectkoios.workflow.sdk.workflow.identities import (
     WorkflowExecutionPlanIdentity,
@@ -45,9 +45,9 @@ def _compiled() -> tuple[
             ),
         )
     )
-    closure = WorkflowTaskPlanCompiler.compile(
+    closure = WorkflowCompiler.compile(
         workflow=workflow,
-        implementation_selections=selections,
+        pure_implementation_selections=selections,
         cpn_execution_profile=profile(),
         compiler_descriptor=compiler_descriptor(),
     )

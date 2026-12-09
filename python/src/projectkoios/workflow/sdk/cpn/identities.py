@@ -22,6 +22,7 @@ class CpnFragmentIdentity(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate the content-derived fragment identity."""
+        super().__post_init__()
         validate_candidate_content_identity(
             self.value,
             prefix=_FRAGMENT_IDENTITY_PREFIX,
@@ -33,7 +34,7 @@ class CpnFragmentIdentity(BaseTypedRecord):
         return {"value": self.value}
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:

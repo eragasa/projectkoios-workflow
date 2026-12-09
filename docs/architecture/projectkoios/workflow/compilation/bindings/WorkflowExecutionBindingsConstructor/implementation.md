@@ -2,11 +2,16 @@
 
 ## Responsibility
 
-Expose linking as a typed pure service operation. Resolve catalogs before
-construction and pass exact descriptor snapshots rather than lookup queries.
+Expose linking as a deterministic typed operation over exact plan and deployment
+snapshots. Resolve any catalogs outside construction and pass complete immutable
+records rather than lookup queries.
 
-Tests cover missing, extra, reordered, mutable, identity-colliding, wrong
-Task-kind, route-incompatible, provider-incompatible, and child-plan-incompatible
-bindings. A workflow-backed binding must preserve its plan-selected child target
-and terminal-delivery contract. Already compiled plans remain byte-identical
-before and after linking.
+Validate exact plan identity, canonical order, unique pure coverage, unique child
+coverage, manifest and implementation preservation, environment values, child
+plan identity, and transitive child binding closure. Missing, extra, reordered,
+mutable, identity-colliding, substituted, or child-incompatible records fail
+closed.
+
+Ignore no required effectful deployment records because the architecture defines
+none. Effectful semantic bindings remain in the plan and later construct intents
+for an owner-controlled host outside `WorkflowExecutionBindings`.

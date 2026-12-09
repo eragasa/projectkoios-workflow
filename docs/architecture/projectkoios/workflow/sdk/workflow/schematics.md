@@ -2,27 +2,27 @@
 
 ## Responsibility
 
-The schematic shows Workflow as a Task execution boundary and separates authoring from runtime execution.
-
 ```mermaid
 flowchart TD
-    T[SDK Task mini-net]
-    W[Workflow subclass]
-    CD[Inherited named child Task mapping]
-    CM[Explicit input, connection, and exit mappings]
-    CP[Workflow compiler]
-    FP[Flat parent CPN execution plan]
-    CB[Child Workflow plan bindings]
-    RR[Durable parent and child runs]
+    T[SDK Task mini CPN]
+    W[Workflow specialization]
+    M[Method boundaries: PURE or EFFECTFUL]
+    C[Parent-local child Task mapping]
+    X[Explicit connections and exports]
+    CP[Route-aware Workflow compiler]
+    FP[Flat WorkflowExecutionPlan]
+    CB[Separate child Workflow plan bindings]
+    H[Optional consuming host]
 
     T --> W
-    CD --> W
-    CM --> W
+    M --> W
+    C --> W
+    X --> W
     W --> CP
     CP --> FP
     CP --> CB
-    FP --> RR
-    CB --> RR
+    FP -. immutable plan .-> H
+    CB -. separate child correlation .-> H
 ```
 
-The source Workflow remains immutable and non-executable. Durable run state is created only after the exact compiled plan is admitted by Workflow service.
+Workflow is a compilation boundary, not an execution service and not another method-route enum value.

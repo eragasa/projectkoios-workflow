@@ -60,6 +60,7 @@ class CpnValueExpression(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Enforce one exact closed expression variant."""
+        super().__post_init__()
         if not isinstance(self.kind, CpnValueExpressionKind):
             raise TypeError("kind must be CpnValueExpressionKind")
         if self.literal is not None and type(self.literal) is not _CpnValue:
@@ -89,7 +90,7 @@ class CpnValueExpression(BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:
@@ -128,6 +129,7 @@ class CpnGuardExpression(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate closed guard structure and arity."""
+        super().__post_init__()
         if not isinstance(self.operator, CpnGuardOperator):
             raise TypeError("operator must be CpnGuardOperator")
         if type(self.operands) is not tuple or any(
@@ -169,7 +171,7 @@ class CpnGuardExpression(BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:
@@ -212,6 +214,7 @@ class CpnTokenPattern(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate nominal fields and canonicalize the admitted color set."""
+        super().__post_init__()
         if type(self.variable_name) is not _CpnBindingVariableName:
             raise TypeError("variable_name must be CpnBindingVariableName")
         if type(self.allowed_color_names) is not tuple or any(
@@ -236,7 +239,7 @@ class CpnTokenPattern(BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:
@@ -268,6 +271,7 @@ class CpnInhibitorPattern(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate and canonicalize the nonbinding admitted color set."""
+        super().__post_init__()
         if type(self.allowed_color_names) is not tuple or any(
             type(item) is not _CpnColorName for item in self.allowed_color_names
         ):
@@ -287,7 +291,7 @@ class CpnInhibitorPattern(BaseTypedRecord):
         return {"allowed_color_names": self.allowed_color_names}
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:
@@ -317,6 +321,7 @@ class CpnInputInscription(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate exact mode and immutable nonempty pattern demand."""
+        super().__post_init__()
         if not isinstance(self.mode, CpnInputMode):
             raise TypeError("mode must be CpnInputMode")
         if type(self.patterns) is not tuple:
@@ -338,7 +343,7 @@ class CpnInputInscription(BaseTypedRecord):
         return {"mode": self.mode.value, "patterns": self.patterns}
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:
@@ -369,6 +374,7 @@ class CpnTokenTemplate(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate exact nominal template components."""
+        super().__post_init__()
         if type(self.color_name) is not _CpnColorName:
             raise TypeError("color_name must be CpnColorName")
         if type(self.value_expression) is not CpnValueExpression:
@@ -389,7 +395,7 @@ class CpnTokenTemplate(BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:
@@ -432,6 +438,7 @@ class CpnOutputInscription(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Require an immutable nonempty ordered template tuple."""
+        super().__post_init__()
         if type(self.templates) is not tuple or any(
             type(item) is not CpnTokenTemplate for item in self.templates
         ):
@@ -444,7 +451,7 @@ class CpnOutputInscription(BaseTypedRecord):
         return {"templates": self.templates}
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:
@@ -470,6 +477,7 @@ class CpnGuardEvaluationResult(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Require an exact built-in Boolean."""
+        super().__post_init__()
         if type(self.value) is not bool:
             raise TypeError("value must be bool")
 
@@ -478,7 +486,7 @@ class CpnGuardEvaluationResult(BaseTypedRecord):
         return {"value": self.value}
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:

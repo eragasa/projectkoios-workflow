@@ -29,9 +29,14 @@ from projectkoios.petrinet.cpn.expressions import (
 from projectkoios.petrinet.cpn.place.name import CpnPlaceName
 from projectkoios.petrinet.cpn.transition.name import CpnTransitionName
 from projectkoios.petrinet.cpn.values import CpnValueKind
-from projectkoios.workflow.compilation.task_workflow_plan import (
+from projectkoios.workflow.compilation.compiler_descriptor import (
     WorkflowCompilerDescriptor,
+)
+from projectkoios.workflow.compilation.cpn_execution_profile import (
     WorkflowCpnExecutionProfile,
+)
+from projectkoios.workflow.compilation.implementation_selections import (
+    WorkflowEffectfulTaskMethodImplementationSelection,
     WorkflowPureTaskImplementationSelection,
 )
 from projectkoios.workflow.sdk.cpn.fragment import CpnFragment
@@ -53,14 +58,19 @@ from projectkoios.workflow.sdk.task.boundary.contracts import (
 from projectkoios.workflow.sdk.task.boundary.records import (
     TaskConstructorBoundary,
     TaskMethodBoundary,
+    TaskMethodRouteKind,
     TaskResultPort,
-    TaskRouteKind,
 )
 from projectkoios.workflow.sdk.task.composition.records import (
     TaskConnection,
     TaskExitReference,
     TaskExport,
     TaskInputReference,
+)
+from projectkoios.workflow.sdk.task.effectful import (
+    EffectfulTaskMethodImplementationBounds,
+    EffectfulTaskMethodImplementationDescriptor,
+    EffectfulTaskMethodImplementationManifest,
 )
 from projectkoios.workflow.sdk.task.source import Task, Workflow
 from projectkoios.workflow.sdk.workflow.identities import (
@@ -198,7 +208,7 @@ def _fragment(*, name: str, routed: bool) -> CpnFragment:
 
 def _method_boundary(
     *,
-    route_kind: TaskRouteKind = TaskRouteKind.PURE,
+    route_kind: TaskMethodRouteKind = TaskMethodRouteKind.PURE,
 ) -> TaskMethodBoundary:
     """Return one unit-result method boundary for the fixture transition."""
     return TaskMethodBoundary(
@@ -216,7 +226,9 @@ def _method_boundary(
     )
 
 
-def pure_task(*, route_kind: TaskRouteKind = TaskRouteKind.PURE) -> Task:
+def pure_task(
+    *, route_kind: TaskMethodRouteKind = TaskMethodRouteKind.PURE
+) -> Task:
     """Return one leaf Task with a selectable pure or effectful route."""
     return Task(
         **_metadata(task_id="pure-task"),
@@ -347,6 +359,45 @@ def compiler_descriptor() -> WorkflowCompilerDescriptor:
         compiler_version="1.0.0",
         compiler_distribution_sha256="2" * 64,
         contract_version=_VERSION,
+    )
+
+
+def effectful_implementation_selection(
+    *,
+    task: Task,
+) -> WorkflowEffectfulTaskMethodImplementationSelection:
+    """Select one exact empty-contract effectful implementation."""
+    descriptor = EffectfulTaskMethodImplementationDescriptor(
+        operation_name="test.effectful-operation",
+        implementation_revision="test.effectful-operation.v1",
+        input_contracts=(),
+        output_contracts=(),
+        error_contracts=(),
+        evidence_contracts=(),
+        bounds=EffectfulTaskMethodImplementationBounds(
+            maximum_input_count=0,
+            maximum_output_count=0,
+            maximum_error_count=0,
+            maximum_evidence_count=0,
+            maximum_input_bytes=0,
+            maximum_output_bytes=0,
+            maximum_error_bytes=0,
+            maximum_evidence_bytes=0,
+            maximum_total_bytes=0,
+            maximum_reason_count=0,
+        ),
+    )
+    manifest = EffectfulTaskMethodImplementationManifest(
+        package_name="test-effectful-integration",
+        package_version="1.0.0",
+        distribution_sha256="3" * 64,
+        descriptors=(descriptor,),
+    )
+    return WorkflowEffectfulTaskMethodImplementationSelection(
+        task_identity=task.identity,
+        method_boundary_identity=task.method_boundaries[0].identity,
+        descriptor=descriptor,
+        manifest=manifest,
     )
 
 

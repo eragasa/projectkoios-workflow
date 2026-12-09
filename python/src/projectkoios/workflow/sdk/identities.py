@@ -18,13 +18,14 @@ class _LexicalIdentity(BaseTypedRecord):
     value: str
 
     def __post_init__(self) -> None:
+        super().__post_init__()
         validate_identity(self.value, type(self).__name__)
 
     def _mapping(self) -> Mapping[str, SerializableValue]:
         return {"value": self.value}
 
     @classmethod
-    def _from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
+    def from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
         require_fields(values=values, expected={"value"}, label=cls.__name__)
         return cls(require_string(value=values["value"], label="value"))
 
@@ -34,13 +35,14 @@ class _ContentIdentity(BaseTypedRecord):
     value: str
 
     def __post_init__(self) -> None:
+        super().__post_init__()
         validate_sha256(self.value, type(self).__name__)
 
     def _mapping(self) -> Mapping[str, SerializableValue]:
         return {"value": self.value}
 
     @classmethod
-    def _from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
+    def from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
         require_fields(values=values, expected={"value"}, label=cls.__name__)
         return cls(require_string(value=values["value"], label="value"))
 

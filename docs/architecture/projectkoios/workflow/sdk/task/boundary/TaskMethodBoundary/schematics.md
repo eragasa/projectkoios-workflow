@@ -3,21 +3,29 @@
 ## Responsibility
 
 ```mermaid
-flowchart LR
+flowchart TD
+    K{TaskMethodRouteKind}
+    P[PURE]
+    X[EFFECTFUL]
     B[TaskMethodBoundary]
     Q[Request-port declaration]
     A[Ordered argument-port declarations]
     T[Exact fragment transition]
     S[Success-port declaration]
     E[Declared error-port alternatives]
-    K[Pure or effectful route declaration]
+    PF[Requires exact pure Firer selection]
+    XF[Requires exact effectful method selection]
 
+    K --> P
+    K --> X
+    K --> B
     B --> Q
     B --> A
     B --> T
     B --> S
     B --> E
-    B --> K
+    P --> PF
+    X --> XF
 
     I[Authored invocation]
     I -. targets .-> B
@@ -26,4 +34,6 @@ flowchart LR
     R -. names .-> E
 ```
 
-Pure and effectful implementations have different execution obligations. This declaration does not collapse them into one runtime lifecycle.
+The enum is the first closed classification. It determines compiler lowering,
+but it does not create a shared Action superclass or place runtime lifecycle
+state inside the authored Task method boundary.

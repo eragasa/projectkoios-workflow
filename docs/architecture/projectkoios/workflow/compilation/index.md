@@ -2,15 +2,19 @@
 
 ## Responsibility
 
-Compilation converts external immutable Task/Workflow definitions into complete
-content-addressed execution plans and separately links those plans to exact
-deployments. It prevents mutable owners, handlers, providers, and runtime
-objects from entering declarative state.
+Compilation converts immutable SDK Task and Workflow values into complete
+content-addressed execution-plan closures. It prevents mutable owners, live
+implementations, hosts, repositories, and runtime objects from entering
+declarative state.
 
-A Workflow compiles to one flat canonical CPN plan. Task instances map to
-pure or lifecycle transition routes. Workflow-backed Task instances retain exact
-references to separately compiled child plans and terminal-delivery contracts;
-child topology is never flattened into the parent net.
+A Workflow compiles to one flat canonical CPN plan. Every non-opaque Task method
+is partitioned by `TaskMethodRouteKind`: pure methods bind exact `Firer`
+selections, and effectful methods bind exact immutable effectful-method
+implementation selections. Nested Workflows retain exact references to
+separately compiled child plans; their topology is never flattened into the
+parent net.
 
-Compilation and linking fire no transition, create no run, invoke no Task, and
-perform no owner effect.
+Compilation performs no registry discovery, provider discovery, effect
+execution, persistence, dispatch, scheduling, run creation, or authority
+admission. It accepts already resolved immutable selections and either returns a
+complete closure or fails closed.

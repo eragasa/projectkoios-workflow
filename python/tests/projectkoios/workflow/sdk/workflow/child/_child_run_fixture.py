@@ -36,8 +36,8 @@ from projectkoios.workflow.sdk.task.boundary.records import (
     TaskArgumentPort,
     TaskConstructorBoundary,
     TaskMethodBoundary,
+    TaskMethodRouteKind,
     TaskResultPort,
-    TaskRouteKind,
 )
 from projectkoios.workflow.sdk.task.payloads import (
     WorkflowDomainPayloadReference,
@@ -244,7 +244,7 @@ def workflow_with_ports() -> Workflow:
                     port_name=CpnFragmentPortName("result"),
                 ),
                 errors=(),
-                route_kind=TaskRouteKind.PURE,
+                route_kind=TaskMethodRouteKind.PURE,
                 contract_version=CONTRACT_VERSION,
             ),
         ),

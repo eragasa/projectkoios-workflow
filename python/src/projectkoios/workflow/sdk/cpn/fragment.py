@@ -33,6 +33,7 @@ class CpnFragment(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate the complete bounded fragment and derive its identity."""
+        super().__post_init__()
         if type(self.definition) is not CpnDefinition:
             raise TypeError("definition must be CpnDefinition")
         _validate_ports(value=self.entry_ports, label="entry_ports")
@@ -79,7 +80,7 @@ class CpnFragment(BaseTypedRecord):
         return {"identity": self.identity, **self._identity_mapping()}
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:

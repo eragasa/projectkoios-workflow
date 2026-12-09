@@ -34,11 +34,14 @@ from projectkoios.workflow.sdk.task.boundary.contracts import (
 )
 from projectkoios.workflow.sdk.task.boundary.records import (
     TaskMethodBoundary,
-    TaskRouteKind,
+    TaskMethodRouteKind,
 )
 from projectkoios.workflow.sdk.task.composition.records import (
     TaskExitReference,
     TaskInputReference,
+)
+from projectkoios.workflow.sdk.task.effectful import (
+    EffectfulTaskMethodImplementationDescriptor,
 )
 from projectkoios.workflow.sdk.task.payloads import (
     WorkflowDomainPayloadReference,
@@ -46,17 +49,23 @@ from projectkoios.workflow.sdk.task.payloads import (
 )
 from projectkoios.workflow.sdk.task.source import Task, Workflow
 
-from ._task_workflow_plan_validation import MAX_PLAN_ITEMS
-from .task_workflow_plan import (
-    WorkflowChildPlanBinding,
+from ._execution_plan_validation import MAX_PLAN_ITEMS
+from .compiler_descriptor import WorkflowCompilerDescriptor
+from .cpn_execution_profile import WorkflowCpnExecutionProfile
+from .execution_plan import (
     WorkflowCompiledCpnDefinition,
-    WorkflowCompilerDescriptor,
-    WorkflowCpnExecutionProfile,
     WorkflowExecutionPlan,
     WorkflowExecutionPlanClosure,
-    WorkflowPureTaskImplementationSelection,
+)
+from .execution_plan_bindings import (
+    WorkflowChildPlanBinding,
+    WorkflowEffectfulTaskMethodImplementationBinding,
     WorkflowRetainedPayloadBinding,
     WorkflowTaskImplementationBinding,
+)
+from .implementation_selections import (
+    WorkflowEffectfulTaskMethodImplementationSelection,
+    WorkflowPureTaskImplementationSelection,
 )
 
 _CONTRACT_VERSION = "0.2.0a1"
@@ -101,36 +110,53 @@ class _UnionFind[T]:
         self._parent[high] = low
 
 
-class WorkflowTaskPlanCompiler:
+class WorkflowCompiler:
     """Compile one root Workflow without executing owner code."""
 
     __slots__ = ()
 
     def __init_subclass__(cls, **kwargs: object) -> None:
-        raise TypeError("WorkflowTaskPlanCompiler is final")
+        raise TypeError("WorkflowCompiler is final")
 
     @staticmethod
     def compile(
         *,
         workflow: Workflow,
-        implementation_selections: tuple[
+        pure_implementation_selections: tuple[
             WorkflowPureTaskImplementationSelection, ...
         ],
         cpn_execution_profile: WorkflowCpnExecutionProfile,
         compiler_descriptor: WorkflowCompilerDescriptor,
+        effectful_implementation_selections: tuple[
+            WorkflowEffectfulTaskMethodImplementationSelection, ...
+        ] = (),
     ) -> WorkflowExecutionPlanClosure:
         if type(workflow) is not Workflow:
             raise TypeError("workflow must be Workflow")
-        if type(implementation_selections) is not tuple or any(
+        if type(pure_implementation_selections) is not tuple or any(
             type(item) is not WorkflowPureTaskImplementationSelection
-            for item in implementation_selections
+            for item in pure_implementation_selections
         ):
             raise TypeError(
-                "implementation_selections must be a tuple of "
+                "pure_implementation_selections must be a tuple of "
                 "WorkflowPureTaskImplementationSelection"
             )
-        if len(implementation_selections) > MAX_PLAN_ITEMS:
-            raise ValueError("implementation_selections exceeds 4096 entries")
+        if len(pure_implementation_selections) > MAX_PLAN_ITEMS:
+            raise ValueError(
+                "pure_implementation_selections exceeds 4096 entries"
+            )
+        if type(effectful_implementation_selections) is not tuple or any(
+            type(item) is not WorkflowEffectfulTaskMethodImplementationSelection
+            for item in effectful_implementation_selections
+        ):
+            raise TypeError(
+                "effectful_implementation_selections must be a tuple of "
+                "WorkflowEffectfulTaskMethodImplementationSelection"
+            )
+        if len(effectful_implementation_selections) > MAX_PLAN_ITEMS:
+            raise ValueError(
+                "effectful_implementation_selections exceeds 4096 entries"
+            )
         if type(cpn_execution_profile) is not WorkflowCpnExecutionProfile:
             raise TypeError(
                 "cpn_execution_profile must be WorkflowCpnExecutionProfile"
@@ -146,7 +172,10 @@ class WorkflowTaskPlanCompiler:
                 "compiler descriptor uses an unsupported contract version"
             )
 
-        selections = _selection_map(implementation_selections)
+        pure_selections = _pure_selection_map(pure_implementation_selections)
+        effectful_selections = _effectful_selection_map(
+            effectful_implementation_selections
+        )
         workflows = _workflow_values(workflow)
         plans_by_workflow: dict[object, WorkflowExecutionPlan] = {}
         remaining = {item.identity: item for item in workflows}
@@ -169,18 +198,24 @@ class WorkflowTaskPlanCompiler:
             for item in ready:
                 plans_by_workflow[item.identity] = _compile_workflow(
                     workflow=item,
-                    selections=selections,
+                    pure_selections=pure_selections,
+                    effectful_selections=effectful_selections,
                     child_plans=plans_by_workflow,
                     profile=cpn_execution_profile,
                     compiler_descriptor=compiler_descriptor,
                 )
                 del remaining[item.identity]
 
-        required = _required_selection_keys(workflow)
-        if set(selections) != required:
+        required_pure, required_effectful = _required_selection_keys(workflow)
+        if set(pure_selections) != required_pure:
             raise ValueError(
-                "implementation selections do not exactly cover "
+                "pure implementation selections do not exactly cover "
                 "pure Task methods"
+            )
+        if set(effectful_selections) != required_effectful:
+            raise ValueError(
+                "effectful implementation selections do not exactly cover "
+                "effectful Task methods"
             )
         root_plan = plans_by_workflow[workflow.identity]
         plans = tuple(
@@ -223,41 +258,69 @@ def _child_workflows(task: Task) -> tuple[tuple[_Path, Workflow], ...]:
     return tuple(result)
 
 
-def _selection_map(
+def _pure_selection_map(
     values: tuple[WorkflowPureTaskImplementationSelection, ...],
 ) -> dict[tuple[object, object], WorkflowPureTaskImplementationSelection]:
-    keys = tuple(
-        (item.task_identity, item.method_boundary_identity) for item in values
-    )
-    if len(set(keys)) != len(keys):
-        raise ValueError(
-            "implementation selections contain a duplicate Task method"
-        )
-    if keys != tuple(
-        sorted(keys, key=lambda item: (item[0].value, item[1].value))
-    ):
-        raise ValueError(
-            "implementation selections are not canonically ordered"
-        )
+    _validate_selection_order(values, "pure implementation selections")
     return {
         (item.task_identity, item.method_boundary_identity): item
         for item in values
     }
 
 
-def _required_selection_keys(root: Workflow) -> set[tuple[object, object]]:
-    result: set[tuple[object, object]] = set()
+def _effectful_selection_map(
+    values: tuple[WorkflowEffectfulTaskMethodImplementationSelection, ...],
+) -> dict[
+    tuple[object, object],
+    WorkflowEffectfulTaskMethodImplementationSelection,
+]:
+    _validate_selection_order(values, "effectful implementation selections")
+    return {
+        (item.task_identity, item.method_boundary_identity): item
+        for item in values
+    }
+
+
+def _validate_selection_order(
+    values: tuple[
+        WorkflowPureTaskImplementationSelection
+        | WorkflowEffectfulTaskMethodImplementationSelection,
+        ...,
+    ],
+    label: str,
+) -> None:
+    keys = tuple(
+        (item.task_identity, item.method_boundary_identity) for item in values
+    )
+    if len(set(keys)) != len(keys):
+        raise ValueError(f"{label} contain a duplicate Task method")
+    if keys != tuple(
+        sorted(keys, key=lambda item: (item[0].value, item[1].value))
+    ):
+        raise ValueError(f"{label} are not canonically ordered")
+
+
+def _required_selection_keys(
+    root: Workflow,
+) -> tuple[set[tuple[object, object]], set[tuple[object, object]]]:
+    pure: set[tuple[object, object]] = set()
+    effectful: set[tuple[object, object]] = set()
     for workflow in _workflow_values(root):
         for occurrence in _flattened_occurrences(workflow):
             if occurrence.opaque_workflow:
                 continue
             for boundary in occurrence.task.method_boundaries:
-                if boundary.route_kind is TaskRouteKind.EFFECTFUL:
-                    raise ValueError(
-                        "effectful Task compilation is unsupported"
-                    )
-                result.add((occurrence.task.identity, boundary.identity))
-    return result
+                if boundary.route_kind not in {
+                    TaskMethodRouteKind.PURE,
+                    TaskMethodRouteKind.EFFECTFUL,
+                }:
+                    raise ValueError("Task method route kind is unsupported")
+                key = (occurrence.task.identity, boundary.identity)
+                if boundary.route_kind is TaskMethodRouteKind.PURE:
+                    pure.add(key)
+                else:
+                    effectful.add(key)
+    return pure, effectful
 
 
 def _flattened_occurrences(workflow: Workflow) -> tuple[_Occurrence, ...]:
@@ -285,8 +348,12 @@ def _flattened_occurrences(workflow: Workflow) -> tuple[_Occurrence, ...]:
 def _compile_workflow(
     *,
     workflow: Workflow,
-    selections: dict[
+    pure_selections: dict[
         tuple[object, object], WorkflowPureTaskImplementationSelection
+    ],
+    effectful_selections: dict[
+        tuple[object, object],
+        WorkflowEffectfulTaskMethodImplementationSelection,
     ],
     child_plans: dict[object, WorkflowExecutionPlan],
     profile: WorkflowCpnExecutionProfile,
@@ -298,33 +365,63 @@ def _compile_workflow(
         occurrences=occurrences,
     )
     implementation_bindings: list[WorkflowTaskImplementationBinding] = []
+    effectful_bindings: list[
+        WorkflowEffectfulTaskMethodImplementationBinding
+    ] = []
     for occurrence in occurrences:
         if occurrence.opaque_workflow:
             continue
         for boundary in occurrence.task.method_boundaries:
-            if boundary.route_kind is TaskRouteKind.EFFECTFUL:
-                raise ValueError("effectful Task compilation is unsupported")
-            selection = selections.get(
-                (occurrence.task.identity, boundary.identity)
-            )
-            if selection is None:
-                raise ValueError(
-                    "pure Task method has no implementation selection"
+            key = (occurrence.task.identity, boundary.identity)
+            if boundary.route_kind is TaskMethodRouteKind.PURE:
+                selection = pure_selections.get(key)
+                if selection is None:
+                    raise ValueError(
+                        "pure Task method has no pure implementation selection"
+                    )
+                _validate_pure_compatibility(
+                    boundary,
+                    selection.firer_descriptor,
                 )
-            _validate_pure_compatibility(boundary, selection.firer_descriptor)
-            implementation_bindings.append(
-                WorkflowTaskImplementationBinding(
-                    task_identity=occurrence.task.identity,
-                    method_boundary_identity=boundary.identity,
-                    task_path=occurrence.path,
-                    transition_name=transition_names[
-                        (occurrence.path, boundary.transition_name)
-                    ],
-                    firer_descriptor=selection.firer_descriptor,
-                    integration_manifest=selection.integration_manifest,
-                    contract_version=_CONTRACT_VERSION,
+                implementation_bindings.append(
+                    WorkflowTaskImplementationBinding(
+                        task_identity=occurrence.task.identity,
+                        method_boundary_identity=boundary.identity,
+                        task_path=occurrence.path,
+                        transition_name=transition_names[
+                            (occurrence.path, boundary.transition_name)
+                        ],
+                        firer_descriptor=selection.firer_descriptor,
+                        integration_manifest=selection.integration_manifest,
+                        contract_version=_CONTRACT_VERSION,
+                    )
                 )
-            )
+            elif boundary.route_kind is TaskMethodRouteKind.EFFECTFUL:
+                effectful_selection = effectful_selections.get(key)
+                if effectful_selection is None:
+                    raise ValueError(
+                        "effectful Task method has no effectful "
+                        "implementation selection"
+                    )
+                _validate_effectful_compatibility(
+                    boundary,
+                    effectful_selection.descriptor,
+                )
+                effectful_bindings.append(
+                    WorkflowEffectfulTaskMethodImplementationBinding(
+                        task_identity=occurrence.task.identity,
+                        method_boundary_identity=boundary.identity,
+                        task_path=occurrence.path,
+                        transition_name=transition_names[
+                            (occurrence.path, boundary.transition_name)
+                        ],
+                        descriptor=effectful_selection.descriptor,
+                        manifest=effectful_selection.manifest,
+                        contract_version=_CONTRACT_VERSION,
+                    )
+                )
+            else:
+                raise ValueError("Task method route kind is unsupported")
     child_bindings = tuple(
         WorkflowChildPlanBinding(
             task_identity=child.identity,
@@ -336,6 +433,9 @@ def _compile_workflow(
     )
     implementation_tuple = tuple(
         sorted(implementation_bindings, key=lambda item: item.identity.value)
+    )
+    effectful_tuple = tuple(
+        sorted(effectful_bindings, key=lambda item: item.content_identity)
     )
     child_tuple = tuple(
         sorted(child_bindings, key=lambda item: item.identity.value)
@@ -354,6 +454,7 @@ def _compile_workflow(
         compiled_cpn_definition=compiled_cpn,
         cpn_execution_profile=profile,
         task_implementation_bindings=implementation_tuple,
+        effectful_task_method_bindings=effectful_tuple,
         child_plan_bindings=child_tuple,
         retained_payload_bindings=retained_tuple,
         compiler_descriptor=compiler_descriptor,
@@ -665,8 +766,8 @@ def _validate_pure_compatibility(
         raise TypeError("boundary must be TaskMethodBoundary")
     if type(descriptor) is not WorkflowFirerDescriptor:
         raise TypeError("descriptor must be WorkflowFirerDescriptor")
-    if boundary.route_kind is not TaskRouteKind.PURE:
-        raise NotImplementedError("effectful Task compilation is unsupported")
+    if boundary.route_kind is not TaskMethodRouteKind.PURE:
+        raise ValueError("boundary must use the pure method route")
     if tuple(item.role for item in descriptor.input_contracts) != tuple(
         item.role for item in boundary.arguments
     ):
@@ -710,6 +811,101 @@ def _validate_pure_compatibility(
         or max(input_bytes, output_bytes) > bounds.maximum_total_bytes
     ):
         raise ValueError("Task method exceeds frozen firer descriptor bounds")
+
+
+def _validate_effectful_compatibility(
+    boundary: TaskMethodBoundary,
+    descriptor: EffectfulTaskMethodImplementationDescriptor,
+) -> None:
+    """Require exact compatibility with effectful implementation semantics."""
+    if type(boundary) is not TaskMethodBoundary:
+        raise TypeError("boundary must be TaskMethodBoundary")
+    if type(descriptor) is not EffectfulTaskMethodImplementationDescriptor:
+        raise TypeError(
+            "descriptor must be EffectfulTaskMethodImplementationDescriptor"
+        )
+    if boundary.route_kind is not TaskMethodRouteKind.EFFECTFUL:
+        raise ValueError("boundary must use the effectful method route")
+    if tuple(item.role for item in descriptor.input_contracts) != tuple(
+        item.role for item in boundary.arguments
+    ):
+        raise ValueError(
+            "effectful input role order differs from Task boundary"
+        )
+    if len(descriptor.input_contracts) != len(boundary.arguments):
+        raise ValueError("effectful input count differs from Task boundary")
+    for argument, contract in zip(
+        boundary.arguments,
+        descriptor.input_contracts,
+        strict=True,
+    ):
+        _validate_payload_compatibility(argument.payload_contract, contract)
+    if type(boundary.result.contract) is TaskPayloadResultContract:
+        if len(descriptor.output_contracts) != 1:
+            raise ValueError(
+                "payload result requires one effectful output contract"
+            )
+        _validate_payload_compatibility(
+            boundary.result.contract.payload_contract,
+            descriptor.output_contracts[0],
+        )
+    elif descriptor.output_contracts:
+        raise ValueError("unit result requires no effectful output contract")
+    boundary_errors = tuple(
+        (item.contract.error_code, item.contract.payload_contract)
+        for item in boundary.errors
+    )
+    descriptor_errors = tuple(
+        (item.error_code, item.payload_contract)
+        for item in descriptor.error_contracts
+    )
+    if tuple(item[0] for item in descriptor_errors) != tuple(
+        item[0] for item in boundary_errors
+    ):
+        raise ValueError("effectful error codes differ from Task boundary")
+    for (_, task_contract), (_, implementation_contract) in zip(
+        boundary_errors,
+        descriptor_errors,
+        strict=True,
+    ):
+        _validate_payload_compatibility(
+            task_contract,
+            implementation_contract,
+        )
+    input_bytes = sum(
+        item.payload_contract.maximum_owner_byte_length
+        for item in boundary.arguments
+    )
+    output_bytes = (
+        boundary.result.contract.payload_contract.maximum_owner_byte_length
+        if type(boundary.result.contract) is TaskPayloadResultContract
+        else 0
+    )
+    error_bytes = max(
+        (
+            item.contract.payload_contract.maximum_owner_byte_length
+            for item in boundary.errors
+        ),
+        default=0,
+    )
+    bounds = descriptor.bounds
+    if (
+        len(boundary.arguments) > bounds.maximum_input_count
+        or len(descriptor.output_contracts) > bounds.maximum_output_count
+        or len(boundary.errors) > bounds.maximum_error_count
+        or input_bytes > bounds.maximum_input_bytes
+        or output_bytes > bounds.maximum_output_bytes
+        or error_bytes > bounds.maximum_error_bytes
+        or max(
+            input_bytes,
+            output_bytes + bounds.maximum_evidence_bytes,
+            error_bytes + bounds.maximum_evidence_bytes,
+        )
+        > bounds.maximum_total_bytes
+    ):
+        raise ValueError(
+            "Task method exceeds effectful implementation descriptor bounds"
+        )
 
 
 def _validate_payload_compatibility(

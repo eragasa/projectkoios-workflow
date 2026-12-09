@@ -4,47 +4,55 @@
 
 ```mermaid
 flowchart TD
-    subgraph PK[Mothership distribution projectkoios]
+    subgraph M[Mothership projectkoios]
         MT[projectkoios.tasks.base.Task]
-        BTR[BaseTypedRecord]
-        TJSON[Typed canonical JSON]
+        SR[BaseTypedRecord and canonical typed JSON]
     end
 
-    subgraph A[Unreleased Workflow SDK]
-        CPN[Immutable Task CPN fragments]
-        T[SDK Task subclass<br/>mini CPN net and child mapping]
-        W[Workflow execution-boundary Task]
-        H[Constructor, argument, result,<br/>and error boundaries]
-        TC[Named child Task mapping]
-        WC[Child Workflow contracts]
-        F[Firer nominal ABC<br/>pure Task execution boundary]
+    subgraph SDK[Workflow SDK library]
+        T[SDK Task]
+        W[Workflow specialization]
+        C[CpnFragment and composition]
+        B[Constructor and method boundaries]
+        K{TaskMethodRouteKind}
+        P[PURE: Firer contracts]
+        E[EFFECTFUL: descriptor, intent, outcome contracts]
+        CH[Child Workflow boundary records]
     end
 
-    subgraph S[Workflow service]
-        CO[Compiler and namespace closure]
-        FP[Flat canonical CPN plans]
-        RT[Durable runs and occurrences]
-        EF[Durable effect lifecycle]
-        CH[Child Workflow coordination]
+    subgraph COMP[Workflow compilation library]
+        PC[Exhaustive route-aware compiler]
+        PL[Immutable plan closure]
     end
 
-    MT -->|nominal subclass| T
-    BTR --> CPN
-    BTR --> H
-    TJSON --> CPN
-    TJSON --> H
-    CPN --> T
-    H --> T
+    subgraph HOST[Owner or host responsibility]
+        EX[Effect execution]
+        ST[Storage and scheduling]
+        AU[Authority and operational recovery]
+    end
+
+    MT --> T
+    SR --> T
+    SR --> C
+    SR --> B
     T --> W
-    TC --> T
-    T --> CO
-    W --> CO
-    CO --> FP
-    FP --> RT
-    F --> RT
-    EF --> RT
-    WC --> CH
-    CH --> RT
+    C --> T
+    B --> T
+    B --> K
+    K --> P
+    K --> E
+    T --> PC
+    W --> PC
+    P --> PC
+    E --> PC
+    PC --> PL
+    CH --> PL
+    E -. immutable intents and outcomes .-> HOST
+    EX --> HOST
+    ST --> HOST
+    AU --> HOST
 ```
 
-The SDK owns immutable authoring and boundary contracts only. Mothership owns canonical Task semantics and typed serialization; Workflow service owns compilation, mutable execution state, effects, persistence, replay, and child-run coordination. No source Task or live CPN engine object is persisted.
+Workflow library code owns contracts, compilation, correlation, and
+deterministic replay decisions. The host boundary owns actual effects and does
+not become part of immutable Task authoring identity.

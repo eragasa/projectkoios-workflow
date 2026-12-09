@@ -2,56 +2,84 @@
 
 ## Objective
 
-Prevent calculator execution, schedulers, OCR processes, remote services, and
-other external effects from adopting an incomplete Workflow lifecycle boundary.
-This gate is deferred until an owner requests durable effect orchestration; the
-existing Simulations typed SCF lifecycle remains the current architecture in the
-meantime.
+Prevent calculators, schedulers, OCR processes, remote services, and other
+effects from adopting an incomplete Workflow method boundary. This gate
+separates reusable Workflow-library semantics from host-owned operational
+adoption. Passing software verification does not designate an artifact,
+authorize execution, or approve an owner migration.
 
 ## Task-model prerequisite
 
-An effectful operation is an Task route, not a special kind of Workflow
-or a call hidden behind the pure SDK `Firer`. Before this gate can activate, the
-common Task model must distinguish immutable Task definition, provider-specific
-owner configuration, handler, invocation, occurrence, attempt, and outcome.
-A workflow-backed Task uses the separate workflow-backed Task route rather than this effect
-route.
+An effectful operation is a `TaskMethodRouteKind.EFFECTFUL` method, not a
+special kind of Task, a call hidden behind the pure SDK `Firer`, or a child
+Workflow. A child `Workflow` remains a separately compiled plan and run
+boundary.
 
-## Gate
+Task authoring declares only the method boundary. Operation names,
+implementation revisions, immutable implementation manifests, runtime
+occurrences, attempts, intents, and outcomes are selected or created after
+authoring and do not change Task content identity.
 
-Effectful integration remains blocked until Workflow has accepted and tested:
+## Workflow-library gate
 
-- [ ] Accept and test occurrence- and attempt-scoped identity derivation.
-- [ ] Accept and test provider start-key derivation and collision behavior.
-- [ ] Accept and test authority admission and revalidation at the effect boundary.
-- [ ] Persist durable dispatch intent before external invocation.
-- [ ] Accept and test the exact distinction between rejected-before-effect,
-  known-not-applied, known-applied-with-failure, and ambiguous outcomes.
-- [ ] Accept and test observation and query-only reconciliation.
-- [ ] Accept and test separately authorized cancellation.
-- [ ] Test worker crash, response loss, restart, and lease-expiry recovery.
-- [ ] Prove automatic redispatch is prevented while an outcome is ambiguous.
-- [ ] Retain evidence sufficient for deterministic replay and provenance.
+The unreleased candidate now has bounded software evidence for:
 
-## Required proof
+- [x] a closed `TaskMethodRouteKind` with `PURE` and `EFFECTFUL`;
+- [x] immutable effectful implementation descriptors and manifests containing
+  no executable object;
+- [x] separate pure and effectful implementation-selection inventories;
+- [x] exhaustive route-aware compilation into semantic plan bindings;
+- [x] exact argument, result, error, evidence, byte-bound, and manifest
+  compatibility validation;
+- [x] immutable occurrence- and attempt-correlated intents;
+- [x] the closed outcomes `REJECTED_BEFORE_EFFECT`, `KNOWN_NOT_APPLIED`,
+  `SUCCEEDED`, `FAILED_AFTER_APPLY`, and `AMBIGUOUS`;
+- [x] exact plan-binding, intent, occurrence, and attempt correlation;
+- [x] deterministic replay from retained outcomes without host reinvocation;
+- [x] admission of only `SUCCEEDED` to the declared CPN result; and
+- [x] proof that `AMBIGUOUS` blocks automatic redispatch and cannot fabricate a
+  success.
 
-At least one isolated provider fixture must complete this checklist. Before a
-Simulations SCF migration, equivalent common lifecycle behavior and
-backend-substitution rejection must also be demonstrated for both QE and VASP
-Task specializations:
+These checks establish candidate software behavior only. The dependency and
+lock now use exact Mothership revision
+`f8309738d3c74f3c88602065bc153d8844dc274f`, and isolated wheel installation
+verifies that source integration. This does not close any host-adoption gate or
+create deployment authority.
 
-- [ ] Exercise a crash before possible effect entry.
-- [ ] Exercise a crash after possible effect entry.
-- [ ] Exercise duplicate start requests.
-- [ ] Exercise a changed request digest under a reused start key.
-- [ ] Exercise ambiguous response loss.
-- [ ] Exercise reconciliation without repeating the effect.
-- [ ] Exercise cancellation races.
-- [ ] Exercise worker restart and recovery.
+## Host-adoption gate
+
+Every consuming host remains responsible for proving its own operational
+contract before executing an effectful intent:
+
+- [ ] Persist the exact intent before external invocation.
+- [ ] Define provider start-key derivation and collision behavior.
+- [ ] Admit and revalidate host authority at the effect boundary.
+- [ ] Demonstrate idempotent handling of duplicate starts and changed request
+  digests under reused keys.
+- [ ] Implement observation and query-only reconciliation without repeating the
+  effect.
+- [ ] Define separately authorized cancellation behavior.
+- [ ] Test crash-before-entry, crash-after-possible-entry, response loss,
+  restart, lease expiry, and recovery.
+- [ ] Retain owner evidence sufficient to distinguish every closed outcome.
+- [ ] Prove ambiguous attempts are reconciled rather than automatically
+  redispatched.
+
+Workflow does not own the host repository, queue, scheduler, lease, retry
+policy, credential, authority issuer, provider client, or operational recovery
+process used to satisfy these checks.
+
+## Required owner proof
+
+At least one isolated owner fixture must complete the host-adoption checklist.
+Before a Simulations SCF migration, equivalent behavior and backend-substitution
+rejection must be demonstrated independently for each adopted backend. Existing
+owner lifecycle implementations remain unchanged until their own migration and
+release gates are satisfied.
 
 ## Exclusions
 
-Passing a pure SDK pilot does not satisfy this gate. An effectful owner action
-must not be hidden behind the pure firing path. Registration, submission,
-cancellation, and other existing owner lifecycle operations must not be migrated
-to Workflow merely because a pure projection pilot succeeded.
+A pure SDK pilot does not satisfy this gate. An effectful owner operation must
+not be hidden behind the pure firing path. Existing registration, submission,
+cancellation, and provider lifecycle operations are not migrated to Workflow
+merely because the reusable records and compiler path pass software tests.

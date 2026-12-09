@@ -6,31 +6,32 @@
 flowchart TD
     W[Root SDK Workflow]
     T[Task fragments, boundaries, connections, exports]
-    S[Pure firer and manifest selections]
-    CP[WorkflowTaskPlanCompiler]
+    K{TaskMethodRouteKind}
+    PS[Pure Firer selections]
+    ES[Effectful method selections]
+    CP[WorkflowCompiler]
+    PB[Pure method bindings]
+    EB[Effectful method bindings]
     PP[Parent WorkflowExecutionPlan: flat CPN]
     CW[Child Workflow boundaries]
     CC[Separately compiled child plans]
     CL[WorkflowExecutionPlanClosure]
-    PD[Deployment and environment descriptors]
-    LK[Binding linker]
-    EB[WorkflowExecutionBindingsClosure]
-    RT[Runtime]
 
     W --> CP
+    T --> K
+    K -->|PURE| PS
+    K -->|EFFECTFUL| ES
+    PS --> CP
+    ES --> CP
     T --> CP
-    S --> CP
     CW --> CP
-    CP --> PP
+    CP --> PB
+    CP --> EB
+    PB --> PP
+    EB --> PP
     CP --> CC
     PP --> CL
     CC --> CL
-    CL --> LK
-    PD --> LK
-    LK --> EB
-    EB --> RT
 ```
 
-Compilation consumes immutable authored values directly. Runtime receives exact
-plan and deployment artifacts and performs no identity-only inference, provider
-discovery, or child-Workflow graph inlining.
+Compilation consumes explicit immutable selections and performs no owner code, effect execution, persistence, provider discovery, or child-Workflow graph inlining.

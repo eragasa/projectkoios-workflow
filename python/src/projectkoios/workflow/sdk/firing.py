@@ -63,6 +63,7 @@ class WorkflowFiringBounds(BaseTypedRecord):
     maximum_reason_count: int
 
     def __post_init__(self) -> None:
+        super().__post_init__()
         for name, maximum in (
             ("maximum_input_count", MAX_PAYLOAD_COUNT),
             ("maximum_output_count", MAX_PAYLOAD_COUNT),
@@ -96,7 +97,7 @@ class WorkflowFiringBounds(BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
+    def from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
         fields = {
             "maximum_input_count",
             "maximum_output_count",
@@ -125,6 +126,7 @@ class WorkflowFirerDescriptor(BaseTypedRecord):
     sdk_contract_version: str = WORKFLOW_SDK_VERSION
 
     def __post_init__(self) -> None:
+        super().__post_init__()
         if type(self.identity) is not WorkflowFirerIdentity:
             raise TypeError("identity must be WorkflowFirerIdentity")
         if type(self.implementation_identity) is not (
@@ -180,7 +182,7 @@ class WorkflowFirerDescriptor(BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
+    def from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
         require_fields(
             values=values,
             expected={
@@ -238,6 +240,7 @@ class WorkflowOccurrenceContext(BaseTypedRecord):
     attempt_ordinal: int
 
     def __post_init__(self) -> None:
+        super().__post_init__()
         for name, expected in (
             ("definition_identity", WorkflowDefinitionIdentity),
             ("net_instance_identity", WorkflowNetInstanceIdentity),
@@ -266,7 +269,7 @@ class WorkflowOccurrenceContext(BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
+    def from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
         require_fields(
             values=values,
             expected={
@@ -341,6 +344,7 @@ class WorkflowTransitionFirerBinding(BaseTypedRecord):
     binding_version: str
 
     def __post_init__(self) -> None:
+        super().__post_init__()
         if type(self.definition_identity) is not WorkflowDefinitionIdentity:
             raise TypeError("definition_identity must be WorkflowDefinitionIdentity")
         if type(self.transition_identity) is not WorkflowTransitionIdentity:
@@ -380,7 +384,7 @@ class WorkflowTransitionFirerBinding(BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
+    def from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
         require_fields(
             values=values,
             expected={
@@ -438,6 +442,7 @@ class WorkflowFiringRequest(BaseTypedRecord):
     sdk_contract_version: str = WORKFLOW_SDK_VERSION
 
     def __post_init__(self) -> None:
+        super().__post_init__()
         if type(self.context) is not WorkflowOccurrenceContext:
             raise TypeError("context must be WorkflowOccurrenceContext")
         if type(self.binding_identity) is not WorkflowTransitionBindingIdentity:
@@ -478,7 +483,7 @@ class WorkflowFiringRequest(BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
+    def from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
         require_fields(
             values=values,
             expected={
@@ -534,7 +539,7 @@ class WorkflowFiringResult(BaseTypedRecord, ABC):
         raise TypeError("unsupported firing result type")
 
     @classmethod
-    def _from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
+    def from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
         raise TypeError("unsupported firing result type")
 
     @classmethod
@@ -557,6 +562,7 @@ class WorkflowFiringSucceeded(WorkflowFiringResult):
     sdk_contract_version: str = WORKFLOW_SDK_VERSION
 
     def __post_init__(self) -> None:
+        super().__post_init__()
         _validate_result_common(self)
         _require_payload_tuple(self.outputs, "outputs")
         _require_payload_tuple(self.evidence, "evidence")
@@ -574,7 +580,7 @@ class WorkflowFiringSucceeded(WorkflowFiringResult):
         }
 
     @classmethod
-    def _from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
+    def from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
         require_fields(
             values=values,
             expected={*_RESULT_COMMON_FIELDS, "outcome", "outputs"},
@@ -616,6 +622,7 @@ class WorkflowFiringRejected(WorkflowFiringResult):
     sdk_contract_version: str = WORKFLOW_SDK_VERSION
 
     def __post_init__(self) -> None:
+        super().__post_init__()
         _validate_result_common(self)
         _validate_codes(self.reason_codes, "reason_codes")
         _require_payload_tuple(self.evidence, "evidence")
@@ -633,7 +640,7 @@ class WorkflowFiringRejected(WorkflowFiringResult):
         }
 
     @classmethod
-    def _from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
+    def from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
         require_fields(
             values=values,
             expected={*_RESULT_COMMON_FIELDS, "outcome", "reason_codes"},
@@ -677,6 +684,7 @@ class WorkflowFiringFailed(WorkflowFiringResult):
     sdk_contract_version: str = WORKFLOW_SDK_VERSION
 
     def __post_init__(self) -> None:
+        super().__post_init__()
         _validate_result_common(self)
         _validate_codes(self.failure_codes, "failure_codes")
         _require_payload_tuple(self.evidence, "evidence")
@@ -694,7 +702,7 @@ class WorkflowFiringFailed(WorkflowFiringResult):
         }
 
     @classmethod
-    def _from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
+    def from_mapping(cls, values: Mapping[str, SerializableValue]) -> Self:
         require_fields(
             values=values,
             expected={*_RESULT_COMMON_FIELDS, "outcome", "failure_codes"},

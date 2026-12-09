@@ -23,6 +23,7 @@ class TaskConstructorBoundaryIdentity(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate the constructor-boundary content identity."""
+        super().__post_init__()
         validate_candidate_content_identity(
             self.value,
             prefix=_CONSTRUCTOR_PREFIX,
@@ -34,7 +35,7 @@ class TaskConstructorBoundaryIdentity(BaseTypedRecord):
         return {"value": self.value}
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:
@@ -52,6 +53,7 @@ class TaskMethodBoundaryIdentity(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate the method-boundary content identity."""
+        super().__post_init__()
         validate_candidate_content_identity(
             self.value,
             prefix=_METHOD_PREFIX,
@@ -63,7 +65,7 @@ class TaskMethodBoundaryIdentity(BaseTypedRecord):
         return {"value": self.value}
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:

@@ -24,6 +24,7 @@ class CpnOwnerScopedName(BaseTypedRecord, ABC):
 
     def __post_init__(self) -> None:
         """Enforce the shared owner-scoped lexical invariant."""
+        super().__post_init__()
         label = self.name_domain().replace("_", " ")
         if type(self.value) is not str:
             raise TypeError(f"{label} name value must be a string")
@@ -39,7 +40,7 @@ class CpnOwnerScopedName(BaseTypedRecord, ABC):
         return {"value": self.value}
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:

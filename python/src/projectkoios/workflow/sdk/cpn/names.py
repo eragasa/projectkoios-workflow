@@ -21,6 +21,7 @@ class CpnFragmentPortName(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate one bounded semantic port name."""
+        super().__post_init__()
         if type(self.value) is not str:
             raise TypeError("fragment port name value must be a string")
         if not self.value.isascii():
@@ -33,7 +34,7 @@ class CpnFragmentPortName(BaseTypedRecord):
         return {"value": self.value}
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:

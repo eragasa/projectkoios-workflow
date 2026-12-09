@@ -24,7 +24,7 @@ class _CpnContentStateRecord(BaseTypedRecord):
         return self._values
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:

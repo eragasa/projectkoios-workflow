@@ -24,6 +24,7 @@ class TaskPayloadResultContract(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate the exact payload contract."""
+        super().__post_init__()
         if type(self.payload_contract) is not WorkflowTaskPayloadContract:
             raise TypeError("payload_contract must be WorkflowTaskPayloadContract")
 
@@ -32,7 +33,7 @@ class TaskPayloadResultContract(BaseTypedRecord):
         return {"payload_contract": self.payload_contract}
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:
@@ -59,6 +60,7 @@ class TaskUnitResultContract(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate the exact Task contract version."""
+        super().__post_init__()
         validate_candidate_contract_version(self.contract_version)
 
     def _mapping(self) -> Mapping[str, SerializableValue]:
@@ -66,7 +68,7 @@ class TaskUnitResultContract(BaseTypedRecord):
         return {"contract_version": self.contract_version}
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:
@@ -94,6 +96,7 @@ class TaskErrorContract(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Validate the stable error code and exact typed payload contract."""
+        super().__post_init__()
         if type(self.error_code) is not str:
             raise TypeError("error_code must be a string")
         if (
@@ -115,7 +118,7 @@ class TaskErrorContract(BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:

@@ -10,9 +10,9 @@ The SDK subclasses the exact Mothership type:
 from projectkoios.tasks.base import Task as MothershipTask
 ```
 
-The workspace is pinned to Mothership commit `95d44ffaa8cb03700120c92b395cbc2bc8e6367e`. [`WF-ISSUE-0019`](../../issues/WF-ISSUE-0019.md) remains open for dependency-artifact designation and external adoption evidence.
+The workspace is pinned to Mothership commit `f8309738d3c74f3c88602065bc153d8844dc274f`, which supplies cooperative `BaseTypedRecord` field validation and public `from_mapping()`. [`WF-ISSUE-0019`](../../issues/WF-ISSUE-0019.md) remains open for dependency-artifact designation and external adoption evidence.
 
-All state-bearing records use `projectkoios.serialization.records.BaseTypedRecord` with explicit `_mapping()` and `_from_mapping()` implementations. Project Koios serialization exclusively owns typed JSON. Content identities hash one standard canonical serialization boundary; the SDK must not add private serializers or preimage frameworks.
+All state-bearing records use `projectkoios.serialization.records.BaseTypedRecord` with explicit `_mapping()` and public `from_mapping()` implementations. Owner `__post_init__()` methods call `super().__post_init__()` once before enforcing correlated invariants or deriving identity. Project Koios serialization exclusively owns typed JSON. Content identities hash one standard canonical serialization boundary; the SDK must not add private serializers or preimage frameworks.
 
 Concrete records validate themselves in chained `__post_init__` methods. Closed fields use exact concrete-type checks. Child Task membership uses `isinstance(value, Task)`. Validation remains explicit and nominal, with no reflection framework, metaclass registry, arbitrary callable discovery, or runtime signature inspection.
 

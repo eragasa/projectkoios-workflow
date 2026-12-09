@@ -1,35 +1,39 @@
 # WF-ISSUE-0019 — Mothership Task subclass dependency artifact
 
 - **Kind:** dependency
-- **Status:** BLOCKED_BY_DEPENDENCY
+- **Status:** NARROWED
 - **Workflow-local scope:** SDK Task nominal inheritance and canonical serialization
 - **Authoritative owner:** Mothership `projectkoios`
 
 ## Problem or question
 
-Which exact immutable Mothership artifact supplies the accepted `projectkoios.tasks.base.Task` nominal root required by the proposed concrete Workflow SDK `Task` and its `Workflow` specialization?
+Which exact immutable Mothership source revision supplies the `projectkoios.tasks.base.Task`, cooperative `BaseTypedRecord`, and public reconstruction boundaries required by the Workflow SDK `Task` and `Workflow` specialization?
 
 ## Current evidence
 
 The prior Workflow workspace source pin, `eef4c16a32b8e2acc2ffef8724ea81cad4566c03`, contained `projectkoios.tasks` document support but no `projectkoios.tasks.base` module. With explicit operator authorization, the development workspace, SDK workspace, lockfile, and CI source-install check were repinned to Mothership commit `95d44ffaa8cb03700120c92b395cbc2bc8e6367e`, tree `17cf61198ac17b560fd68f3978132f7b1720ddf3`, which retains the frozen slotted `projectkoios.tasks.base.Task` foundation, moves Mothership Python sources/tests to `python/src` and `python/test`, and supplies the owner-controlled `projectkoios.json_schema` model-first DataObject JSON Schema generation contract without a legacy alias.
 
-`uv lock` and `uv sync --all-packages --all-extras` fetched and built that exact Git source successfully. An isolated in-memory feasibility probe demonstrated a frozen slotted concrete SDK Task subclass that also inherits `BaseTypedRecord`, a `Workflow` specialization, canonical typed-JSON round trip, inherited Mothership validation, nominal membership, and explicit pickle rejection.
+A later owner-authorized repin moved both Workflow workspaces and the lockfile to Mothership commit `f8309738d3c74f3c88602065bc153d8844dc274f`. That revision retains the Task and schema foundations and adds cooperative `BaseTypedRecord.__post_init__()` validation, public `from_mapping()`, exact bytes and concrete-dataclass support, and closed PEP 695 type-alias handling. Workflow migrated every concrete typed record to call the base validator and expose the public mapping constructor.
+
+`uv lock` and `uv sync --all-extras` fetched and built the exact `f8309738` Git source successfully. Full SDK and service tests, static checks, builds, and an isolated wheel installation passed against that exact revision. This also demonstrated a frozen slotted concrete SDK Task subclass, a `Workflow` specialization, canonical typed-JSON round trip, inherited Mothership validation, nominal membership, and explicit pickle rejection.
 
 This proves development-source compatibility only. The Git source pin is not a designated SDK dependency artifact, Mothership release, or external-owner adoption statement. Workflow does not own Mothership versioning, tagging, release, or artifact policy.
 
 ## Consequence
 
-The development workspace can now import and validate the proposed nominal Task hierarchy without a duplicate Task root or compatibility shim. Publication, reproducible artifact validation, and external adoption remain blocked because the SDK still lacks an exact owner-supplied Mothership artifact statement corresponding to the development source pin.
+The exact owner-supplied Mothership source dependency is no longer a Workflow integration blocker. The SDK and service can reproduce the nominal Task hierarchy, cooperative typed-record validation, canonical serialization, and public reconstruction boundary from `f8309738d3c74f3c88602065bc153d8844dc274f` without a duplicate root or compatibility shim.
+
+This source integration does not create a Mothership version, tag, package-index release, or external-owner adoption statement. Those remain under Mothership and consuming-owner authority.
 
 ## Alternatives and recommendation
 
-Keep the subclass architecture as an unreleased candidate and use the exact development source pin only for separately authorized local implementation and validation. Do not prescribe a Mothership version or tag, copy the Task implementation into Workflow, designate the Git checkout as a release artifact, or claim external adoption. Before artifact designation, repeat subclass, serialization, no-pickle, sdist, wheel, and isolated-install validation against the exact owner-supplied dependency artifact.
+Retain the exact immutable Git revision for the unreleased Workflow candidate. Do not prescribe a Mothership version or tag, copy the Task implementation into Workflow, or claim external adoption. If a package-index artifact later replaces the source pin, repeat subclass, serialization, no-pickle, sdist, wheel, and isolated-install validation against that owner-designated artifact.
 
 Composition rather than inheritance remains an architecture fallback only if the Mothership owner rejects subclassing or the supplied nominal type cannot satisfy the reviewed immutable serialization boundary. Selecting that fallback requires a separate architecture decision rather than an implementation convenience.
 
 ## Resolution gate
 
-The Mothership owner supplies an exact immutable artifact/source statement containing the accepted `projectkoios.tasks.base.Task` contract. Workflow records the supplied evidence without changing Mothership policy, installs that exact artifact in isolation, proves the reviewed subclass and serialization invariants, updates its dependency declaration to the owner-supplied requirement, and obtains fresh technical review before implementation adoption.
+The source-integration portion is satisfied: Mothership supplied and pushed exact revision `f8309738d3c74f3c88602065bc153d8844dc274f`; Workflow records and locks that revision, installs its wheel in isolation, and verifies the reviewed subclass and serialization invariants. The record remains narrowed rather than claiming a Mothership release or external adoption. A later dependency form change requires the same isolated integration checks against the newly owner-designated artifact.
 
 ## Affected architecture
 

@@ -4,15 +4,17 @@
 
 ```mermaid
 flowchart TD
-    I[Exact plan plus proposed descriptors]
-    M[Membership and order equality]
-    D[Definition and version equality]
-    K[Task kind and route compatibility]
-    P[Capability and protocol compatibility]
-    C[Child-plan deployment equality]
-    O[Complete bindings or closed findings]
+    I[Exact plan and proposed Workflow deployments]
+    M[Validate plan identity, membership, and order]
+    P[Validate pure semantic preservation]
+    C[Validate child-plan deployment closure]
+    O[Complete WorkflowExecutionBindings or closed error]
+    E[Effectful semantic plan bindings]
+    H[Owner-controlled host]
 
-    I --> M --> D --> K --> P --> C --> O
+    I --> M --> P --> C --> O
+    E -. excluded from Workflow deployment linking .-> H
 ```
 
-The engine accepts only the complete aggregate; runtime needs no registry or child-target discovery.
+The constructor links only Workflow-controlled pure and child deployment state.
+Effectful host selection and execution remain outside the artifact.

@@ -78,7 +78,7 @@ retry state, repository, provider, credentials, or child-run authority.
 
 All state-bearing SDK records use
 `projectkoios.serialization.records.BaseTypedRecord`. Concrete records implement
-explicit `_mapping()` and `_from_mapping()` methods. Project Koios serialization
+explicit `_mapping()` and public `from_mapping()` methods. Project Koios serialization
 exclusively owns typed values, canonical JSON, and conversion to and from bytes.
 
 The SDK must not implement parallel serializers, per-record `*_bytes()` helpers,
