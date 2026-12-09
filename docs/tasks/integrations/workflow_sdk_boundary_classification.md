@@ -96,7 +96,7 @@ The candidate records currently depend on these full-runtime identities from
 
 This is not a closed SDK dependency graph. In particular, the current SDK
 distribution already defines a distinct nominal
-`projectkoios.workflow_sdk.identities.WorkflowDefinitionIdentity`; it is not
+`projectkoios.workflow.sdk.identities.WorkflowDefinitionIdentity`; it is not
 interchangeable with the full-runtime class of the same short name. No candidate
 may be promoted until Workflow either establishes one canonical SDK-owned
 identity set or defines explicit, tested conversions without relabeling nominal

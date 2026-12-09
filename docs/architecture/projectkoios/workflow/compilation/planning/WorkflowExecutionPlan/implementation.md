@@ -4,7 +4,7 @@
 
 Use one frozen slotted aggregate with bounded tuples and canonical serialization.
 Validate that every Task instance has exactly one compatible compiled mapping.
-Atomic Tasks bind one pure or effectful route. Workflow-backed Tasks bind one
+Tasks bind one pure or effectful route. Workflow-backed Tasks bind one
 non-self separately compiled child plan, exact input/export contracts, and one
 terminal-delivery mapping.
 

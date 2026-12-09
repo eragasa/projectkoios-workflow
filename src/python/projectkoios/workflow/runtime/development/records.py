@@ -10,9 +10,9 @@ from typing import NoReturn, Self, SupportsIndex
 from projectkoios.petrinet.cpn.marking.identifier import CpnMarkingIdentifier
 from projectkoios.petrinet.cpn.marking.state import CpnMarkingState
 from projectkoios.petrinet.cpn.markings import CpnMarking
-from projectkoios.petrinet.cpn.place.identifier import CpnPlaceIdentifier
-from projectkoios.petrinet.cpn.transition.identifier import (
-    CpnTransitionIdentifier,
+from projectkoios.petrinet.cpn.place.name import CpnPlaceName
+from projectkoios.petrinet.cpn.transition.name import (
+    CpnTransitionName,
 )
 from projectkoios.serialization.records import BaseTypedRecord
 from projectkoios.serialization.typed_values import SerializableValue
@@ -62,7 +62,7 @@ class DevelopmentEffectOutcome(StrEnum):
 
 
 _FIRING_ROUTE = tuple(
-    CpnTransitionIdentifier(value)
+    CpnTransitionName(value)
     for value in (
         "dispatch_implementation",
         "admit_implementation",
@@ -192,7 +192,7 @@ class DevelopmentEffectRequest(_DevelopmentRecordNoPickle, BaseTypedRecord):
     run_identity: WorkflowRunIdentity
     kind: DevelopmentEffectKind
     attempt: int
-    dispatch_transition_identifier: CpnTransitionIdentifier
+    dispatch_transition_name: CpnTransitionName
 
     def __post_init__(self) -> None:
         """Validate exact request correlation fields."""
@@ -202,12 +202,9 @@ class DevelopmentEffectRequest(_DevelopmentRecordNoPickle, BaseTypedRecord):
             raise TypeError("kind must be DevelopmentEffectKind")
         if type(self.attempt) is not int or self.attempt not in {1, 2}:
             raise ValueError("attempt must be one or two")
-        if (
-            type(self.dispatch_transition_identifier)
-            is not CpnTransitionIdentifier
-        ):
+        if type(self.dispatch_transition_name) is not CpnTransitionName:
             raise TypeError(
-                "dispatch_transition_identifier must be CpnTransitionIdentifier"
+                "dispatch_transition_name must be CpnTransitionName"
             )
 
     @property
@@ -219,7 +216,7 @@ class DevelopmentEffectRequest(_DevelopmentRecordNoPickle, BaseTypedRecord):
                 self.run_identity.value,
                 self.kind.value,
                 str(self.attempt),
-                self.dispatch_transition_identifier.value,
+                self.dispatch_transition_name.value,
             )
         )
 
@@ -229,9 +226,7 @@ class DevelopmentEffectRequest(_DevelopmentRecordNoPickle, BaseTypedRecord):
             "run_identity": self.run_identity.value,
             "kind": self.kind.value,
             "attempt": self.attempt,
-            "dispatch_transition_identifier": (
-                self.dispatch_transition_identifier.value
-            ),
+            "dispatch_transition_name": (self.dispatch_transition_name.value),
         }
 
     @classmethod
@@ -246,7 +241,7 @@ class DevelopmentEffectRequest(_DevelopmentRecordNoPickle, BaseTypedRecord):
                 "run_identity",
                 "kind",
                 "attempt",
-                "dispatch_transition_identifier",
+                "dispatch_transition_name",
             },
             label="effect request",
         )
@@ -267,10 +262,10 @@ class DevelopmentEffectRequest(_DevelopmentRecordNoPickle, BaseTypedRecord):
                 value=values["attempt"],
                 label="attempt",
             ),
-            dispatch_transition_identifier=CpnTransitionIdentifier(
+            dispatch_transition_name=CpnTransitionName(
                 _DevelopmentStateReader.text(
-                    value=values["dispatch_transition_identifier"],
-                    label="dispatch_transition_identifier",
+                    value=values["dispatch_transition_name"],
+                    label="dispatch_transition_name",
                 )
             ),
         )
@@ -341,16 +336,14 @@ class DevelopmentEffectResult(_DevelopmentRecordNoPickle, BaseTypedRecord):
 class DevelopmentFiringRecord(_DevelopmentRecordNoPickle, BaseTypedRecord):
     """One retained canonical firing and exact successor marking."""
 
-    transition_identifier: CpnTransitionIdentifier
+    transition_name: CpnTransitionName
     predecessor_marking_identifier: CpnMarkingIdentifier
     successor_marking: CpnMarking
 
     def __post_init__(self) -> None:
         """Validate exact nominal firing coordinates."""
-        if type(self.transition_identifier) is not CpnTransitionIdentifier:
-            raise TypeError(
-                "transition_identifier must be CpnTransitionIdentifier"
-            )
+        if type(self.transition_name) is not CpnTransitionName:
+            raise TypeError("transition_name must be CpnTransitionName")
         if (
             type(self.predecessor_marking_identifier)
             is not CpnMarkingIdentifier
@@ -369,7 +362,7 @@ class DevelopmentFiringRecord(_DevelopmentRecordNoPickle, BaseTypedRecord):
     def _mapping(self) -> Mapping[str, SerializableValue]:
         """Return represented firing state."""
         return {
-            "transition_identifier": self.transition_identifier.value,
+            "transition_name": self.transition_name.value,
             "predecessor_marking_identifier": (
                 self.predecessor_marking_identifier.value
             ),
@@ -387,7 +380,7 @@ class DevelopmentFiringRecord(_DevelopmentRecordNoPickle, BaseTypedRecord):
         _DevelopmentStateReader.fields(
             values=values,
             expected={
-                "transition_identifier",
+                "transition_name",
                 "predecessor_marking_identifier",
                 "successor_marking",
             },
@@ -400,10 +393,10 @@ class DevelopmentFiringRecord(_DevelopmentRecordNoPickle, BaseTypedRecord):
             )
         )
         return cls(
-            transition_identifier=CpnTransitionIdentifier(
+            transition_name=CpnTransitionName(
                 _DevelopmentStateReader.text(
-                    value=values["transition_identifier"],
-                    label="transition_identifier",
+                    value=values["transition_name"],
+                    label="transition_name",
                 )
             ),
             predecessor_marking_identifier=CpnMarkingIdentifier(
@@ -451,8 +444,8 @@ class DevelopmentRunState(_DevelopmentRecordNoPickle, BaseTypedRecord):
             raise TypeError("initial_marking must be CpnMarking")
         if type(self.current_marking) is not CpnMarking:
             raise TypeError("current_marking must be CpnMarking")
-        if self.initial_marking.definition_identifier != (
-            self.current_marking.definition_identifier
+        if self.initial_marking.definition_name != (
+            self.current_marking.definition_name
         ):
             raise ValueError("run markings must share one definition")
         if type(self.revision) is not int or self.revision < 0:
@@ -508,7 +501,7 @@ class DevelopmentRunState(_DevelopmentRecordNoPickle, BaseTypedRecord):
                 "development history must end at a durable route boundary"
             )
         actual_firings = tuple(
-            firing.transition_identifier for firing in self.firings
+            firing.transition_name for firing in self.firings
         )
         if actual_firings != _FIRING_ROUTE[: len(actual_firings)]:
             raise ValueError(
@@ -519,12 +512,11 @@ class DevelopmentRunState(_DevelopmentRecordNoPickle, BaseTypedRecord):
             _REQUEST_ROUTE[: len(self.requests)],
             strict=True,
         ):
-            kind, attempt, transition_identifier = expected
+            kind, attempt, transition_name = expected
             if (
                 request.kind is not kind
                 or request.attempt != attempt
-                or request.dispatch_transition_identifier
-                != transition_identifier
+                or request.dispatch_transition_name != transition_name
             ):
                 raise ValueError(
                     "effect request does not match its deterministic dispatch"
@@ -554,8 +546,8 @@ class DevelopmentRunState(_DevelopmentRecordNoPickle, BaseTypedRecord):
             raise ValueError(
                 "initial marking must be the canonical development marking"
             )
-        expected_place_identifiers: tuple[CpnPlaceIdentifier, ...] = tuple(
-            place.identifier for place in net.definition.places
+        expected_place_names: tuple[CpnPlaceName, ...] = tuple(
+            place.name for place in net.definition.places
         )
         for firing, expected_phase in zip(
             self.firings,
@@ -563,13 +555,13 @@ class DevelopmentRunState(_DevelopmentRecordNoPickle, BaseTypedRecord):
             strict=True,
         ):
             marking: CpnMarking = firing.successor_marking
-            if marking.definition_identifier != net.definition.identifier:
+            if marking.definition_name != net.definition.name:
                 raise ValueError(
                     "successor marking must use the development definition"
                 )
             if (
-                tuple(place.place_identifier for place in marking.places)
-                != expected_place_identifiers
+                tuple(place.place_name for place in marking.places)
+                != expected_place_names
             ):
                 raise ValueError(
                     "successor marking must retain the exact place inventory"

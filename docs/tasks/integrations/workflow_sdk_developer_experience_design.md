@@ -2,7 +2,19 @@
 
 ## Status and authority boundary
 
-**Status: draft design artifact for exact Simulations and Ingestion review.**
+**Status: historical draft design artifact for exact Simulations and Ingestion review.**
+
+The current unreleased implementation supersedes this draft's physical paths and
+flat `projectkoios.workflow.sdk.child_run` proposal. The semantic source lives at
+`python/src/projectkoios/workflow/sdk/workflow/child/`, with source-mirrored
+tests at `python/tests/projectkoios/workflow/sdk/workflow/child/`. Compile-time
+child Task composition is represented by each SDK Task's immutable parent-local child mapping.
+Child-run command admission now consumes the immutable source `Workflow`, its
+`TaskContentIdentity`, constructor and method boundaries, and boundary port
+names. The obsolete definition, definition-revision, port-declaration, and
+private identity-preimage models described below have been removed. The
+historical paths and mechanics below remain unchanged as evidence of the
+reviewed proposal, not as current architecture.
 
 This artifact is governed by the accepted documentation-only request:
 
@@ -26,7 +38,7 @@ Python **`ChildRun`**.
 
 ## Decision summary
 
-Choose a use-case-oriented `projectkoios.workflow_sdk.child_run` package with:
+Choose a use-case-oriented `projectkoios.workflow.sdk.child_run` package with:
 
 - an empty pre-promotion package namespace;
 - explicit candidate leaf modules for shared structure, creation, and query-only
@@ -71,7 +83,7 @@ plan, authority, admission, export, or reconstruction context.
 ## Chosen candidate namespace tree
 
 ```text
-projectkoios.workflow_sdk
+projectkoios.workflow.sdk
 ├── __init__.py                         # frozen 0.1.0a1 root only
 ├── definitions.py                      # carried candidate definitions
 ├── identities.py                       # deliberate nominal identity namespace
@@ -93,7 +105,7 @@ projectkoios.workflow_sdk
         └── _decoding.py                # exact-key parsers and nominal decoders
 ```
 
-There is no `projectkoios.workflow_sdk.child_run.py` forwarding file. Python
+There is no `projectkoios.workflow.sdk.child_run.py` forwarding file. Python
 cannot contain both that module and the package at the same path, and there is
 no consumer whose old import requires a shim.
 
@@ -174,7 +186,7 @@ review. File length would improve while composition would remain weak.
 | `_ChildPortMeta` and hook/property shape checks | `child_run._port_sealing` | private runtime contract enforcement |
 
 All Slice 4 nominal identity classes remain in
-`projectkoios.workflow_sdk.identities`. They are not duplicated into child-run
+`projectkoios.workflow.sdk.identities`. They are not duplicated into child-run
 modules.
 
 ## Exact internal dependency graph
@@ -186,9 +198,9 @@ Arrows mean “imports from,” including type-annotation imports. The uniform
 | Source module | Exact child-run imports | Exact carried SDK/Mothership imports | Exact standard-library roots |
 | --- | --- | --- | --- |
 | `child_run.__init__` | none | none | none |
-| `child_run.structure` | `_identity_values`, `_validation` | `_candidate_no_pickle`, `definitions`, `identities`, `payloads` | `dataclasses` |
-| `child_run.creation` | `structure`, `_identity_values`, `_port_sealing`, `_validation` | `_candidate_no_pickle`, `definitions`, `identities` | `abc`, `dataclasses`, `typing` |
-| `child_run.observation` | `structure`, `_identity_values`, `_port_sealing`, `_validation` | `_candidate_no_pickle`, `identities` | `abc`, `dataclasses`, `typing` |
+| `child_run.structure` | `_identity_values`, `_validation` | `definitions`, `identities`, `payloads` | `dataclasses` |
+| `child_run.creation` | `structure`, `_identity_values`, `_port_sealing`, `_validation` | `definitions`, `identities` | `abc`, `dataclasses`, `typing` |
+| `child_run.observation` | `structure`, `_identity_values`, `_port_sealing`, `_validation` | `identities` | `abc`, `dataclasses`, `typing` |
 | `child_run._json` | none | `projectkoios.serialization.mapping_json`, `projectkoios.serialization.typed_values` | `collections`, `typing` |
 | `child_run._validation` | none | `_task_contract_validation`, `_validation` | `collections` |
 | `child_run._identity_preimages` | `_json`, `_validation` | `identities` | `hashlib` |
@@ -243,8 +255,8 @@ This is the only surface for implementation gates 1–3.
 
 | Module | Exact pre-promotion `__all__` | Explicit candidate names used by tests/docs |
 | --- | --- | --- |
-| `projectkoios.workflow_sdk` | `['WORKFLOW_SDK_CONTRACT_ID', 'WORKFLOW_SDK_VERSION']` | the same frozen constants only |
-| `projectkoios.workflow_sdk.child_run` | `()` | none |
+| `projectkoios.workflow.sdk` | `['WORKFLOW_SDK_CONTRACT_ID', 'WORKFLOW_SDK_VERSION']` | the same frozen constants only |
+| `projectkoios.workflow.sdk.child_run` | `()` | none |
 | `child_run.structure` | `()` | `ChildRunAdmittedInput`, `ChildRunExportDeclaration`, `ChildRunRuntimeRelation`, `ChildRunConflictObservation` |
 | `child_run.creation` | `()` | `ChildRunCreatorDeploymentBinding`, `ChildRunCreateCommand`, `ChildRunCreateResult`, `ChildRunCreated`, `ChildRunCreateExactExisting`, `ChildRunCreateConflict`, `ChildRunCreateRejected`, `ChildRunCreateIndeterminate`, `ChildRunCreateError`, `ChildRunCreateOutcome`, `narrow_child_run_create_result`, `ChildRunCreateResults`, `ChildRunCreator` |
 | `child_run.observation` | `()` | `ChildRunObserveQuery`, `ChildRunObserveResult`, `ChildRunObservedExactExisting`, `ChildRunObservedAbsent`, `ChildRunObservedConflict`, `ChildRunObserveIndeterminate`, `ChildRunObserveError`, `ChildRunObserveOutcome`, `narrow_child_run_observe_result`, `ChildRunObserveResults`, `ChildRunRegistryObserver` |
@@ -655,7 +667,7 @@ This is an **unreleased candidate direct-import example**, not production
 adoption:
 
 ```python
-from projectkoios.workflow_sdk.child_run.creation import (
+from projectkoios.workflow.sdk.child_run.creation import (
     ChildRunCreateCommand,
     ChildRunCreateResult,
     ChildRunCreateResults,
@@ -706,7 +718,7 @@ accepted metaclass validates and seals it normally.
 ### Observer composition
 
 ```python
-from projectkoios.workflow_sdk.child_run.observation import (
+from projectkoios.workflow.sdk.child_run.observation import (
     ChildRunObserveQuery,
     ChildRunObserveResult,
     ChildRunObserveResults,
@@ -803,7 +815,7 @@ actual ABC-typed port result, then ordinary class patterns:
 ```python
 from typing import assert_never
 
-from projectkoios.workflow_sdk.child_run.creation import (
+from projectkoios.workflow.sdk.child_run.creation import (
     ChildRunCreateCommand,
     ChildRunCreateConflict,
     ChildRunCreateError,
@@ -844,7 +856,7 @@ def consume_create(
 ```python
 from typing import assert_never
 
-from projectkoios.workflow_sdk.child_run.observation import (
+from projectkoios.workflow.sdk.child_run.observation import (
     ChildRunObservedAbsent,
     ChildRunObservedConflict,
     ChildRunObservedExactExisting,
@@ -988,7 +1000,7 @@ Python pickle is likewise unsupported for every candidate object; callers must
 use the canonical JSON boundary. The following unreleased candidate properties
 may change in structural slice 1 and must be recorded explicitly:
 
-- `projectkoios.workflow_sdk.child_run` changes from a module to a package;
+- `projectkoios.workflow.sdk.child_run` changes from a module to a package;
 - candidate class `__module__`, repr, and pickle spellings move to explicit
   leaf modules;
 - private codec imports move under the child-run package; and

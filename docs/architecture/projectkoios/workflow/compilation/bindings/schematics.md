@@ -5,7 +5,7 @@
 ```mermaid
 flowchart TD
     P[WorkflowExecutionPlan]
-    A[Atomic Task descriptors]
+    A[Task descriptors]
     C[Workflow-backed Task child targets]
     F[Exact firer/lifecycle descriptors]
     D[Exact child-plan deployments]

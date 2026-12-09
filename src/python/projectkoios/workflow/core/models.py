@@ -1177,7 +1177,7 @@ class WorkflowValidationFinding:
             raise TypeError("code must be WorkflowValidationFindingCode")
         _string_tuple("finding path", self.path, allow_empty=False)
         _string_tuple(
-            "related identities", self.related_identities, allow_empty=True
+            "related names", self.related_identities, allow_empty=True
         )
         _bounded_string(
             "validation finding message",

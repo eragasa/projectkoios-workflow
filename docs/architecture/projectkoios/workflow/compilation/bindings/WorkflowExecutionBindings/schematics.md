@@ -5,7 +5,7 @@
 ```mermaid
 flowchart TD
     P[Workflow execution plan]
-    AT[Atomic Task mapping]
+    AT[Task mapping]
     WT[Workflow-backed Task mapping]
     PF[Pure Firer descriptor]
     EF[Effect lifecycle descriptor]

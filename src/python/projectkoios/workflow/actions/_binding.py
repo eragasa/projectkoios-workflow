@@ -14,8 +14,8 @@ from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
     CpnBindingVariable,
 )
-from projectkoios.petrinet.cpn.transition.identifier import (
-    CpnTransitionIdentifier,
+from projectkoios.petrinet.cpn.transition.name import (
+    CpnTransitionName,
 )
 from projectkoios.petrinet.cpn.values import (
     CpnValue,
@@ -67,7 +67,7 @@ class ExperimentalWorkflowSelectedBindingEncoder:
                 for assignment in value.variables
             ],
             "schema_identity": _BINDING_SCHEMA,
-            "transition_identity": value.transition_identifier.value,
+            "transition_identity": value.transition_name.value,
         }
         payload = json.dumps(
             document,
@@ -91,7 +91,7 @@ def _reconstruct_binding(
     if type(value) is not CpnBinding:
         raise TypeError("value must be CpnBinding")
     _validate_identity_text(
-        value.transition_identifier.value,
+        value.transition_name.value,
         "transition identity",
     )
     assignments: list[CpnBindingVariable] = []
@@ -102,7 +102,7 @@ def _reconstruct_binding(
             )
         _validate_identity_text(
             assignment.name.value,
-            f"assignment {index} variable identity",
+            f"assignment {index} variable name",
         )
         validated_value = _reconstruct_value(assignment.value, index)
         assignments.append(
@@ -112,9 +112,7 @@ def _reconstruct_binding(
             )
         )
     return CpnBinding(
-        transition_identifier=CpnTransitionIdentifier(
-            value.transition_identifier.value
-        ),
+        transition_name=CpnTransitionName(value.transition_name.value),
         variables=tuple(assignments),
     )
 

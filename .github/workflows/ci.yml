@@ -44,21 +44,21 @@ jobs:
           .venv/bin/python -m ruff format --check
           src/python
           tests
-          sdk/src/python
-          sdk/tests
+          python/src
+          python/tests
 
       - name: Lint all Python
-        run: .venv/bin/python -m ruff check src/python tests sdk/src/python sdk/tests
+        run: .venv/bin/python -m ruff check src/python tests python/src python/tests
 
       - name: Type-check all production source
         run: |
           .venv/bin/python -m mypy src/python
-          (cd sdk && ../.venv/bin/python -m mypy)
+          (cd python && ../.venv/bin/python -m mypy)
 
       - name: Run full test suites
         run: |
           .venv/bin/python -m pytest -q
-          .venv/bin/python -m pytest -q sdk/tests
+          (cd python && ../.venv/bin/python -m pytest -q)
 
       - name: Build source and wheel distributions
         run: uv build --all-packages --out-dir dist
@@ -77,7 +77,7 @@ jobs:
           )
           assert len(wheels) == 1
           expected = Path("LICENSE").read_bytes()
-          assert Path("sdk/LICENSE").read_bytes() == expected
+          assert Path("python/LICENSE").read_bytes() == expected
           with ZipFile(wheels[0]) as wheel:
               licenses = tuple(
                   name
@@ -100,6 +100,37 @@ jobs:
               )
           PY
 
+      - name: Verify SDK and service wheel ownership
+        run: |
+          .venv/bin/python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          sdk_wheel = next(
+              Path("dist").glob(
+                  "projectkoios_workflow_sdk-0.2.0a1-*.whl"
+              )
+          )
+          service_wheel = next(
+              Path("dist").glob("projectkoios_workflow-0.0.0-*.whl")
+          )
+          forbidden_sdk_paths = {
+              "projectkoios/workflow/sdk/task/definitions.py",
+              "projectkoios/workflow/sdk/task/_task_definition_validation.py",
+              "projectkoios/workflow/sdk/workflow/child/_identity_preimages.py",
+          }
+          with ZipFile(sdk_wheel) as wheel:
+              sdk_names = set(wheel.namelist())
+          with ZipFile(service_wheel) as wheel:
+              service_names = set(wheel.namelist())
+          assert "projectkoios/petrinet/cpn/definitions.py" in sdk_names
+          assert not forbidden_sdk_paths.intersection(sdk_names)
+          assert not any(
+              name.startswith("projectkoios/petrinet/cpn/")
+              for name in service_names
+          )
+          PY
+
       - name: Verify self-contained SDK source distribution
         run: |
           rm -rf /tmp/projectkoios-workflow-sdk-sdist
@@ -116,13 +147,14 @@ jobs:
           uv venv /tmp/projectkoios-workflow-wheel --python 3.14 --clear
           uv pip install \
             --python /tmp/projectkoios-workflow-wheel/bin/python \
-            "projectkoios @ git+https://github.com/eragasa/projectkoios.git@eef4c16a32b8e2acc2ffef8724ea81cad4566c03"
+            "projectkoios @ git+https://github.com/eragasa/projectkoios.git@95d44ffaa8cb03700120c92b395cbc2bc8e6367e"
           uv pip install --python /tmp/projectkoios-workflow-wheel/bin/python dist/*.whl
           uv pip check --python /tmp/projectkoios-workflow-wheel/bin/python
           /tmp/projectkoios-workflow-wheel/bin/python -I - <<'PY'
           from projectkoios.serialization.mapping_json import (
               TypedJsonMappingSerializer,
           )
+          from projectkoios.serialization.records import BaseTypedRecord
           from projectkoios.workflow.course_review import CourseReviewWorkflow
           from projectkoios.workflow.persistence import SQLiteAtomicRevisionStore
           from projectkoios.workflow.reference_review import (
@@ -130,9 +162,11 @@ jobs:
               ReferenceReviewWorkflow,
           )
           from projectkoios.workflow.runtime import LocalWorkflowRuntime
-          from projectkoios.workflow_sdk import WORKFLOW_SDK_VERSION
-          assert WORKFLOW_SDK_VERSION == "0.1.0a1"
+          from projectkoios.workflow.sdk import WORKFLOW_SDK_VERSION
+          from projectkoios.workflow.sdk.firing import WorkflowFiringBounds
+          assert WORKFLOW_SDK_VERSION == "0.2.0a1"
           assert TypedJsonMappingSerializer is not None
+          assert issubclass(WorkflowFiringBounds, BaseTypedRecord)
           assert CourseReviewWorkflow is not None
           assert IngestionClaimCandidateReference is not None
           assert ReferenceReviewWorkflow is not None

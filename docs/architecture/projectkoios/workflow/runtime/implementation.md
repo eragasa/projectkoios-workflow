@@ -8,8 +8,8 @@ Retain append-only history, exact identity chains, atomic predecessor
 coordination, and closed uncertainty outcomes while separating three Task
 execution routes:
 
-1. pure atomic Task execution through an SDK `Firer` and atomic CPN commit;
-2. effectful atomic Task execution through durable dispatch, observation,
+1. pure Task execution through an SDK `Firer` and atomic CPN commit;
+2. effectful Task execution through durable dispatch, observation,
    reconciliation, and cancellation records; and
 3. workflow-backed Task execution through a distinct correlated child Workflow
    run and explicit terminal delivery.

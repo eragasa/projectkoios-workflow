@@ -4,7 +4,7 @@
 
 `projectkoios.petrinet.cpn` owns the canonical Project Koios colored-Petri-net model. It is independent of Workflow scheduling and independent of any execution backend.
 
-The package contains immutable flat definitions, closed color and token values, place-indexed multiset markings, transition bindings, consumed/read/inhibited occurrence evidence, successor markings, validation results, owner-scoped identifiers, content identities, and exact semantics versions. It contains no live SNAKES object, plugin, callable, repository, effect handler, Task definition, scientific provider, or mutable run state.
+The package contains immutable flat definitions, closed color and token values, place-indexed multiset markings, transition bindings, consumed/read/inhibited occurrence evidence, successor markings, validation results, owner-scoped lexical names, runtime identifiers, content identities, and exact semantics versions. It contains no live SNAKES object, plugin, callable, repository, effect handler, Task definition, scientific provider, or mutable run state.
 
 The principal canonical classes are:
 

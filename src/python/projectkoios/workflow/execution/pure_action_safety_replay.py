@@ -17,7 +17,7 @@ from projectkoios.workflow.runtime import (
     ExperimentalWorkflowPureActionReservationLifecycleEvent,
     ExperimentalWorkflowPureActionReservationLifecycleState,
 )
-from projectkoios.workflow_sdk.identities import WorkflowMarkingIdentity
+from projectkoios.workflow.sdk.identities import WorkflowMarkingIdentity
 
 from .pure_action_cpn_replay_evidence import (
     ExperimentalWorkflowPureActionCpnReplayEvidence,

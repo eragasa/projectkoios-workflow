@@ -201,7 +201,7 @@ fixtures for at least:
     changing the canonical-definition, execution-profile, or execution-plan
     identity to which it contributes;
 45. field projection preserving matching evaluation/task identities and
-    rejecting unrelated identities, and record construction preserving exact
+    rejecting unrelated names, and record construction preserving exact
     registration, submission, analysis, success, and known-failure outputs for
     the unchanged simulations SCF twelve-place/eight-transition fixture;
 46. SCF parity retaining one control-record token for each source action, event,

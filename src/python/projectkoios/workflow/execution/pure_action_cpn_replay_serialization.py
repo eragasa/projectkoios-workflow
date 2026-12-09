@@ -20,8 +20,8 @@ from projectkoios.petrinet.cpn.markings import (
 from projectkoios.petrinet.cpn.selection.directive.identity import (
     CpnSelectionDirectiveContentIdentity,
 )
-from projectkoios.petrinet.cpn.transition.identifier import (
-    CpnTransitionIdentifier,
+from projectkoios.petrinet.cpn.transition.name import (
+    CpnTransitionName,
 )
 from projectkoios.workflow.compilation import (
     ExperimentalWorkflowCpnDefinitionRepresentationProfileIdentity,
@@ -220,7 +220,7 @@ class ExperimentalWorkflowPureActionCpnReplayBundleJsonCodec:
                 successor_marking_bytes=_base64_decode(
                     bundle["successor_marking_bytes_base64"]
                 ),
-                transition_identity=CpnTransitionIdentifier(
+                transition_identity=CpnTransitionName(
                     exact_text(bundle["transition_identity"])
                 ),
                 selected_binding=_binding_from_state(
@@ -268,7 +268,7 @@ def _binding_state(value: CpnBinding) -> dict[str, object]:
             }
             for item in binding.variables
         ],
-        "transition_identity": binding.transition_identifier.value,
+        "transition_identity": binding.transition_name.value,
     }
 
 
@@ -289,7 +289,7 @@ def _binding_from_state(value: object) -> CpnBinding:
             )
         )
     return CpnBinding(
-        transition_identifier=CpnTransitionIdentifier(
+        transition_name=CpnTransitionName(
             exact_text(state["transition_identity"])
         ),
         variables=tuple(assignments),

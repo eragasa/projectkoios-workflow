@@ -4,28 +4,33 @@
 
 ```mermaid
 flowchart TD
-    WD[WorkflowDefinition<br/>composite Task]
-    TD[Exact Task-definition closure]
-    CP[Plan compiler]
-    PP[Parent WorkflowExecutionPlan<br/>flat CPN]
-    CD[Child Workflow definitions]
+    W[Root SDK Workflow]
+    T[Task fragments, boundaries, connections, exports]
+    S[Pure firer and manifest selections]
+    CP[WorkflowTaskPlanCompiler]
+    PP[Parent WorkflowExecutionPlan: flat CPN]
+    CW[Child Workflow boundaries]
     CC[Separately compiled child plans]
-    PD[Provider and environment descriptors]
+    CL[WorkflowExecutionPlanClosure]
+    PD[Deployment and environment descriptors]
     LK[Binding linker]
-    EB[WorkflowExecutionBindings]
+    EB[WorkflowExecutionBindingsClosure]
     RT[Runtime]
 
-    WD --> CP
-    TD --> CP
-    CD --> CP
+    W --> CP
+    T --> CP
+    S --> CP
+    CW --> CP
     CP --> PP
     CP --> CC
-    PP --> LK
-    CC --> LK
+    PP --> CL
+    CC --> CL
+    CL --> LK
     PD --> LK
     LK --> EB
     EB --> RT
 ```
 
-Discovery occurs before compilation and linking. Runtime receives exact artifacts
-and performs no identity-only inference or provider discovery.
+Compilation consumes immutable authored values directly. Runtime receives exact
+plan and deployment artifacts and performs no identity-only inference, provider
+discovery, or child-Workflow graph inlining.

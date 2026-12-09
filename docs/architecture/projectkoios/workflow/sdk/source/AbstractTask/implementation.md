@@ -1,14 +1,7 @@
-# `AbstractTask` implementation
+# Historical `AbstractTask` implementation proposal
 
 ## Responsibility
 
-Use a nominal ABC with non-overridable execution-role construction and explicit subclass validation. Reject a subclass that supplies both atomic route state and Workflow composition, inherits conflicting route declarations, replaces the validated definition template method, or attempts to restate Mothership Task semantic fields.
+The earlier proposal called for a separate nominal ABC with an external Task reference. That approach is no longer the implementation target because it would preserve an unnecessary parallel execution-role root beside the Mothership Task family.
 
-Atomic execution-role definitions retain bounded identities, exact external Task references where applicable, and exact route descriptors.
-Pure routes name an SDK firer descriptor; effectful routes name a separately
-accepted lifecycle descriptor. Neither retains a live implementation. Provider specialization remains owner-controlled: QE and VASP may derive different owner records from one common execution role without adding backend fields or Task-domain semantics to this Workflow source contract.
-
-Workflow specialization is defined by `AbstractWorkflow`; nesting creates a
-separate child Workflow run at runtime. Tests must cover nominal membership, final-method
-enforcement, immutable-definition stability, ambiguous route rejection, live
-object exclusion, and owner mutation after definition construction.
+The active implementation must subclass `projectkoios.tasks.base.Task`, validate inherited semantic fields through the owner type, and add only Workflow SDK CPN fragments and canonical boundaries. No `AbstractTask` class, import alias, decoding alias, or compatibility constructor should be implemented.

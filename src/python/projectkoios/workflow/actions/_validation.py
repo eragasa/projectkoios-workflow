@@ -7,17 +7,17 @@ import json
 from collections.abc import Mapping
 from string import hexdigits
 
-from projectkoios.workflow_sdk.firing import (
+from projectkoios.workflow.sdk.firing import (
     WorkflowFirerDescriptor,
     WorkflowFiringRequest,
     WorkflowFiringSucceeded,
     WorkflowTransitionFirerBinding,
 )
-from projectkoios.workflow_sdk.payloads import (
+from projectkoios.workflow.sdk.payloads import (
     WorkflowInlinePayload,
     WorkflowPayloadContract,
 )
-from projectkoios.workflow_sdk.serialization import (
+from projectkoios.workflow.sdk.serialization import (
     WorkflowFirerDescriptorJsonCodec,
     WorkflowTransitionFirerBindingJsonCodec,
 )

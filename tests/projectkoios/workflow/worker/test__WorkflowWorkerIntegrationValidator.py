@@ -1,25 +1,25 @@
 from __future__ import annotations
 
 import pytest
-from projectkoios.workflow.worker import WorkflowWorkerIntegrationValidator
-from projectkoios.workflow_sdk import WORKFLOW_SDK_VERSION
-from projectkoios.workflow_sdk.firing import (
+from projectkoios.workflow.sdk import WORKFLOW_SDK_VERSION
+from projectkoios.workflow.sdk.firing import (
     Firer,
     WorkflowFirerDescriptor,
     WorkflowFiringBounds,
     WorkflowFiringRequest,
     WorkflowFiringResult,
 )
-from projectkoios.workflow_sdk.identities import (
+from projectkoios.workflow.sdk.identities import (
     WorkflowFirerIdentity,
     WorkflowFirerImplementationIdentity,
     WorkflowIntegrationIdentity,
     WorkflowIntegrationManifestIdentity,
 )
-from projectkoios.workflow_sdk.integration import (
+from projectkoios.workflow.sdk.integration import (
     WorkflowIntegrationManifest,
     WorkflowWorkerIntegration,
 )
+from projectkoios.workflow.worker import WorkflowWorkerIntegrationValidator
 
 
 def _descriptor(identity: str = "fixture.firer") -> WorkflowFirerDescriptor:

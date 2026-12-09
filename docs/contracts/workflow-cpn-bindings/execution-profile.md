@@ -21,7 +21,7 @@ to implement the hierarchical CPN formalism of CPN Tools.
 
 The contract distinguishes three identities:
 
-1. `CpnDefinitionIdentifier` is the owner-local nominal identity of
+1. `CpnDefinitionName` is the owner-local nominal identity of
    the flat generic CPN graph; it is not sufficient content closure.
 2. `WorkflowExecutionPlanIdentity` identifies the complete executable semantic
    closure: exact canonical flat-CPN representation identity and digest, exact
@@ -45,7 +45,7 @@ flat-definition byte, representation profile, CPN execution-profile identity,
 payload schema, codec, transition mapping, child export, child port,
 terminal-delivery requirement, companion-evidence requirement, or child-plan
 change MUST change the execution-plan identity even when a nominal
-`CpnDefinitionIdentifier` is unchanged.
+`CpnDefinitionName` is unchanged.
 
 ## Canonical flat definition and CPN execution profile
 
@@ -53,7 +53,7 @@ The plan MUST bind an immutable canonical flat-definition representation, its
 representation-profile identity, and SHA-256 over its exact bytes. The canonical
 representation MUST close over every semantic color, place, transition, arc,
 variable, pattern, expression, priority, and selection-policy field. A nominal
-`CpnDefinitionIdentifier` alone is insufficient because the current
+`CpnDefinitionName` alone is insufficient because the current
 shadow kernel accepts it separately from graph content.
 
 The plan MUST also bind one immutable `WorkflowCpnExecutionProfile` containing
@@ -88,7 +88,7 @@ identities, but MUST NOT become an input to either identity.
 The Si-VC consumer profile uses *definition identity* for the complete semantic
 closure. Under this owner contract, that term maps to
 `WorkflowExecutionPlanIdentity`. It does not expand
-`CpnDefinitionIdentifier`, which remains the identity of the flat CPN
+`CpnDefinitionName`, which remains the identity of the flat CPN
 semantics only. Consequently:
 
 - managed-project payload-schema and child-interface references change the

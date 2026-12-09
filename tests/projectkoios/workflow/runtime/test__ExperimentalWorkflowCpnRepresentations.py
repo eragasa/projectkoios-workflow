@@ -8,8 +8,8 @@ from dataclasses import replace
 
 import pytest
 from _pure_action_fixtures import _cpn_firing_fixture
-from projectkoios.petrinet.cpn.arc.identifier import CpnArcIdentifier
-from projectkoios.petrinet.cpn.color.identifier import CpnColorIdentifier
+from projectkoios.petrinet.cpn.arc.name import CpnArcName
+from projectkoios.petrinet.cpn.color.name import CpnColorName
 from projectkoios.petrinet.cpn.definitions import CpnArcDefinition
 from projectkoios.petrinet.cpn.expressions import (
     CpnGuardExpression,
@@ -25,7 +25,7 @@ from projectkoios.petrinet.cpn.markings import (
     CpnMarking,
     CpnPlaceMarking,
 )
-from projectkoios.petrinet.cpn.place.identifier import CpnPlaceIdentifier
+from projectkoios.petrinet.cpn.place.name import CpnPlaceName
 from projectkoios.petrinet.cpn.token.identifier import CpnTokenIdentifier
 from projectkoios.petrinet.cpn.validation import (
     CpnDefinitionValidator,
@@ -101,12 +101,12 @@ def test_definition_codec_round_trips_closed_expression_variants() -> None:
         ),
     )
     inhibitor_arc = CpnArcDefinition(
-        identifier=CpnArcIdentifier("fixture.inhibitor"),
-        place_identifier=definition.places[0].identifier,
-        transition_identifier=transition.identifier,
+        name=CpnArcName("fixture.inhibitor"),
+        place_name=definition.places[0].name,
+        transition_name=transition.name,
         input_inscription=CpnInputInscription(
             mode=CpnInputMode.INHIBIT,
-            patterns=(CpnInhibitorPattern((definition.colors[0].identifier,)),),
+            patterns=(CpnInhibitorPattern((definition.colors[0].name,)),),
         ),
     )
     changed = replace(
@@ -152,13 +152,13 @@ def test_definition_decoder_rejects_noncanonical_or_changed_documents(
 
 def test_marking_codec_round_trips_every_closed_value_kind() -> None:
     definition, _, _ = _cpn_firing_fixture()
-    color = CpnColorIdentifier("fixture.all-values")
+    color = CpnColorName("fixture.all-values")
     marking = CpnMarking(
         identifier=CpnMarkingIdentifier("fixture.all-values-marking"),
-        definition_identifier=definition.identifier,
+        definition_name=definition.name,
         places=(
             CpnPlaceMarking(
-                place_identifier=CpnPlaceIdentifier("fixture.values"),
+                place_name=CpnPlaceName("fixture.values"),
                 tokens=(
                     CpnToken(
                         color,
@@ -211,7 +211,7 @@ def test_marking_codec_round_trips_a_definition_valid_marking() -> None:
     assert decoded == marking
     assert CpnMarkingValidator().execute(definition, decoded).is_valid
     assert hashlib.sha256(encoded).hexdigest() == (
-        "6b9910d7f964e74980d194e65326acc53d3e3ad03bf7978511f77152ff6c3313"
+        "d04e0bab9fdbc174bc9b39be01cedc2c65a0e0ddd0925ed25dad9bc45c38fd44"
     )
 
 

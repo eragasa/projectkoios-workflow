@@ -8,13 +8,11 @@
 
 `projectkoios.workflow` owns the generic CPN workflow control plane: SDK execution-role contracts, compilation, immutable execution-plan and deployment artifacts, run-scoped marking revisions, deterministic selection, reservation, Task execution coordination, durable occurrences and attempts, provider coordination, parent/child Workflow run correlation, replay, provenance, control-plane services, and read-only visualization. Reusable canonical CPN values and bounded firing semantics are supplied through `projectkoios.petrinet.cpn` and a selected backend.
 
-The Mothership `projectkoios.tasks` family owns canonical Task semantics: objective, inputs, outputs, acceptance, non-goals, specialization meaning, and immutable Task graph assertions. Workflow retains an exact Mothership Task revision reference when that family supplies the work definition; it does not copy or redefine those fields.
+The Mothership `projectkoios.tasks` family owns canonical Task semantics: objective, inputs, outputs, acceptance, non-goals, specialization meaning, and immutable Task assertions. The Workflow SDK subclasses the nominal Mothership Task root and adds only an immutable CPN fragment, constructor and method boundary declarations, parent-local Task composition, and the `Workflow` execution-boundary specialization. It does not copy those inherited semantic fields into a parallel Task model.
 
-A parent Workflow addresses work through Workflow-local executable role and binding projections. A Workflow-backed role creates a distinct child Workflow run correlated to the referenced Mothership Task and parent invocation. Every executable net instance remains flat, so child topology is separately compiled rather than embedded in the parent CPN.
+A parent Task may compose immutable child SDK Task declarations. Non-Workflow child fragments may be deterministically namespaced into the parent's flat CPN plan. A child whose exact nominal type is `Workflow` creates a distinct child Workflow run correlated to the parent invocation. Every executable net instance remains flat, so child Workflow topology is separately compiled rather than embedded in the parent CPN.
 
-Canonical Task definition and Workflow execution projection are separate. Workflow-local immutable definitions retain only execution identities, contracts, routes, composition, and exact external Task references. Pure atomic routes execute through the SDK `Firer` boundary. Effectful routes require a separately reviewed lifecycle handler. Workflow-backed routes create and reconcile child Workflow runs.
-Actions, events, lifecycle commands, providers, handlers, and CPN transitions
-are not themselves Tasks merely by association.
+Canonical Task source and Workflow runtime execution remain separate even though the SDK uses nominal inheritance. Pure atomic routes execute through the SDK `Firer` boundary. Effectful routes require a separately reviewed durable lifecycle handler. Workflow child routes create and reconcile separate child Workflow runs. Actions, events, lifecycle commands, providers, handlers, and CPN transitions are not themselves Tasks merely by association.
 
 Workflow does not own domain request semantics, scientific acceptance,
 calculator formats, extraction correctness, owner payloads, provider-specific

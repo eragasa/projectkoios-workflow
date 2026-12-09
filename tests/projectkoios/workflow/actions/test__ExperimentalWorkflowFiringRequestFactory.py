@@ -11,8 +11,8 @@ from projectkoios.petrinet.cpn.binding.selector.version import (
 from projectkoios.petrinet.cpn.binding.variable.name import (
     CpnBindingVariableName,
 )
-from projectkoios.petrinet.cpn.definition.identifier import (
-    CpnDefinitionIdentifier,
+from projectkoios.petrinet.cpn.definition.name import (
+    CpnDefinitionName,
 )
 from projectkoios.petrinet.cpn.definitions import (
     CpnSelectionPolicy,
@@ -41,8 +41,8 @@ from projectkoios.petrinet.cpn.selection.result.record import (
 from projectkoios.petrinet.cpn.transition.enabler.version import (
     CpnTransitionEnablerVersion,
 )
-from projectkoios.petrinet.cpn.transition.identifier import (
-    CpnTransitionIdentifier,
+from projectkoios.petrinet.cpn.transition.name import (
+    CpnTransitionName,
 )
 from projectkoios.petrinet.cpn.values import (
     CpnValue,
@@ -56,13 +56,13 @@ from projectkoios.workflow.actions import (
     ExperimentalWorkflowSelectedBindingEvidenceIdentity,
     ExperimentalWorkflowSelectedBindingRepresentationProfileIdentity,
 )
-from projectkoios.workflow_sdk.firing import (
+from projectkoios.workflow.sdk.firing import (
     WorkflowFirerDescriptor,
     WorkflowFiringBounds,
     WorkflowFiringRequest,
     WorkflowTransitionFirerBinding,
 )
-from projectkoios.workflow_sdk.identities import (
+from projectkoios.workflow.sdk.identities import (
     WorkflowAttemptIdentity,
     WorkflowDefinitionIdentity,
     WorkflowFirerIdentity,
@@ -77,11 +77,11 @@ from projectkoios.workflow_sdk.identities import (
     WorkflowPayloadTypeIdentity,
     WorkflowTransitionIdentity,
 )
-from projectkoios.workflow_sdk.payloads import (
+from projectkoios.workflow.sdk.payloads import (
     WorkflowInlinePayload,
     WorkflowPayloadContract,
 )
-from projectkoios.workflow_sdk.serialization import (
+from projectkoios.workflow.sdk.serialization import (
     WorkflowFiringRequestJsonCodec,
 )
 
@@ -156,7 +156,7 @@ def _selected_binding(
         ),
     )
     return CpnBinding(
-        transition_identifier=CpnTransitionIdentifier("fixture.transition"),
+        transition_name=CpnTransitionName("fixture.transition"),
         variables=tuple(reversed(assignments)) if reverse else assignments,
     )
 
@@ -168,7 +168,7 @@ def _selected_binding_evidence(
     ordering_identity = CpnOrderingPolicyVersion("fixture.ordering")
     enablement = CpnEnablementResult(
         identity=CpnEnablementResultContentIdentity("1" * 64),
-        definition_identifier=CpnDefinitionIdentifier("fixture.definition"),
+        definition_name=CpnDefinitionName("fixture.definition"),
         selection_policy=CpnSelectionPolicy.DETERMINISTIC_ONLY,
         marking_identifier=CpnMarkingIdentifier("fixture.marking"),
         expression_evaluator_version=CpnExpressionEvaluatorVersion(
@@ -413,7 +413,7 @@ def test_factory_derives_context_digest_and_canonical_sdk_request() -> None:
 def test_factory_rejects_selected_binding_for_another_transition() -> None:
     selected = _selected_binding()
     wrong = CpnBinding(
-        transition_identifier=CpnTransitionIdentifier("other"),
+        transition_name=CpnTransitionName("other"),
         variables=selected.variables,
     )
 
@@ -428,7 +428,7 @@ def test_factory_rejects_wrong_selected_definition_or_predecessor() -> None:
     wrong_definition = ExperimentalWorkflowSelectedBindingEvidence(
         enablement_result=replace(
             evidence.enablement_result,
-            definition_identifier=CpnDefinitionIdentifier("other"),
+            definition_name=CpnDefinitionName("other"),
         ),
         selection_result=evidence.selection_result,
     )
@@ -483,7 +483,7 @@ def test_predecessor_change_cannot_reuse_the_same_request_identity() -> None:
 
 def test_encoder_rejects_oversized_values_and_identities() -> None:
     oversized_string = CpnBinding(
-        transition_identifier=CpnTransitionIdentifier("fixture.transition"),
+        transition_name=CpnTransitionName("fixture.transition"),
         variables=(
             CpnBindingVariable(
                 name=CpnBindingVariableName("value"),
@@ -495,7 +495,7 @@ def test_encoder_rejects_oversized_values_and_identities() -> None:
         ),
     )
     oversized_identity = CpnBinding(
-        transition_identifier=CpnTransitionIdentifier("x" * 513),
+        transition_name=CpnTransitionName("x" * 513),
         variables=(),
     )
 

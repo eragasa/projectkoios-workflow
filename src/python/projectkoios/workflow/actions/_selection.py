@@ -78,7 +78,7 @@ class ExperimentalWorkflowSelectedBindingEvidence:
             raise TypeError("selection_result must be CpnSelectionResult")
         enablement = CpnEnablementResult(
             identity=self.enablement_result.identity,
-            definition_identifier=self.enablement_result.definition_identifier,
+            definition_name=self.enablement_result.definition_name,
             selection_policy=self.enablement_result.selection_policy,
             marking_identifier=self.enablement_result.marking_identifier,
             expression_evaluator_version=(
@@ -148,15 +148,13 @@ class ExperimentalWorkflowSelectedBindingEvidence:
             )
         )
         predecessor_identity = enablement.marking_identifier.value
-        transition_identity = selected_binding.transition_identifier.value
+        transition_identity = selected_binding.transition_name.value
         identity = ExperimentalWorkflowSelectedBindingEvidenceIdentity(
             _semantic_sha256(
                 {
                     "binding_byte_length": len(selected_binding_bytes),
                     "contract": _SELECTED_BINDING_EVIDENCE_CONTRACT,
-                    "definition_identity": (
-                        enablement.definition_identifier.value
-                    ),
+                    "definition_identity": (enablement.definition_name.value),
                     "enablement_result_identity": enablement.identity.value,
                     "predecessor_marking_identity": predecessor_identity,
                     "profile_identity": profile_identity.value,

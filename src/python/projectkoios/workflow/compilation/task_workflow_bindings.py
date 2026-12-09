@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import hashlib
 from dataclasses import InitVar, dataclass, field
 from typing import Any
 
-from projectkoios.workflow_sdk._candidate_no_pickle import CandidateNoPickle
-from projectkoios.workflow_sdk.identities import (
+from projectkoios.serialization.mapping_json import TypedJsonMappingSerializer
+from projectkoios.serialization.typed_values import SerializableValue
+from projectkoios.workflow.sdk.identities import (
+    WorkflowFirerIdentity,
+    WorkflowFirerImplementationIdentity,
+    WorkflowIntegrationManifestIdentity,
+)
+from projectkoios.workflow.sdk.workflow.identities import (
     WorkflowChildPlanBindingIdentity,
     WorkflowChildPlanDeploymentBindingIdentity,
     WorkflowDeploymentIdentity,
@@ -15,25 +21,11 @@ from projectkoios.workflow_sdk.identities import (
     WorkflowExecutionBindingsIdentity,
     WorkflowExecutionPlanClosureIdentity,
     WorkflowExecutionPlanIdentity,
-    WorkflowFirerIdentity,
-    WorkflowFirerImplementationIdentity,
-    WorkflowIntegrationManifestIdentity,
     WorkflowPureTaskDeploymentBindingIdentity,
     WorkflowTaskImplementationBindingIdentity,
     WorkflowWorkerEnvironmentIdentity,
 )
 
-from ._task_workflow_plan_serialization import (
-    CHILD_PLAN_DEPLOYMENT_BINDING_PREFIX,
-    EXECUTION_BINDINGS_CLOSURE_PREFIX,
-    EXECUTION_BINDINGS_PREFIX,
-    PURE_TASK_DEPLOYMENT_BINDING_PREFIX,
-    child_plan_deployment_binding_identity_bytes,
-    content_identity_value,
-    execution_bindings_closure_identity_bytes,
-    execution_bindings_identity_bytes,
-    pure_task_deployment_binding_identity_bytes,
-)
 from ._task_workflow_plan_validation import (
     MAX_PLAN_ITEMS,
     require_exact_tuple,
@@ -47,9 +39,21 @@ from .task_workflow_plan import (
     WorkflowExecutionPlanClosure,
 )
 
+_SERIALIZER = TypedJsonMappingSerializer()
+_PURE_TASK_DEPLOYMENT_BINDING_PREFIX = (
+    "projectkoios.workflow.pure-task-deployment-binding:1:"
+)
+_CHILD_PLAN_DEPLOYMENT_BINDING_PREFIX = (
+    "projectkoios.workflow.child-plan-deployment-binding:1:"
+)
+_EXECUTION_BINDINGS_PREFIX = "projectkoios.workflow.execution-bindings:1:"
+_EXECUTION_BINDINGS_CLOSURE_PREFIX = (
+    "projectkoios.workflow.execution-bindings-closure:1:"
+)
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WorkflowPureTaskDeploymentBinding(CandidateNoPickle):
+class WorkflowPureTaskDeploymentBinding:
     identity: WorkflowPureTaskDeploymentBindingIdentity = field(init=False)
     task_implementation_binding_identity: (
         WorkflowTaskImplementationBindingIdentity
@@ -93,24 +97,36 @@ class WorkflowPureTaskDeploymentBinding(CandidateNoPickle):
             )
         )
         validate_contract_version(self.contract_version)
-        _derive(
+        object.__setattr__(
             self,
-            WorkflowPureTaskDeploymentBindingIdentity,
-            PURE_TASK_DEPLOYMENT_BINDING_PREFIX,
-            pure_task_deployment_binding_identity_bytes(
-                task_implementation_binding_identity=self.task_implementation_binding_identity.value,
-                integration_manifest_identity=self.integration_manifest_identity.value,
-                firer_identity=self.firer_identity.value,
-                firer_implementation_identity=self.firer_implementation_identity.value,
-                deployment_identity=self.deployment_identity.value,
-                worker_environment_identity=self.worker_environment_identity.value,
-                contract_version=self.contract_version,
+            "identity",
+            WorkflowPureTaskDeploymentBindingIdentity(
+                _content_identity(
+                    prefix=_PURE_TASK_DEPLOYMENT_BINDING_PREFIX,
+                    values={
+                        "task_implementation_binding_identity": (
+                            self.task_implementation_binding_identity.value
+                        ),
+                        "integration_manifest_identity": (
+                            self.integration_manifest_identity.value
+                        ),
+                        "firer_identity": self.firer_identity.value,
+                        "firer_implementation_identity": (
+                            self.firer_implementation_identity.value
+                        ),
+                        "deployment_identity": self.deployment_identity.value,
+                        "worker_environment_identity": (
+                            self.worker_environment_identity.value
+                        ),
+                        "contract_version": self.contract_version,
+                    },
+                )
             ),
         )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WorkflowChildPlanDeploymentBinding(CandidateNoPickle):
+class WorkflowChildPlanDeploymentBinding:
     identity: WorkflowChildPlanDeploymentBindingIdentity = field(init=False)
     child_plan_binding_identity: WorkflowChildPlanBindingIdentity
     child_execution_plan_identity: WorkflowExecutionPlanIdentity
@@ -150,23 +166,35 @@ class WorkflowChildPlanDeploymentBinding(CandidateNoPickle):
             )
         )
         validate_contract_version(self.contract_version)
-        _derive(
+        object.__setattr__(
             self,
-            WorkflowChildPlanDeploymentBindingIdentity,
-            CHILD_PLAN_DEPLOYMENT_BINDING_PREFIX,
-            child_plan_deployment_binding_identity_bytes(
-                child_plan_binding_identity=self.child_plan_binding_identity.value,
-                child_execution_plan_identity=self.child_execution_plan_identity.value,
-                child_execution_bindings_identity=self.child_execution_bindings_identity.value,
-                deployment_identity=self.deployment_identity.value,
-                worker_environment_identity=self.worker_environment_identity.value,
-                contract_version=self.contract_version,
+            "identity",
+            WorkflowChildPlanDeploymentBindingIdentity(
+                _content_identity(
+                    prefix=_CHILD_PLAN_DEPLOYMENT_BINDING_PREFIX,
+                    values={
+                        "child_plan_binding_identity": (
+                            self.child_plan_binding_identity.value
+                        ),
+                        "child_execution_plan_identity": (
+                            self.child_execution_plan_identity.value
+                        ),
+                        "child_execution_bindings_identity": (
+                            self.child_execution_bindings_identity.value
+                        ),
+                        "deployment_identity": self.deployment_identity.value,
+                        "worker_environment_identity": (
+                            self.worker_environment_identity.value
+                        ),
+                        "contract_version": self.contract_version,
+                    },
+                )
             ),
         )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WorkflowExecutionBindings(CandidateNoPickle):
+class WorkflowExecutionBindings:
     identity: WorkflowExecutionBindingsIdentity = field(init=False)
     execution_plan_identity: WorkflowExecutionPlanIdentity
     pure_task_deployments: tuple[WorkflowPureTaskDeploymentBinding, ...]
@@ -247,25 +275,31 @@ class WorkflowExecutionBindings(CandidateNoPickle):
                     "child deployment substitutes the semantic child plan"
                 )
         validate_contract_version(self.contract_version)
-        _derive(
+        object.__setattr__(
             self,
-            WorkflowExecutionBindingsIdentity,
-            EXECUTION_BINDINGS_PREFIX,
-            execution_bindings_identity_bytes(
-                execution_plan_identity=self.execution_plan_identity.value,
-                pure_task_deployment_identities=_record_values(
-                    self.pure_task_deployments
-                ),
-                child_plan_deployment_identities=_record_values(
-                    self.child_plan_deployments
-                ),
-                contract_version=self.contract_version,
+            "identity",
+            WorkflowExecutionBindingsIdentity(
+                _content_identity(
+                    prefix=_EXECUTION_BINDINGS_PREFIX,
+                    values={
+                        "execution_plan_identity": (
+                            self.execution_plan_identity.value
+                        ),
+                        "pure_task_deployment_identities": _record_values(
+                            self.pure_task_deployments
+                        ),
+                        "child_plan_deployment_identities": _record_values(
+                            self.child_plan_deployments
+                        ),
+                        "contract_version": self.contract_version,
+                    },
+                )
             ),
         )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class WorkflowExecutionBindingsClosure(CandidateNoPickle):
+class WorkflowExecutionBindingsClosure:
     identity: WorkflowExecutionBindingsClosureIdentity = field(init=False)
     plan_closure_identity: WorkflowExecutionPlanClosureIdentity
     root_execution_bindings_identity: WorkflowExecutionBindingsIdentity
@@ -334,17 +368,25 @@ class WorkflowExecutionBindingsClosure(CandidateNoPickle):
                         "child deployment references a plan outside the closure"
                     )
         validate_contract_version(self.contract_version)
-        _derive(
+        object.__setattr__(
             self,
-            WorkflowExecutionBindingsClosureIdentity,
-            EXECUTION_BINDINGS_CLOSURE_PREFIX,
-            execution_bindings_closure_identity_bytes(
-                plan_closure_identity=self.plan_closure_identity.value,
-                root_execution_bindings_identity=self.root_execution_bindings_identity.value,
-                execution_bindings_identities=_record_values(
-                    self.execution_bindings
-                ),
-                contract_version=self.contract_version,
+            "identity",
+            WorkflowExecutionBindingsClosureIdentity(
+                _content_identity(
+                    prefix=_EXECUTION_BINDINGS_CLOSURE_PREFIX,
+                    values={
+                        "plan_closure_identity": (
+                            self.plan_closure_identity.value
+                        ),
+                        "root_execution_bindings_identity": (
+                            self.root_execution_bindings_identity.value
+                        ),
+                        "execution_bindings_identities": _record_values(
+                            self.execution_bindings
+                        ),
+                        "contract_version": self.contract_version,
+                    },
+                )
             ),
         )
 
@@ -379,17 +421,13 @@ def _record_values(values: tuple[Any, ...]) -> tuple[str, ...]:
     return tuple(item.identity.value for item in values)
 
 
-def _derive(
-    owner: object,
-    identity_type: Callable[[str], object],
+def _content_identity(
+    *,
     prefix: str,
-    semantic_bytes: bytes,
-) -> None:
-    object.__setattr__(
-        owner,
-        "identity",
-        identity_type(content_identity_value(prefix, semantic_bytes)),
-    )
+    values: dict[str, SerializableValue],
+) -> str:
+    canonical = _SERIALIZER.serialize(values)
+    return prefix + hashlib.sha256(canonical).hexdigest()
 
 
 __all__: tuple[str, ...] = ()

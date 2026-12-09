@@ -2,7 +2,7 @@
 
 ## Responsibility
 
-Implement canonical CPN values as frozen, bounded, nominal records with deterministic validation, owner-scoped identifiers, canonical content identities, and exact semantics versions. The package has no dependency on SNAKES, Workflow persistence, scientific owners, or effect adapters.
+Implement canonical CPN values as frozen, bounded, nominal records with deterministic validation, owner-scoped lexical names, runtime identifiers, canonical content identities, and exact semantics versions. The package has no dependency on SNAKES, Workflow persistence, scientific owners, or effect adapters.
 
 The former `projectkoios.workflow.petrinet.colored` source was the migration baseline, not the target API. The unreleased API now uses semantic package paths and actual `Cpn*` declarations. No compatibility aliases or package-initializer export registries are retained.
 
@@ -12,12 +12,14 @@ Every `__init__.py` is documentation-only. Callers import directly from the leaf
 
 | Semantic path | Owned declarations |
 | --- | --- |
-| `identifier/owner_scoped.py` | shared owner-scoped lexical field, validation, domain, and semantic-key behavior |
+| `name/owner_scoped.py` | shared owner-scoped lexical-name field, validation, domain, and semantic-key behavior |
+| `identifier/owner_scoped.py` | shared owner-scoped runtime-identifier field, validation, domain, and semantic-key behavior |
 | `content/identity.py` | shared lowercase SHA-256 field, validation, content domain, and semantic-key behavior |
 | `content/state.py`, `content/digest.py` | general typed CPN state construction and SHA-256 over the standard Project Koios typed-record JSON boundary |
 | `binding/state.py`, `token/state.py`, `value/state.py` | focused typed identity-state construction for canonical bindings, tokens, and values |
 | `semantics/version.py` | shared exact-version field, validation, semantics domain, and semantic-key behavior |
-| `definition/identifier.py`, `marking/identifier.py`, `arc/identifier.py`, `color/identifier.py`, `place/identifier.py`, `transition/identifier.py`, `token/identifier.py` | owner-scoped identifiers |
+| `definition/name.py`, `arc/name.py`, `color/name.py`, `place/name.py`, `transition/name.py` | owner-scoped lexical names |
+| `marking/identifier.py`, `token/identifier.py` | owner-scoped runtime identifiers |
 | `binding/variable/name.py` | transition-local `CpnBindingVariableName` |
 | `values.py`, `markings.py`, `expressions.py`, `definitions.py`, `validation.py` | immutable canonical records and structural validators retained by cohesive subject |
 | `expression/evaluator/service.py`, `expression/evaluator/version.py` | closed expression evaluation and its exact semantics version |

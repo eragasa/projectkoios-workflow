@@ -12,7 +12,7 @@ definitions. It validates atomic routes, workflow-backed Task targets, child
 input/export contracts, acyclic definition references, fragment composition,
 and canonical flat parent CPN IR. Each child Workflow is compiled independently.
 
-The linker binds atomic Tasks to exact firer or lifecycle descriptors and binds
+The linker binds Tasks to exact firer or lifecycle descriptors and binds
 workflow-backed Tasks to exact child-plan deployments. It does not select new
 semantic mappings or retain live implementations.
 

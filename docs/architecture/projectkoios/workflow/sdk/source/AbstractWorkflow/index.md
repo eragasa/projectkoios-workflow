@@ -1,18 +1,9 @@
-# `AbstractWorkflow`
+# Historical `AbstractWorkflow` proposal
 
-> **Status: iteration-2 target; exact public name unaccepted.**
+> **Status:** superseded before release; not an accepted public name.
 
 ## Responsibility
 
-`AbstractWorkflow` is the nominal composite specialization of `AbstractTask`.
-It declares a stable identity, immutable ordered Task-instance composition, and
-explicit input/export contracts.
+`AbstractWorkflow` was the earlier composite execution-role specialization of `AbstractTask`. The active architecture defines `projectkoios.workflow.sdk.workflow.Workflow` as a nominal subclass of the SDK Task specialization and transitively of `projectkoios.tasks.base.Task`.
 
-A parent invokes a Workflow through one Task position. Runtime then creates a
-distinct child Workflow run with its own plan, marking, occurrences, attempts,
-history, replay, and terminal delivery. The parent never embeds or directly
-advances the child's CPN.
-
-The source class performs no discovery, persistence, scheduling, enablement,
-firing, provider execution, or child Workflow run creation. Its final definition property
-constructs one generic immutable `WorkflowDefinition`.
+The active Workflow owns immutable child Task composition and a mini CPN boundary but no runtime state. This historical document does not authorize an `AbstractWorkflow` alias or a `sdk.source` package.

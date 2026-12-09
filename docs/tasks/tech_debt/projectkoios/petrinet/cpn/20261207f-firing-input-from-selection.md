@@ -23,7 +23,7 @@ CpnFiringInput.from_selection(
 )
 ```
 
-The constructor derives the transition identifier, selected binding, and optional directive content identity from the validated selection result. It fails closed when the enablement, selection, definition, or predecessor marking do not agree.
+The constructor derives the transition name, selected binding, and optional directive content identity from the validated selection result. It fails closed when the enablement, selection, definition, or predecessor marking do not agree.
 
 Do not add a mutable builder, generic dictionary input, implicit binding selection, external effect, or fallback firing behavior.
 

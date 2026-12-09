@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from typing import final
 
-from projectkoios.workflow_sdk.firing import Firer, WorkflowFirerDescriptor
-from projectkoios.workflow_sdk.identities import (
+from projectkoios.workflow.sdk.firing import Firer, WorkflowFirerDescriptor
+from projectkoios.workflow.sdk.identities import (
     WorkflowIntegrationManifestIdentity,
 )
-from projectkoios.workflow_sdk.integration import (
+from projectkoios.workflow.sdk.integration import (
     WorkflowIntegrationManifest,
     WorkflowWorkerIntegration,
 )

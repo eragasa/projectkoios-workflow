@@ -7,7 +7,7 @@ Package paths express semantic ownership. Every package initializer contains doc
 ```mermaid
 flowchart LR
     C[Caller]
-    D[definition.identifier]
+    D[definition.name]
     M[marking.identifier]
     E[enablement.result.identity]
     S[selection.result.record]
@@ -32,6 +32,12 @@ The class model is backend-independent and contains only canonical values and pu
 
 ```mermaid
 classDiagram
+    class CpnOwnerScopedName {
+        <<abstract>>
+        +str value
+        +name_domain()
+        +semantic_key()
+    }
     class CpnOwnerScopedIdentifier {
         <<abstract>>
         +str value
@@ -50,7 +56,7 @@ classDiagram
         +semantics_domain()
         +semantic_key()
     }
-    class CpnDefinitionIdentifier
+    class CpnDefinitionName
     class CpnMarkingIdentifier
     class CpnFiringResultContentIdentity
     class CpnTransitionFirerVersion
@@ -69,7 +75,7 @@ classDiagram
     class CpnFiringAudit
     class CpnFiringResult
 
-    CpnOwnerScopedIdentifier <|-- CpnDefinitionIdentifier
+    CpnOwnerScopedName <|-- CpnDefinitionName
     CpnOwnerScopedIdentifier <|-- CpnMarkingIdentifier
     CpnContentIdentity <|-- CpnFiringResultContentIdentity
     CpnSemanticsVersion <|-- CpnTransitionFirerVersion

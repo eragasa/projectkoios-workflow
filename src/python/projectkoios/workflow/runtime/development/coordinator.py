@@ -261,7 +261,7 @@ class DevelopmentRunCoordinator:
                     else DevelopmentEffectKind.TECHNICAL_REVIEW
                 ),
                 attempt=attempt,
-                dispatch_transition_identifier=firing.transition_identifier,
+                dispatch_transition_name=firing.transition_name,
             )
             changed = replace(
                 state,
@@ -469,7 +469,7 @@ class DevelopmentRunCoordinator:
                 firing: DevelopmentFiringRecord
                 successor, firing = self._fire(
                     marking=marking,
-                    expected_transition=retained.transition_identifier.value,
+                    expected_transition=retained.transition_name.value,
                 )
                 if (
                     firing != retained
@@ -606,7 +606,7 @@ class DevelopmentRunCoordinator:
             references.append(
                 WorkflowRuntimeEvidenceReference(
                     "cpn-transition",
-                    firing.transition_identifier.value,
+                    firing.transition_name.value,
                 )
             )
         if result is not None:
@@ -637,9 +637,7 @@ class DevelopmentRunCoordinator:
             operation_identity=(
                 None
                 if firing is None
-                else WorkflowOperationIdentity(
-                    firing.transition_identifier.value
-                )
+                else WorkflowOperationIdentity(firing.transition_name.value)
             ),
             evidence_references=tuple(references),
             reason_codes=(reason,),
@@ -667,7 +665,7 @@ class DevelopmentRunCoordinator:
         if (
             selection.outcome is not CpnSelectionOutcomeKind.SELECTED
             or selection.selected_binding is None
-            or selection.selected_binding.transition_identifier.value
+            or selection.selected_binding.transition_name.value
             != expected_transition
         ):
             raise RuntimeError("unexpected deterministic development binding")
@@ -679,18 +677,14 @@ class DevelopmentRunCoordinator:
             raise RuntimeError("SNAKES did not enable the selected binding")
         firing_input = CpnFiringInput(
             definition=self._net.definition,
-            transition_identifier=(
-                selection.selected_binding.transition_identifier
-            ),
+            transition_name=(selection.selected_binding.transition_name),
             predecessor_marking=marking,
             enablement_result=enablement,
             selection_result=selection,
             selected_binding=selection.selected_binding,
             directive_identity=None,
             external_output_binding=CpnBinding(
-                transition_identifier=(
-                    selection.selected_binding.transition_identifier
-                ),
+                transition_name=(selection.selected_binding.transition_name),
                 variables=(),
             ),
         )
@@ -701,9 +695,7 @@ class DevelopmentRunCoordinator:
         ):
             raise RuntimeError("development firing failed")
         firing = DevelopmentFiringRecord(
-            transition_identifier=(
-                selection.selected_binding.transition_identifier
-            ),
+            transition_name=(selection.selected_binding.transition_name),
             predecessor_marking_identifier=marking.identifier,
             successor_marking=result.successor_marking,
         )

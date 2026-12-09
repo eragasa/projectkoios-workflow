@@ -7,7 +7,7 @@ content-addressed execution plans and separately links those plans to exact
 deployments. It prevents mutable owners, handlers, providers, and runtime
 objects from entering declarative state.
 
-A Workflow compiles to one flat canonical CPN plan. Atomic Task instances map to
+A Workflow compiles to one flat canonical CPN plan. Task instances map to
 pure or lifecycle transition routes. Workflow-backed Task instances retain exact
 references to separately compiled child plans and terminal-delivery contracts;
 child topology is never flattened into the parent net.

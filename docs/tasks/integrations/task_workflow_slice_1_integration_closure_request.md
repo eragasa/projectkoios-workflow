@@ -84,7 +84,7 @@ Until a later gate selects another design, coexistence is branch-isolated:
    adoption authority from Slice 1 validation.
 5. No owner repository, Workflow runtime path, or released artifact consumes the
    new candidate records.
-6. The existing `projectkoios.workflow_sdk` import root remains reserved; no
+6. The existing `projectkoios.workflow.sdk` import root remains reserved; no
    alternative distribution or import root is introduced by this closure.
 
 This branch isolation is a development boundary, not a release strategy or a

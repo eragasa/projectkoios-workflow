@@ -6,7 +6,7 @@
 ## Responsibility
 
 The actions module defines the adapter boundary between one reserved selected
-CPN binding and an external owner's pure atomic Task implementation. It maps
+CPN binding and an external owner's pure Task implementation. It maps
 admitted owner inputs to a firing request and maps a successful correlated owner
 result to identified external variables plus separately retained evidence.
 

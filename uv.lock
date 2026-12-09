@@ -295,7 +295,7 @@ wheels = [
 [[package]]
 name = "projectkoios"
 version = "0.0.0"
-source = { git = "https://github.com/eragasa/projectkoios.git?rev=eef4c16a32b8e2acc2ffef8724ea81cad4566c03#eef4c16a32b8e2acc2ffef8724ea81cad4566c03" }
+source = { git = "https://github.com/eragasa/projectkoios.git?rev=95d44ffaa8cb03700120c92b395cbc2bc8e6367e#95d44ffaa8cb03700120c92b395cbc2bc8e6367e" }
 dependencies = [
     { name = "jsonschema" },
 ]
@@ -327,9 +327,9 @@ snakes-spike = [
 [package.metadata]
 requires-dist = [
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.13" },
-    { name = "projectkoios", git = "https://github.com/eragasa/projectkoios.git?rev=eef4c16a32b8e2acc2ffef8724ea81cad4566c03" },
+    { name = "projectkoios", git = "https://github.com/eragasa/projectkoios.git?rev=95d44ffaa8cb03700120c92b395cbc2bc8e6367e" },
     { name = "projectkoios-snakes", marker = "extra == 'snakes-spike'", git = "https://github.com/eragasa/projectkoios-snakes.git?rev=c959528c3b35c12563b7ba291ca036e1ebb58f7e" },
-    { name = "projectkoios-workflow-sdk", editable = "sdk" },
+    { name = "projectkoios-workflow-sdk", editable = "python" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.8" },
 ]
@@ -338,7 +338,7 @@ provides-extras = ["dev", "snakes-spike"]
 [[package]]
 name = "projectkoios-workflow-sdk"
 version = "0.2.0a1"
-source = { editable = "sdk" }
+source = { editable = "python" }
 dependencies = [
     { name = "projectkoios" },
 ]
@@ -355,7 +355,7 @@ dev = [
 requires-dist = [
     { name = "build", marker = "extra == 'dev'", specifier = ">=1.3" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=2.0" },
-    { name = "projectkoios", git = "https://github.com/eragasa/projectkoios.git?rev=eef4c16a32b8e2acc2ffef8724ea81cad4566c03" },
+    { name = "projectkoios", git = "https://github.com/eragasa/projectkoios.git?rev=95d44ffaa8cb03700120c92b395cbc2bc8e6367e" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=9.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.16" },
 ]

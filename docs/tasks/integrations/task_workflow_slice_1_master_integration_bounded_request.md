@@ -141,7 +141,7 @@ If later authorized and completed:
   distribution `0.2.0a1`;
 - Workflow continues to exercise only the carried alpha contract unless a
   separately accepted source change says otherwise;
-- the existing `projectkoios.workflow_sdk` import root remains unchanged;
+- the existing `projectkoios.workflow.sdk` import root remains unchanged;
 - `WORKFLOW_SDK_VERSION` remains exactly `0.1.0a1` until the public-API decision
   explicitly replaces its meaning;
 - frozen alpha classes, codecs, canonical bytes, validation, root exports, and

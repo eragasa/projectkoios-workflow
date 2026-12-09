@@ -32,7 +32,7 @@ owner adapters, or effects.
 | Concern | Exact decision for Slice 1 |
 | --- | --- |
 | Distribution candidate | `projectkoios-workflow-sdk==0.2.0a1` |
-| Import root | existing `projectkoios.workflow_sdk` |
+| Import root | existing `projectkoios.workflow.sdk` |
 | Candidate status | unreleased, unpromoted, and not an owner dependency |
 | Frozen alpha artifact | exact `0.1.0a1` witness; never rebuilt or republished |
 | Existing root exports | unchanged |
@@ -43,7 +43,7 @@ owner adapters, or effects.
 The distribution version and embedded record-contract versions are deliberately
 separate. Changing the existing root constant to `0.2.0a1` would change alpha
 constructor defaults, accepted values, and canonical bytes. Slice 1 therefore
-leaves `projectkoios.workflow_sdk.__init__` byte-identical. A new root-level
+leaves `projectkoios.workflow.sdk.__init__` byte-identical. A new root-level
 version export, public re-export policy, and documentation rename remain part of
 the distinct public-API promotion gate.
 

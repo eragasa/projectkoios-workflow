@@ -21,7 +21,7 @@ from projectkoios.workflow.runtime import (
     ExperimentalWorkflowPureActionReservationLifecycleReadStatus,
     ExperimentalWorkflowPureActionReservationLifecycleState,
 )
-from projectkoios.workflow_sdk.identities import WorkflowMarkingIdentity
+from projectkoios.workflow.sdk.identities import WorkflowMarkingIdentity
 
 
 def test_authoritative_commit_constructs_and_persists_replay_internally(

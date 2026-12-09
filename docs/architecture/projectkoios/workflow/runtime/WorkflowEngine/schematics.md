@@ -10,14 +10,14 @@ flowchart TD
     E[WorkflowEngine]
     K{Execution route}
 
-    I[Pure atomic Task]
+    I[Pure Task]
     SR[Owner source repository]
     R[Durable reservation]
     W[Validated SDK Firer]
     O[Admitted owner result]
     M[Pure output mapping]
 
-    FX[Effectful atomic Task]
+    FX[Effectful Task]
     EL[Durable effect lifecycle<br/>future gated]
 
     WT[Workflow-backed Task]
@@ -58,7 +58,7 @@ flowchart TD
     C --> RF
 ```
 
-Only the pure atomic Task route is implemented by the current bounded
+Only the pure Task route is implemented by the current bounded
 experimental chain. It repeatedly validates source and predecessor authority,
 admits only a correlated SDK success, invokes the pure CPN firer, and commits
 compact state plus canonical CPN replay evidence atomically.

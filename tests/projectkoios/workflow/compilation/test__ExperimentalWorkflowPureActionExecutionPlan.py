@@ -21,13 +21,13 @@ from projectkoios.workflow.compilation import (
     ExperimentalWorkflowPureActionExecutionPlan,
     ExperimentalWorkflowPureActionExecutionPlanIdentity,
 )
-from projectkoios.workflow_sdk import WORKFLOW_SDK_VERSION
-from projectkoios.workflow_sdk.firing import (
+from projectkoios.workflow.sdk import WORKFLOW_SDK_VERSION
+from projectkoios.workflow.sdk.firing import (
     WorkflowFirerDescriptor,
     WorkflowFiringBounds,
     WorkflowTransitionFirerBinding,
 )
-from projectkoios.workflow_sdk.identities import (
+from projectkoios.workflow.sdk.identities import (
     WorkflowDefinitionIdentity,
     WorkflowFirerIdentity,
     WorkflowFirerImplementationIdentity,
@@ -39,8 +39,8 @@ from projectkoios.workflow_sdk.identities import (
     WorkflowPayloadTypeIdentity,
     WorkflowTransitionIdentity,
 )
-from projectkoios.workflow_sdk.integration import WorkflowIntegrationManifest
-from projectkoios.workflow_sdk.payloads import WorkflowPayloadContract
+from projectkoios.workflow.sdk.integration import WorkflowIntegrationManifest
+from projectkoios.workflow.sdk.payloads import WorkflowPayloadContract
 
 
 def _contract(role: str, maximum: int) -> WorkflowPayloadContract:

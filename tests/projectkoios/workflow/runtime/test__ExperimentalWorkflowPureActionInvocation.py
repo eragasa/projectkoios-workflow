@@ -10,12 +10,12 @@ from _pure_action_fixtures import (
 from projectkoios.workflow.execution import (
     ExperimentalWorkflowPureActionInvocationStatus,
 )
-from projectkoios.workflow_sdk.firing import (
+from projectkoios.workflow.sdk.firing import (
     WorkflowFiringFailed,
     WorkflowFiringRejected,
     WorkflowFiringSucceeded,
 )
-from projectkoios.workflow_sdk.identities import (
+from projectkoios.workflow.sdk.identities import (
     WorkflowIntegrationManifestIdentity,
 )
 
@@ -34,7 +34,7 @@ def test_invocation_maps_only_current_correlated_owner_success() -> None:
         outcome.status is ExperimentalWorkflowPureActionInvocationStatus.MAPPED
     )
     assert outcome.identity.value == (
-        "6360e67310f61751c96341d5b2467602ce04ae84e5bbb57f86e249d8c8cd9828"
+        "1150ef4cc7de995cc5aa917227893f199d9695d5c85f4f204afdb6a40da2e6b6"
     )
     assert type(outcome.result) is WorkflowFiringSucceeded
     assert outcome.mapped_result is not None

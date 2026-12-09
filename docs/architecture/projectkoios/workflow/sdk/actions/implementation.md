@@ -4,7 +4,7 @@
 
 Provide the nominal `Firer` ABC and immutable records that enforce exact
 request/result types, descriptor identity, occurrence correlation, bounds, and
-closed outcomes for one pure atomic Task.
+closed outcomes for one pure Task.
 
 `Firer.fire()` remains a non-overridable validating template method. Consumer
 integrations implement `_fire()` and may delegate to typed owner Actions. The

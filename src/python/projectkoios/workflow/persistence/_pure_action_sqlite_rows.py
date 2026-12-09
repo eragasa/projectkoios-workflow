@@ -36,7 +36,7 @@ from projectkoios.workflow.runtime.pure_action_source_repository import (
     ExperimentalWorkflowPureActionInputSourceReferenceIdentity,
     ExperimentalWorkflowPureActionInputSourceRevisionIdentity,
 )
-from projectkoios.workflow_sdk.identities import (
+from projectkoios.workflow.sdk.identities import (
     WorkflowAttemptIdentity,
     WorkflowFiringRequestIdentity,
     WorkflowFiringResultIdentity,

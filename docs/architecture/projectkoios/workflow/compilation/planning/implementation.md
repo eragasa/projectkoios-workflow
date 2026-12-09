@@ -2,16 +2,18 @@
 
 ## Responsibility
 
-The constructor returns either one complete plan or closed findings. It never
-returns a plan with unresolved Task instances, ports, routes, mappings,
-priorities, child targets, or export contracts.
+The compiler returns one complete plan closure or raises a closed validation
+error. It never returns a plan with unresolved method implementations, fragment
+names, connections, exports, child-plan references, or CPN structure.
 
-Plans are canonically serialized and content-addressed. Parent plans retain
-exact child-plan references and route contracts, not embedded child graphs. Live
-source owners, configured owner Tasks, handlers, firers, providers, repositories,
-paths, and payloads are forbidden fields and must be excluded by closed record
-types rather than convention.
+Plan identities hash canonical `projectkoios.serialization` mappings. A plan
+retains the compiled `CpnDefinition`, exact Task and method-boundary identities,
+occurrence paths, selected pure firer and manifest records, retained payload
+bindings, the execution profile, and compiler evidence. Parent plans retain
+exact child-plan references rather than embedded child graphs. Deployment and
+worker-environment linking remain separate records.
 
-Compilation rejects direct or indirect Workflow cycles, a Task definition used
-under the wrong specialization, missing child inputs/exports, and parent mapping
-that depends on unadmitted child state.
+Compilation rejects direct or indirect Workflow cycles, unsupported effectful
+methods, incomplete or extra pure selections, invalid flattened CPNs, incompatible
+firer contracts, and composition that cannot resolve against the authored Task
+graph.

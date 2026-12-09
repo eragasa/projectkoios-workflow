@@ -5,7 +5,7 @@
 ```mermaid
 classDiagram
     class CpnDefinition {
-        +identifier: CpnDefinitionIdentifier
+        +identifier: CpnDefinitionName
         +colors
         +places
         +transitions
@@ -14,23 +14,23 @@ classDiagram
         +selection_policy
     }
     class CpnColorDefinition {
-        +identifier: CpnColorIdentifier
+        +identifier: CpnColorName
         +allowed_value_kinds
     }
     class CpnPlaceDefinition {
-        +identifier: CpnPlaceIdentifier
-        +allowed_color_identifiers
+        +identifier: CpnPlaceName
+        +allowed_color_names
     }
     class CpnTransitionDefinition {
-        +identifier: CpnTransitionIdentifier
+        +identifier: CpnTransitionName
         +input_variable_names
         +external_output_variable_names
         +guard
     }
     class CpnArcDefinition {
-        +identifier: CpnArcIdentifier
-        +place_identifier: CpnPlaceIdentifier
-        +transition_identifier: CpnTransitionIdentifier
+        +identifier: CpnArcName
+        +place_name: CpnPlaceName
+        +transition_name: CpnTransitionName
         +input_inscription
         +output_inscription
     }
@@ -44,4 +44,4 @@ classDiagram
     CpnArcDefinition --> CpnTransitionDefinition
 ```
 
-Every reference closes within one immutable definition identified by its owner-scoped `CpnDefinitionIdentifier`.
+Every reference closes within one immutable definition identified by its owner-scoped `CpnDefinitionName`.

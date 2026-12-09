@@ -1,36 +1,19 @@
-# `projectkoios.workflow.sdk.source` schematics
+# Historical `projectkoios.workflow.sdk.source` schematic
 
 ## Responsibility
 
-```mermaid
-classDiagram
-    class MothershipTaskReference {
-      +document identity
-      +task identity
-      +canonical digest
-    }
-    class AbstractTask {
-      <<legacy-named nominal execution-role ABC>>
-      +role identity
-      +execution definition
-    }
-    class AtomicTask {
-      +pure or effectful route
-    }
-    class AbstractWorkflow {
-      +ordered execution-role instances
-      +composition
-      +child export contract
-    }
-    MothershipTaskReference --> AbstractTask : exact external reference
-    AbstractTask <|-- AtomicTask
-    AbstractTask <|-- AbstractWorkflow
+The schematic records the replacement of the earlier execution-role hierarchy by the active Task-subclass architecture.
 
-    class TaskDefinition
-    class WorkflowDefinition
-    AbstractTask --> TaskDefinition : final construction
-    AbstractWorkflow --> WorkflowDefinition : final construction
-    WorkflowDefinition --|> TaskDefinition
+```mermaid
+flowchart LR
+    OLD[sdk.source<br/>AbstractTask and AbstractWorkflow]
+    MT[projectkoios.tasks.base.Task]
+    ST[sdk.task.Task<br/>mini CPN net and child mapping]
+    WF[sdk.workflow.Workflow]
+
+    OLD -. superseded .-> ST
+    MT -->|nominal subclass| ST
+    ST --> WF
 ```
 
-A parent source composition stores execution-role projections with exact Mothership Task references where applicable. A Workflow source can occupy a parent role position, but its definition retains composition rather than an atomic execution route. Live owners end at immutable definition construction, and Mothership Task semantics are never copied.
+No compatibility edge is provided from the old names. The historical path remains documentation evidence only and must not appear in the SDK distribution.

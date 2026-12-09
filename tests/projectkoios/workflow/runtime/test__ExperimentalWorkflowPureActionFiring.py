@@ -13,7 +13,7 @@ from _pure_action_fixtures import (
     _service,
     _source,
 )
-from projectkoios.petrinet.cpn.color.identifier import CpnColorIdentifier
+from projectkoios.petrinet.cpn.color.name import CpnColorName
 from projectkoios.petrinet.cpn.definitions import (
     CpnSelectionPolicy,
 )
@@ -68,10 +68,10 @@ def test_cpn_plan_closes_definition_bytes_and_execution_profile() -> None:
         == ExperimentalWorkflowCpnDefinitionEncoder().encode(definition)
     )
     assert plan.definition_sha256 == (
-        "1344efeb8246cdef7d0bf720dd1ac06f08663ff9ca95bc93d88fe380a0d42234"
+        "2dae082060aa5c5a5a0247b6db68231ed47dcec3eaded5c7909fbad043d58729"
     )
     assert plan.identity.value == (
-        "ccfe9ca78f04da9167ef8237d81ccf048d1f09cf6765b8b8210ca7774f16b982"
+        "e81630f0e4454833467352fb124107cc7095e9d3550e3dcaab6a757604b9b3f7"
     )
     assert plan.definition_sha256 != changed_definition_plan.definition_sha256
     assert plan.identity != changed_definition_plan.identity
@@ -81,9 +81,7 @@ def test_cpn_plan_closes_definition_bytes_and_execution_profile() -> None:
         places=(
             replace(
                 definition.places[0],
-                allowed_color_identifiers=(
-                    CpnColorIdentifier("unknown.color"),
-                ),
+                allowed_color_names=(CpnColorName("unknown.color"),),
             ),
         ),
     )
@@ -131,7 +129,7 @@ def test_pure_firing_computes_candidate_successor_without_consuming() -> None:
         ExperimentalWorkflowPureActionFiringStatus.FIRED_CANDIDATE
     )
     assert outcome.identity.value == (
-        "7c64f6614d0516ef51ccfa6b6b9ce77cea4721eb9e0f5dee99098e9018b35572"
+        "f87fb0aaaecf8e2810404f764b8044d3ac9b8932d83d242c699169da69cbdfbc"
     )
     assert outcome.firing_result is not None
     assert outcome.firing_result.successor_marking is not None

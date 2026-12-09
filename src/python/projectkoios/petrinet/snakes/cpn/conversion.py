@@ -21,7 +21,7 @@ from projectkoios.petrinet.cpn.markings import (
     CpnBindingVariable,
     CpnPlaceMarking,
 )
-from projectkoios.petrinet.cpn.place.identifier import CpnPlaceIdentifier
+from projectkoios.petrinet.cpn.place.name import CpnPlaceName
 from projectkoios.petrinet.cpn.values import CpnValue, CpnValueKind
 
 from .._records import (
@@ -53,10 +53,10 @@ class SnakesModeToCpnBindingConverter:
         """Convert and post-filter every SNAKES mode deterministically."""
         converted: list[EnumeratedSnakesMode] = []
         transition_by_name = {
-            item.identifier.value: item for item in definition.transitions
+            item.name.value: item for item in definition.transitions
         }
-        for transition_identifier in definition.transition_priority:
-            name = transition_identifier.value
+        for transition_name in definition.transition_priority:
+            name = transition_name.value
             transition = transition_by_name[name]
             demands = constructed.translation_for(name).inputs
             for mode in constructed.net.transition(name).modes():
@@ -69,7 +69,7 @@ class SnakesModeToCpnBindingConverter:
                     if type(wrapper) is not SnakesTokenOccurrence:
                         valid = False
                         break
-                    if wrapper.color_identifier not in demand.allowed_colors:
+                    if wrapper.color_name not in demand.allowed_colors:
                         valid = False
                         break
                     value = CpnValue(
@@ -82,7 +82,7 @@ class SnakesModeToCpnBindingConverter:
                         valid = False
                         break
                     if demand.mode is CpnInputMode.READ:
-                        key = (wrapper.place_identifier, wrapper.occurrence_key)
+                        key = (wrapper.place_name, wrapper.occurrence_key)
                         if key in read_keys:
                             valid = False
                             break
@@ -99,7 +99,7 @@ class SnakesModeToCpnBindingConverter:
                     continue
                 converted.append(
                     EnumeratedSnakesMode(
-                        CpnBinding(transition.identifier, assignments),
+                        CpnBinding(transition.name, assignments),
                         mode,
                         tuple(item.occurrence_key for item in wrappers),
                     )
@@ -118,7 +118,7 @@ class SnakesFiringToCpnConverter:
 
     def select_mode(
         self,
-        transition_identifier: str,
+        transition_name: str,
         selected_binding: CpnBinding,
         constructed: ConstructedSnakesNet,
         enumerated: tuple[EnumeratedSnakesMode, ...],
@@ -132,7 +132,7 @@ class SnakesFiringToCpnConverter:
                 "selected canonical binding has no reconstructable SNAKES mode"
             )
         selected = min(candidates, key=lambda item: item.occurrence_keys)
-        translation = constructed.translation_for(transition_identifier)
+        translation = constructed.translation_for(transition_name)
         consumed: list[CpnTokenOccurrence] = []
         read: list[CpnTokenOccurrence] = []
         for demand in translation.inputs:
@@ -158,7 +158,7 @@ class SnakesFiringToCpnConverter:
 
     @staticmethod
     def prepare_fire(
-        transition_identifier: str,
+        transition_name: str,
         selected: SelectedSnakesFiring,
         constructed: ConstructedSnakesNet,
     ) -> None:
@@ -178,20 +178,18 @@ class SnakesFiringToCpnConverter:
                 "selected SNAKES inhibitor audit contains a matching token"
             )
         places = {
-            item.place_identifier.value
-            for item in constructed.translation_for(
-                transition_identifier
-            ).inhibitors
+            item.place_name.value
+            for item in constructed.translation_for(transition_name).inhibitors
         }
-        for place_identifier in sorted(places):
+        for place_name in sorted(places):
             constructed.net.remove_input(
-                place_identifier,
-                transition_identifier,
+                place_name,
+                transition_name,
             )
 
     @staticmethod
     def convert_audit(
-        transition_identifier: str,
+        transition_name: str,
         canonical: CpnFiringResult,
         selected: SelectedSnakesFiring,
         constructed: ConstructedSnakesNet,
@@ -199,12 +197,12 @@ class SnakesFiringToCpnConverter:
         """Convert output coordinates into one complete observed audit."""
         assert canonical.audit is not None
         produced: list[CpnProducedToken] = []
-        translation = constructed.translation_for(transition_identifier)
+        translation = constructed.translation_for(transition_name)
         for coordinate in translation.outputs:
             matches = tuple(
                 wrapper
                 for wrapper in constructed.net.place(
-                    coordinate.place_identifier.value
+                    coordinate.place_name.value
                 ).tokens
                 if type(wrapper) is SnakesTokenOccurrence
                 and wrapper.origin is SnakesOccurrenceOrigin.PRODUCED
@@ -217,8 +215,8 @@ class SnakesFiringToCpnConverter:
                 )
             produced.append(
                 CpnProducedToken(
-                    coordinate.arc_identifier,
-                    coordinate.place_identifier,
+                    coordinate.arc_name,
+                    coordinate.place_name,
                     coordinate.template_index,
                     matches[0].to_canonical(),
                 )
@@ -237,9 +235,7 @@ class SnakesFiringToCpnConverter:
         constructed: ConstructedSnakesNet,
     ) -> CpnInhibitorEvaluation:
         """Convert one inhibitor count from the ephemeral SNAKES place."""
-        wrappers = tuple(
-            constructed.net.place(demand.place_identifier.value).tokens
-        )
+        wrappers = tuple(constructed.net.place(demand.place_name.value).tokens)
         if any(
             type(wrapper) is not SnakesTokenOccurrence
             or wrapper.origin is not SnakesOccurrenceOrigin.PREDECESSOR
@@ -249,11 +245,11 @@ class SnakesFiringToCpnConverter:
                 "SNAKES inhibitor place contains a foreign token wrapper"
             )
         return CpnInhibitorEvaluation(
-            demand.arc_identifier,
-            demand.place_identifier,
+            demand.arc_name,
+            demand.place_name,
             demand.pattern_index,
             sum(
-                wrapper.color_identifier in demand.allowed_colors
+                wrapper.color_name in demand.allowed_colors
                 for wrapper in wrappers
             ),
         )
@@ -269,10 +265,10 @@ class SnakesFiringToCpnConverter:
             raise SnakesConformanceError(
                 "SNAKES input mode contains a non-predecessor token wrapper"
             )
-        ordinal = cls._occurrence_ordinal(demand.place_identifier, wrapper)
+        ordinal = cls._occurrence_ordinal(demand.place_name, wrapper)
         return CpnTokenOccurrence(
-            demand.arc_identifier,
-            demand.place_identifier,
+            demand.arc_name,
+            demand.place_name,
             demand.pattern_index,
             ordinal,
             wrapper.to_canonical(),
@@ -280,13 +276,13 @@ class SnakesFiringToCpnConverter:
 
     @staticmethod
     def _occurrence_ordinal(
-        place_identifier: CpnPlaceIdentifier,
+        place_name: CpnPlaceName,
         wrapper: SnakesTokenOccurrence,
     ) -> int:
         """Decode only the adapter-owned canonical input occurrence key."""
-        prefix = f"{place_identifier.value}:"
+        prefix = f"{place_name.value}:"
         if (
-            wrapper.place_identifier != place_identifier.value
+            wrapper.place_name != place_name.value
             or not wrapper.occurrence_key.startswith(prefix)
         ):
             raise SnakesConformanceError(
@@ -313,11 +309,11 @@ class SnakesFiringToCpnConverter:
         """Convert the fired ephemeral marking to canonical place markings."""
         return tuple(
             CpnPlaceMarking(
-                place.identifier,
+                place.name,
                 tuple(
                     wrapper.to_canonical()
                     for wrapper in constructed.net.place(
-                        place.identifier.value
+                        place.name.value
                     ).tokens
                 ),
             )

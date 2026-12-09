@@ -1,30 +1,31 @@
-# Workflow SDK `0.1.0a1` authorized public API inventory
+# Workflow SDK `0.2.0a1` pure-profile API inventory
 
 ## Status
 
-The Project Koios operator authorized this type inventory for the first
-pure-firing SDK alpha. The inventory and its separately authorized canonical
-serialization are now implemented and have standalone conformance evidence.
-This does not release the SDK or permit an external owner dependency.
+This inventory describes the unreleased pure-firing profile after migration to
+Mothership's actual `projectkoios.serialization` typed-record implementation. It
+is local conformance
+material, not an artifact designation, release, or external-owner adoption
+authorization. The earlier `0.1.0a1` inventory remains historical evidence only.
 
 ## Package root
 
 Distribution: `projectkoios-workflow-sdk`
 
-Import root: `projectkoios.workflow_sdk`
+Import root: `projectkoios.workflow.sdk`
 
 The package root exports only:
 
 - `WORKFLOW_SDK_CONTRACT_ID`, equal to `projectkoios.workflow.sdk`; and
-- `WORKFLOW_SDK_VERSION`, equal to `0.1.0a1`.
+- `WORKFLOW_SDK_VERSION`, equal to `0.2.0a1`.
 
 Public classes are imported from their owning modules rather than re-exported
 through one flat facade.
 
-## Alpha hard limits
+## Candidate hard limits
 
-The `0.1.0a1` validation contract fixes these limits even though their private
-implementation constants are not public imports:
+The `0.2.0a1` domain validation contract fixes these limits even though their
+private implementation constants are not public imports:
 
 | Boundary | Limit |
 |---|---:|
@@ -38,17 +39,16 @@ implementation constants are not public imports:
 | Aggregate payload bytes per request or result | 16 MiB |
 | Reason or failure codes | 64 |
 | Canonical SDK JSON document bytes | 32 MiB |
-| Canonical SDK JSON nesting depth | 16 |
 | Integer range | nonnegative signed 64-bit |
 
 A consumer must declare a bound no larger than the applicable SDK limit and may
 select a stricter owner or integration bound. These values can change only with
 a different SDK contract version.
 
-## `projectkoios.workflow_sdk.identities`
+## `projectkoios.workflow.sdk.identities`
 
 The module exports these distinct frozen, slotted nominal records, each with one
-`value: str` field:
+`value: str` field. They inherit `BaseTypedRecord` and retain nominal equality:
 
 - `WorkflowFirerIdentity`;
 - `WorkflowFirerImplementationIdentity`;
@@ -75,7 +75,7 @@ identity classes. A private validator may enforce the common lexical boundary.
 Identity values are exact built-in, nonempty, bounded, stripped ASCII strings
 without controls or machine paths.
 
-## `projectkoios.workflow_sdk.payloads`
+## `projectkoios.workflow.sdk.payloads`
 
 ### `WorkflowPayloadContract`
 
@@ -114,7 +114,7 @@ paths, and a retention locator.
 The first alpha transports bounded inline canonical owner bytes only. It defines
 no retained-reference transport.
 
-## `projectkoios.workflow_sdk.firing`
+## `projectkoios.workflow.sdk.firing`
 
 ### `WorkflowFiringBounds`
 
@@ -249,7 +249,7 @@ that replaces `fire()`, making the validated template method non-overridable at
 runtime. Consumer-owned integration ABCs extend `Firer` and encapsulate their
 owner-specific request and result operations behind `_fire()`.
 
-## `projectkoios.workflow_sdk.integration`
+## `projectkoios.workflow.sdk.integration`
 
 ### `WorkflowIntegrationManifest`
 
@@ -280,17 +280,22 @@ The worker host validates that every returned object is a concrete `Firer`,
 descriptor identities are unique, live descriptors exactly match the retained
 manifest, and no advertised firer is missing or unadvertised firer is present.
 
-## Alpha exclusions
+## Pure-profile inventory exclusions
 
-The public inventory contains no types for:
+This pure-firing inventory does not enumerate the separately documented
+source-model and child-Workflow candidate leaves. In particular,
+`projectkoios.workflow.sdk.task` owns `Task` and `Workflow`, while
+`projectkoios.workflow.sdk.workflow.child` owns the unreleased child-run
+contracts. Neither family is re-exported through the package root.
+
+The pure profile itself contains no types for:
 
 - prepare, stage, start, observe, reconcile, cancel, or collect;
 - claims, leases, dispatch intent, authority grants, or start keys;
 - retention references or private operational locators;
 - schedulers, worker daemons, registry databases, or service clients;
 - mutable markings;
-- `Task`, `Workflow`, `AbstractTask`, or `AbstractWorkflow` source contracts;
-- workflow-backed Task or child Workflow run contracts;
+- historical `AbstractTask` or `AbstractWorkflow` contracts;
 - generic class registries;
 - class-object dispatch; or
 - consumer-domain identities and scientific policy.

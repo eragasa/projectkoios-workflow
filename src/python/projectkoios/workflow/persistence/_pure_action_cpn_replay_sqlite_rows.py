@@ -18,7 +18,7 @@ from projectkoios.workflow.execution.pure_action_cpn_replay_evidence import (
 from projectkoios.workflow.runtime import (
     ExperimentalWorkflowPureActionCommitIdentity,
 )
-from projectkoios.workflow_sdk.identities import WorkflowMarkingIdentity
+from projectkoios.workflow.sdk.identities import WorkflowMarkingIdentity
 
 from ._sqlite_private import SQLiteStoreFault as _StoreFault
 

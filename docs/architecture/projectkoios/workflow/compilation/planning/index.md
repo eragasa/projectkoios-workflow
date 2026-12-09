@@ -2,16 +2,18 @@
 
 ## Responsibility
 
-Planning compiles one complete Workflow-definition closure into a durable
-`WorkflowExecutionPlan`. It composes fragments, resolves namespaces and
-priorities, validates Task ports and contracts, flattens the current Workflow to
-canonical CPN IR, and records exact atomic and workflow-backed Task mappings.
+Planning compiles one immutable root SDK `Workflow` into a closed set of
+`WorkflowExecutionPlan` records. It consumes `Task`, `Workflow`, `CpnFragment`,
+boundary, connection, and export values directly. Ordinary nested Tasks are
+flattened into the containing Workflow's canonical CPN; nested `Workflow`
+values remain opaque parent boundaries and are compiled as separate plans.
 
-Atomic Task descriptors constrain typed ports, effect class, authority,
-idempotency, and evidence. Workflow-backed Task descriptors name a separately
-compiled child plan plus explicit input/export and terminal-delivery contracts.
-Neither form lets the compiler infer scientific topology or provider behavior.
+Pure method boundaries require exact owner-selected firer descriptors and
+integration manifests. Effectful method boundaries are rejected until a durable
+effect lifecycle is accepted. Direct connections preserve the SDK's exact-only
+port and color compatibility rule; the compiler performs no coercion or inferred
+adapter selection.
 
-Planning performs no provider selection, live binding, run creation, Task
+Planning performs no provider discovery, live binding, run creation, Task
 invocation, effect execution, signature-derived topology, or reflective
 auto-wiring.

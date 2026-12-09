@@ -1,6 +1,6 @@
 # `WorkflowEngine`
 
-> **Status: provisional architecture iteration 2.** One durable pure atomic Task
+> **Status: provisional architecture iteration 2.** One durable pure Task
 > route is implemented experimentally. Effectful and workflow-backed Task routes
 > remain architecture candidates.
 
@@ -10,8 +10,8 @@
 exact Workflow run. It selects one run-scoped Task instance through the
 correlated CPN binding and dispatches exactly one compatible execution route:
 
-- pure atomic Task through the SDK `Firer` boundary;
-- effectful atomic Task through an accepted lifecycle handler; or
+- pure Task through the SDK `Firer` boundary;
+- effectful Task through an accepted lifecycle handler; or
 - workflow-backed Task through a distinct child Workflow run.
 
 The engine does not confuse Task with transition, action, event, handler, or
@@ -20,7 +20,7 @@ and run identities. A workflow-backed Task does not inline its child graph or
 reuse the parent run; only an admitted terminal child delivery can become its
 parent-visible result.
 
-For a pure atomic Task, external-output admission is a Workflow runtime phase.
+For a pure Task, external-output admission is a Workflow runtime phase.
 The engine obtains the plan-selected mapping, validates the exact SDK result and
 deployment binding, revalidates authoritative sources, reservation, predecessor,
 and selected CPN binding, and only then calls
@@ -39,7 +39,7 @@ Task result or CPN firing.
 
 ## Implemented bounded route
 
-The existing experimental chain closes one pure atomic Task over exact plan and
+The existing experimental chain closes one pure Task over exact plan and
 binding identities, selected-binding evidence, repository-authorized inputs,
 predecessor coordinates, occurrence, and attempt. It validates a live worker,
 invokes the SDK firer, admits and maps only a current success, invokes the pure

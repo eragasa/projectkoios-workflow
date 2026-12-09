@@ -1,18 +1,11 @@
-# `projectkoios.workflow.sdk.source` implementation
+# Historical `projectkoios.workflow.sdk.source` implementation proposal
+
+> **Status:** superseded and non-normative.
 
 ## Responsibility
 
-Provide nominal runtime-enforced source ABCs, not structural protocols. The
-candidate relationship is `AbstractWorkflow(AbstractTask)`: every Workflow execution role can occupy one role position in a parent composition, while an atomic role cannot claim Workflow composition behavior. The names do not transfer canonical Task ownership from `projectkoios.tasks`.
+The earlier implementation proposal used separate execution-role ABCs that referenced Mothership Tasks. The accepted direction instead uses nominal inheritance from `projectkoios.tasks.base.Task`, so this path must not be implemented or retained as a shim.
 
-A final definition constructor validates exact built-in fields, exact external Task references, immutable role-instance order, unique identities, route closure, and child definition references. It returns frozen Workflow execution definitions and retains no owner object,
-callable, handler, firer, repository, provider, path, or payload body.
+Implementation work should follow the active package documents under `../task/`, `../task/child/`, `../task/boundary/`, `../workflow/`, and `../workflow/child/`. Those packages preserve Mothership Task semantics while adding immutable CPN fragment authoring, composition, and child-run boundary contracts.
 
-Atomic role declarations distinguish pure `Firer` execution from effectful lifecycle execution. Workflow declarations instead provide composition and
-child export contracts. They do not pretend that a complete child Workflow is
-an atomic provider call. Direct and indirect self-nesting are rejected.
-
-Historical `ksdft2effmass` Task/Workflow source patterns are migration evidence,
-not a class layout to copy. Simulations' nominal QE/VASP Task records and
-handlers are provider-specialization evidence. Exact APIs are accepted only
-after both owner shapes pass adapters and dependency checks.
+This historical document supplies no authorization for reflection, metaclass discovery, aggregate exports, compatibility imports, or duplicate Task records.

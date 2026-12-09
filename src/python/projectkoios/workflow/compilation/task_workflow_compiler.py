@@ -1,67 +1,108 @@
-"""Deterministic, non-executing Task/Workflow plan compiler candidate."""
+"""Compile immutable SDK Task and Workflow authoring values."""
 
 from __future__ import annotations
 
-from collections import defaultdict
-from typing import cast
+from dataclasses import dataclass
 
-from projectkoios.workflow_sdk.definitions import (
-    WorkflowAtomicTaskDefinition,
-    WorkflowDefinition,
-    WorkflowDefinitionClosure,
-    WorkflowPureTaskRoute,
-    WorkflowTaskDefinition,
-    WorkflowTaskPortDeclaration,
-    WorkflowTaskPortKind,
-    WorkflowTaskRouteKind,
+from projectkoios.petrinet.cpn.arc.name import CpnArcName
+from projectkoios.petrinet.cpn.color.name import CpnColorName
+from projectkoios.petrinet.cpn.definition.name import CpnDefinitionName
+from projectkoios.petrinet.cpn.definitions import (
+    CpnArcDefinition,
+    CpnColorDefinition,
+    CpnDefinition,
+    CpnPlaceDefinition,
+    CpnSelectionPolicy,
+    CpnTransitionDefinition,
 )
-from projectkoios.workflow_sdk.identities import (
-    WorkflowCpnPlaceIdentity,
-    WorkflowCpnTransitionIdentity,
-    WorkflowTaskDefinitionRevisionIdentity,
-    WorkflowTaskInstanceIdentity,
-    WorkflowTaskPortDeclarationIdentity,
+from projectkoios.petrinet.cpn.expressions import (
+    CpnInhibitorPattern,
+    CpnInputInscription,
+    CpnOutputInscription,
+    CpnTokenPattern,
+    CpnTokenTemplate,
 )
+from projectkoios.petrinet.cpn.place.name import CpnPlaceName
+from projectkoios.petrinet.cpn.transition.name import CpnTransitionName
+from projectkoios.petrinet.cpn.validation import CpnDefinitionValidator
+from projectkoios.workflow.sdk.cpn.names import CpnFragmentPortName
+from projectkoios.workflow.sdk.cpn.port import CpnFragmentPort
+from projectkoios.workflow.sdk.firing import WorkflowFirerDescriptor
+from projectkoios.workflow.sdk.payloads import WorkflowPayloadContract
+from projectkoios.workflow.sdk.task.boundary.contracts import (
+    TaskPayloadResultContract,
+)
+from projectkoios.workflow.sdk.task.boundary.records import (
+    TaskMethodBoundary,
+    TaskRouteKind,
+)
+from projectkoios.workflow.sdk.task.composition.records import (
+    TaskExitReference,
+    TaskInputReference,
+)
+from projectkoios.workflow.sdk.task.payloads import (
+    WorkflowDomainPayloadReference,
+    WorkflowTaskPayloadContract,
+)
+from projectkoios.workflow.sdk.task.source import Task, Workflow
 
-from ._task_workflow_plan_serialization import (
-    CPN_PLACE_PREFIX,
-    CPN_TRANSITION_PREFIX,
-    canonical_flat_cpn_bytes,
-    content_identity_value,
-    cpn_place_identity_bytes,
-    cpn_transition_identity_bytes,
-)
-from ._task_workflow_plan_validation import (
-    MAX_PLAN_ITEMS,
-    MAX_WORKFLOW_BACKED_OUTPUT_COUNT,
-    require_exact_tuple,
-    require_exact_type,
-    validate_workflow_expansion_bounds,
-)
-from ._task_workflow_plan_validation import (
-    validate_pure_compatibility as _validate_pure_compatibility,
-)
+from ._task_workflow_plan_validation import MAX_PLAN_ITEMS
 from .task_workflow_plan import (
-    WorkflowCanonicalFlatCpnDefinition,
     WorkflowChildPlanBinding,
+    WorkflowCompiledCpnDefinition,
     WorkflowCompilerDescriptor,
     WorkflowCpnExecutionProfile,
     WorkflowExecutionPlan,
     WorkflowExecutionPlanClosure,
-    WorkflowInitialMarkingContract,
-    WorkflowPayloadColorBinding,
     WorkflowPureTaskImplementationSelection,
+    WorkflowRetainedPayloadBinding,
     WorkflowTaskImplementationBinding,
-    WorkflowTaskResultMapping,
-    WorkflowTaskSourceMapping,
 )
 
 _CONTRACT_VERSION = "0.2.0a1"
-type _Definition = WorkflowAtomicTaskDefinition | WorkflowDefinition
+type _Path = tuple[str, ...]
+type _PlaceNode = tuple[_Path, CpnPlaceName]
+type _ColorNode = tuple[_Path, CpnColorName]
+
+
+@dataclass(frozen=True, slots=True)
+class _Occurrence:
+    path: _Path
+    task: Task
+    opaque_workflow: bool
+
+
+class _UnionFind[T]:
+    """Small deterministic union-find used for exact place/color composition."""
+
+    __slots__ = ("_parent",)
+
+    def __init__(self) -> None:
+        self._parent: dict[T, T] = {}
+
+    def add(self, value: T) -> None:
+        self._parent.setdefault(value, value)
+
+    def find(self, value: T) -> T:
+        parent = self._parent[value]
+        if parent != value:
+            parent = self.find(parent)
+            self._parent[value] = parent
+        return parent
+
+    def union(self, left: T, right: T) -> None:
+        self.add(left)
+        self.add(right)
+        first = self.find(left)
+        second = self.find(right)
+        if first == second:
+            return
+        low, high = sorted((first, second), key=repr)
+        self._parent[high] = low
 
 
 class WorkflowTaskPlanCompiler:
-    """Compile exact declarative definitions without running owner code."""
+    """Compile one root Workflow without executing owner code."""
 
     __slots__ = ()
 
@@ -71,35 +112,32 @@ class WorkflowTaskPlanCompiler:
     @staticmethod
     def compile(
         *,
-        definition_closure: WorkflowDefinitionClosure,
+        workflow: Workflow,
         implementation_selections: tuple[
             WorkflowPureTaskImplementationSelection, ...
         ],
         cpn_execution_profile: WorkflowCpnExecutionProfile,
         compiler_descriptor: WorkflowCompilerDescriptor,
     ) -> WorkflowExecutionPlanClosure:
-        require_exact_type(
-            definition_closure, WorkflowDefinitionClosure, "definition_closure"
-        )
-        selections = require_exact_tuple(
-            implementation_selections,
-            item_type=WorkflowPureTaskImplementationSelection,
-            label="implementation_selections",
-            maximum=MAX_PLAN_ITEMS,
-        )
-        require_exact_type(
-            cpn_execution_profile,
-            WorkflowCpnExecutionProfile,
-            "cpn_execution_profile",
-        )
-        require_exact_type(
-            compiler_descriptor,
-            WorkflowCompilerDescriptor,
-            "compiler_descriptor",
-        )
-        if definition_closure.contract_version != _CONTRACT_VERSION:
-            raise ValueError(
-                "definition closure uses an unsupported contract version"
+        if type(workflow) is not Workflow:
+            raise TypeError("workflow must be Workflow")
+        if type(implementation_selections) is not tuple or any(
+            type(item) is not WorkflowPureTaskImplementationSelection
+            for item in implementation_selections
+        ):
+            raise TypeError(
+                "implementation_selections must be a tuple of "
+                "WorkflowPureTaskImplementationSelection"
+            )
+        if len(implementation_selections) > MAX_PLAN_ITEMS:
+            raise ValueError("implementation_selections exceeds 4096 entries")
+        if type(cpn_execution_profile) is not WorkflowCpnExecutionProfile:
+            raise TypeError(
+                "cpn_execution_profile must be WorkflowCpnExecutionProfile"
+            )
+        if type(compiler_descriptor) is not WorkflowCompilerDescriptor:
+            raise TypeError(
+                "compiler_descriptor must be WorkflowCompilerDescriptor"
             )
         if cpn_execution_profile.contract_version != _CONTRACT_VERSION:
             raise ValueError("CPN profile uses an unsupported contract version")
@@ -108,78 +146,46 @@ class WorkflowTaskPlanCompiler:
                 "compiler descriptor uses an unsupported contract version"
             )
 
-        by_revision = {
-            definition.revision_identity: definition
-            for definition in definition_closure.definitions
-        }
-        root = by_revision[definition_closure.root_definition_revision_identity]
-        if type(root) is not WorkflowDefinition:
-            raise TypeError(
-                "definition closure root must be an exact WorkflowDefinition"
-            )
-
-        expected_instances = _pure_instances(
-            definition_closure.definitions, by_revision
-        )
-        selection_by_instance = _validate_selections(
-            selections, expected_instances
-        )
-        workflows: tuple[WorkflowDefinition, ...] = tuple(
-            definition
-            for definition in definition_closure.definitions
-            if type(definition) is WorkflowDefinition
-        )
-        compiled: dict[
-            WorkflowTaskDefinitionRevisionIdentity, WorkflowExecutionPlan
-        ] = {}
-        remaining = {
-            workflow.revision_identity: workflow for workflow in workflows
-        }
+        selections = _selection_map(implementation_selections)
+        workflows = _workflow_values(workflow)
+        plans_by_workflow: dict[object, WorkflowExecutionPlan] = {}
+        remaining = {item.identity: item for item in workflows}
         while remaining:
             ready = tuple(
                 sorted(
                     (
-                        workflow
-                        for workflow in remaining.values()
+                        item
+                        for item in remaining.values()
                         if all(
-                            type(
-                                by_revision[
-                                    instance.task_definition_revision_identity
-                                ]
-                            )
-                            is not WorkflowDefinition
-                            or instance.task_definition_revision_identity
-                            in compiled
-                            for instance in workflow.task_instances
+                            child.identity in plans_by_workflow
+                            for _, child in _child_workflows(item)
                         )
                     ),
-                    key=lambda item: item.revision_identity.value.encode(
-                        "ascii"
-                    ),
+                    key=lambda item: item.identity.value,
                 )
             )
             if not ready:
-                raise ValueError(
-                    "Workflow definition references contain a cycle"
-                )
-            for workflow in ready:
-                local_closure = _child_rooted_closure(workflow, by_revision)
-                compiled[workflow.revision_identity] = _compile_workflow(
-                    workflow=workflow,
-                    definition_closure=local_closure,
-                    by_revision=by_revision,
-                    selection_by_instance=selection_by_instance,
-                    compiled_children=compiled,
+                raise ValueError("Workflow Task graph contains a cycle")
+            for item in ready:
+                plans_by_workflow[item.identity] = _compile_workflow(
+                    workflow=item,
+                    selections=selections,
+                    child_plans=plans_by_workflow,
                     profile=cpn_execution_profile,
                     compiler_descriptor=compiler_descriptor,
                 )
-                del remaining[workflow.revision_identity]
+                del remaining[item.identity]
 
-        root_plan = compiled[root.revision_identity]
+        required = _required_selection_keys(workflow)
+        if set(selections) != required:
+            raise ValueError(
+                "implementation selections do not exactly cover "
+                "pure Task methods"
+            )
+        root_plan = plans_by_workflow[workflow.identity]
         plans = tuple(
             sorted(
-                compiled.values(),
-                key=lambda item: item.identity.value.encode("ascii"),
+                plans_by_workflow.values(), key=lambda item: item.identity.value
             )
         )
         return WorkflowExecutionPlanClosure(
@@ -189,920 +195,542 @@ class WorkflowTaskPlanCompiler:
         )
 
 
-def _pure_instances(
-    definitions: tuple[WorkflowTaskDefinition, ...],
-    by_revision: dict[
-        WorkflowTaskDefinitionRevisionIdentity, WorkflowTaskDefinition
-    ],
-) -> dict[WorkflowTaskInstanceIdentity, WorkflowAtomicTaskDefinition]:
-    result: dict[
-        WorkflowTaskInstanceIdentity, WorkflowAtomicTaskDefinition
-    ] = {}
-    for definition in definitions:
-        if type(definition) is not WorkflowDefinition:
-            continue
-        for instance in definition.task_instances:
-            referenced = by_revision[instance.task_definition_revision_identity]
-            if type(referenced) is WorkflowAtomicTaskDefinition:
-                if (
-                    referenced.route_kind
-                    is WorkflowTaskRouteKind.EFFECTFUL_ATOMIC
-                ):
-                    raise NotImplementedError(
-                        "effectful atomic Task compilation is unsupported"
-                    )
-                result[instance.identity] = referenced
-    return result
-
-
-def _validate_selections(
-    selections: tuple[WorkflowPureTaskImplementationSelection, ...],
-    expected: dict[WorkflowTaskInstanceIdentity, WorkflowAtomicTaskDefinition],
-) -> dict[
-    WorkflowTaskInstanceIdentity, WorkflowPureTaskImplementationSelection
-]:
-    keys = tuple(selection.task_instance_identity for selection in selections)
-    if len(keys) != len(set(keys)):
-        raise ValueError(
-            "implementation selections contain a duplicate Task instance"
-        )
-    if keys != tuple(sorted(keys, key=lambda item: item.value.encode("ascii"))):
-        raise ValueError("implementation selections are not identity ordered")
-    if set(keys) != set(expected):
-        raise ValueError(
-            "implementation selections do not exactly cover pure Task instances"
-        )
-    result = {
-        selection.task_instance_identity: selection for selection in selections
-    }
-    for identity, atomic in expected.items():
-        _validate_pure_compatibility(atomic, result[identity].firer_descriptor)
-    return result
-
-
-def _child_rooted_closure(
-    root: WorkflowDefinition,
-    by_revision: dict[
-        WorkflowTaskDefinitionRevisionIdentity, WorkflowTaskDefinition
-    ],
-) -> WorkflowDefinitionClosure:
-    reached: set[WorkflowTaskDefinitionRevisionIdentity] = set()
-    stack = [root.revision_identity]
+def _workflow_values(root: Workflow) -> tuple[Workflow, ...]:
+    """Return every distinct reachable Workflow in deterministic child order."""
+    found: dict[object, Workflow] = {}
+    stack: list[Workflow] = [root]
     while stack:
-        revision = stack.pop()
-        if revision in reached:
-            continue
-        definition = by_revision.get(revision)
-        if definition is None:
-            raise ValueError("definition closure is incomplete")
-        reached.add(revision)
-        if type(definition) is WorkflowDefinition:
-            stack.extend(
-                instance.task_definition_revision_identity
-                for instance in reversed(definition.task_instances)
-            )
-    definitions = tuple(
-        sorted(
-            (by_revision[revision] for revision in reached),
-            key=lambda item: item.revision_identity.value.encode("ascii"),
+        value = stack.pop()
+        found.setdefault(value.identity, value)
+        children = tuple(child for _, child in _child_workflows(value))
+        stack.extend(reversed(children))
+    return tuple(sorted(found.values(), key=lambda item: item.identity.value))
+
+
+def _child_workflows(task: Task) -> tuple[tuple[_Path, Workflow], ...]:
+    """Return Workflow boundaries below Tasks without crossing them."""
+    result: list[tuple[_Path, Workflow]] = []
+
+    def visit(value: Task, path: _Path) -> None:
+        for name, child in value.tasks.items():
+            child_path = path + (name,)
+            if type(child) is Workflow:
+                result.append((child_path, child))
+            else:
+                visit(child, child_path)
+
+    visit(task, (task.task_id,))
+    return tuple(result)
+
+
+def _selection_map(
+    values: tuple[WorkflowPureTaskImplementationSelection, ...],
+) -> dict[tuple[object, object], WorkflowPureTaskImplementationSelection]:
+    keys = tuple(
+        (item.task_identity, item.method_boundary_identity) for item in values
+    )
+    if len(set(keys)) != len(keys):
+        raise ValueError(
+            "implementation selections contain a duplicate Task method"
         )
-    )
-    return WorkflowDefinitionClosure(
-        root_definition_revision_identity=root.revision_identity,
-        definitions=definitions,
-        contract_version=_CONTRACT_VERSION,
-    )
+    if keys != tuple(
+        sorted(keys, key=lambda item: (item[0].value, item[1].value))
+    ):
+        raise ValueError(
+            "implementation selections are not canonically ordered"
+        )
+    return {
+        (item.task_identity, item.method_boundary_identity): item
+        for item in values
+    }
+
+
+def _required_selection_keys(root: Workflow) -> set[tuple[object, object]]:
+    result: set[tuple[object, object]] = set()
+    for workflow in _workflow_values(root):
+        for occurrence in _flattened_occurrences(workflow):
+            if occurrence.opaque_workflow:
+                continue
+            for boundary in occurrence.task.method_boundaries:
+                if boundary.route_kind is TaskRouteKind.EFFECTFUL:
+                    raise ValueError(
+                        "effectful Task compilation is unsupported"
+                    )
+                result.add((occurrence.task.identity, boundary.identity))
+    return result
+
+
+def _flattened_occurrences(workflow: Workflow) -> tuple[_Occurrence, ...]:
+    result: list[_Occurrence] = []
+
+    def visit(task: Task, path: _Path) -> None:
+        result.append(_Occurrence(path=path, task=task, opaque_workflow=False))
+        for name, child in task.tasks.items():
+            child_path = path + (name,)
+            if type(child) is Workflow:
+                result.append(
+                    _Occurrence(
+                        path=child_path,
+                        task=child,
+                        opaque_workflow=True,
+                    )
+                )
+            else:
+                visit(child, child_path)
+
+    visit(workflow, (workflow.task_id,))
+    return tuple(result)
 
 
 def _compile_workflow(
     *,
-    workflow: WorkflowDefinition,
-    definition_closure: WorkflowDefinitionClosure,
-    by_revision: dict[
-        WorkflowTaskDefinitionRevisionIdentity, WorkflowTaskDefinition
+    workflow: Workflow,
+    selections: dict[
+        tuple[object, object], WorkflowPureTaskImplementationSelection
     ],
-    selection_by_instance: dict[
-        WorkflowTaskInstanceIdentity, WorkflowPureTaskImplementationSelection
-    ],
-    compiled_children: dict[
-        WorkflowTaskDefinitionRevisionIdentity, WorkflowExecutionPlan
-    ],
+    child_plans: dict[object, WorkflowExecutionPlan],
     profile: WorkflowCpnExecutionProfile,
     compiler_descriptor: WorkflowCompilerDescriptor,
 ) -> WorkflowExecutionPlan:
-    validate_workflow_expansion_bounds(workflow, by_revision)
-    instance_definition: dict[WorkflowTaskInstanceIdentity, _Definition] = {
-        instance.identity: cast(
-            _Definition,
-            by_revision[instance.task_definition_revision_identity],
-        )
-        for instance in workflow.task_instances
-    }
-    _validate_graph(workflow, instance_definition)
-
-    contextual_ports: dict[
-        WorkflowTaskPortDeclarationIdentity,
-        tuple[WorkflowTaskPortDeclaration, WorkflowTaskPortKind],
-    ] = {}
-    for port in workflow.input_ports:
-        _add_contextual_port(contextual_ports, port, port.kind)
-    for port in workflow.output_ports:
-        _add_contextual_port(contextual_ports, port, port.kind)
-    for definition in instance_definition.values():
-        for port in definition.input_ports:
-            _add_contextual_port(contextual_ports, port, port.kind)
-        for port in definition.output_ports:
-            _add_contextual_port(contextual_ports, port, port.kind)
-
-    color_bindings = tuple(
-        sorted(
-            (
-                WorkflowPayloadColorBinding(
-                    port_declaration_identity=port.identity,
-                    payload_contract_identity=port.payload_contract.identity,
-                    port_kind=kind,
-                    payload_reference_representation_identity=(
-                        profile.payload_reference_representation_identity
-                    ),
-                    contract_version=_CONTRACT_VERSION,
-                )
-                for port, kind in contextual_ports.values()
-            ),
-            key=lambda item: item.identity.value.encode("ascii"),
-        )
+    occurrences = _flattened_occurrences(workflow)
+    compiled_definition, transition_names, retained = _compose_definition(
+        workflow=workflow,
+        occurrences=occurrences,
     )
-    color_by_port = {
-        binding.port_declaration_identity: binding for binding in color_bindings
-    }
-
-    place_by_key: dict[tuple[str, str, str], WorkflowCpnPlaceIdentity] = {}
-    places: list[dict[str, object]] = []
-    for kind, ports in (
-        ("WORKFLOW_INPUT", workflow.input_ports),
-        ("WORKFLOW_OUTPUT", workflow.output_ports),
-    ):
-        for port in ports:
-            identity = _place_identity(workflow, kind, port)
-            place_by_key[(kind, "", port.role)] = identity
-            places.append(
-                {
-                    "payload_color_binding_identity": color_by_port[
-                        port.identity
-                    ].identity.value,
-                    "place_identity": identity.value,
-                    "place_kind": kind,
-                    "port_declaration_identity": port.identity.value,
-                }
-            )
-
-    transition_by_instance: dict[
-        WorkflowTaskInstanceIdentity, WorkflowCpnTransitionIdentity
-    ] = {}
-    transitions: list[dict[str, object]] = []
-    for instance in workflow.task_instances:
-        definition = instance_definition[instance.identity]
-        route_kind = (
-            "PURE_ATOMIC"
-            if type(definition) is WorkflowAtomicTaskDefinition
-            else "WORKFLOW_BACKED"
-        )
-        transition = _transition_identity(
-            workflow, instance.identity, definition, route_kind
-        )
-        transition_by_instance[instance.identity] = transition
-        transitions.append(
-            {
-                "route_kind": route_kind,
-                "task_definition_revision_identity": (
-                    definition.revision_identity.value
-                ),
-                "task_instance_identity": instance.identity.value,
-                "transition_identity": transition.value,
-            }
-        )
-        for kind, ports in (
-            ("TASK_INPUT", definition.input_ports),
-            ("TASK_OUTPUT", definition.output_ports),
-        ):
-            for port in ports:
-                identity = _place_identity(
-                    workflow, kind, port, instance.identity
-                )
-                place_by_key[(kind, instance.identity.value, port.role)] = (
-                    identity
-                )
-                places.append(
-                    {
-                        "payload_color_binding_identity": color_by_port[
-                            port.identity
-                        ].identity.value,
-                        "place_identity": identity.value,
-                        "place_kind": kind,
-                        "port_declaration_identity": port.identity.value,
-                        "task_instance_identity": instance.identity.value,
-                    }
-                )
-
-    source_mappings = _source_mappings(
-        workflow, instance_definition, place_by_key, color_by_port
-    )
-    result_mappings = _result_mappings(
-        workflow, instance_definition, place_by_key, color_by_port
-    )
-
-    source_by_instance: dict[
-        WorkflowTaskInstanceIdentity, list[WorkflowTaskSourceMapping]
-    ] = defaultdict(list)
-    for source_mapping in source_mappings:
-        source_by_instance[
-            source_mapping.consumer_task_instance_identity
-        ].append(source_mapping)
-    result_by_instance: dict[
-        WorkflowTaskInstanceIdentity, list[WorkflowTaskResultMapping]
-    ] = defaultdict(list)
-    for result_mapping in result_mappings:
-        result_by_instance[result_mapping.task_instance_identity].append(
-            result_mapping
-        )
-
     implementation_bindings: list[WorkflowTaskImplementationBinding] = []
-    child_bindings: list[WorkflowChildPlanBinding] = []
-    for instance in workflow.task_instances:
-        definition = instance_definition[instance.identity]
-        source_ids = tuple(
-            item.identity
-            for item in sorted(
-                source_by_instance[instance.identity],
-                key=lambda item: item.identity.value.encode("ascii"),
+    for occurrence in occurrences:
+        if occurrence.opaque_workflow:
+            continue
+        for boundary in occurrence.task.method_boundaries:
+            if boundary.route_kind is TaskRouteKind.EFFECTFUL:
+                raise ValueError("effectful Task compilation is unsupported")
+            selection = selections.get(
+                (occurrence.task.identity, boundary.identity)
             )
-        )
-        result_ids = tuple(
-            item.identity
-            for item in sorted(
-                result_by_instance[instance.identity],
-                key=lambda item: item.identity.value.encode("ascii"),
-            )
-        )
-        transition = transition_by_instance[instance.identity]
-        if type(definition) is WorkflowAtomicTaskDefinition:
-            if type(definition.route) is not WorkflowPureTaskRoute:
-                raise NotImplementedError(
-                    "effectful atomic Task compilation is unsupported"
+            if selection is None:
+                raise ValueError(
+                    "pure Task method has no implementation selection"
                 )
-            selection = selection_by_instance[instance.identity]
+            _validate_pure_compatibility(boundary, selection.firer_descriptor)
             implementation_bindings.append(
                 WorkflowTaskImplementationBinding(
-                    task_instance_identity=instance.identity,
-                    task_definition_revision_identity=definition.revision_identity,
-                    route_identity=definition.route.identity,
-                    action_contract_identity=definition.route.action_contract_identity,
-                    cpn_transition_identity=transition,
+                    task_identity=occurrence.task.identity,
+                    method_boundary_identity=boundary.identity,
+                    task_path=occurrence.path,
+                    transition_name=transition_names[
+                        (occurrence.path, boundary.transition_name)
+                    ],
                     firer_descriptor=selection.firer_descriptor,
                     integration_manifest=selection.integration_manifest,
-                    source_mapping_identities=source_ids,
-                    result_mapping_identities=result_ids,
                     contract_version=_CONTRACT_VERSION,
                 )
             )
-        else:
-            child = compiled_children[definition.revision_identity]
-            child_bindings.append(
-                WorkflowChildPlanBinding(
-                    task_instance_identity=instance.identity,
-                    child_definition_revision_identity=definition.revision_identity,
-                    child_execution_plan_identity=child.identity,
-                    cpn_transition_identity=transition,
-                    source_mapping_identities=source_ids,
-                    result_mapping_identities=result_ids,
-                    contract_version=_CONTRACT_VERSION,
-                )
-            )
-
-    arcs = _arcs(
-        workflow, instance_definition, place_by_key, transition_by_instance
+    child_bindings = tuple(
+        WorkflowChildPlanBinding(
+            task_identity=child.identity,
+            task_path=path,
+            child_execution_plan_identity=child_plans[child.identity].identity,
+            contract_version=_CONTRACT_VERSION,
+        )
+        for path, child in _child_workflows(workflow)
     )
-    canonical_bytes = canonical_flat_cpn_bytes(
-        workflow_definition_revision_identity=workflow.revision_identity.value,
-        places=tuple(
-            sorted(
-                places,
-                key=lambda item: str(item["place_identity"]).encode("ascii"),
-            )
-        ),
-        transitions=tuple(transitions),
-        arcs=tuple(arcs),
-        contract_version=_CONTRACT_VERSION,
+    implementation_tuple = tuple(
+        sorted(implementation_bindings, key=lambda item: item.identity.value)
     )
-    canonical_cpn = WorkflowCanonicalFlatCpnDefinition(
-        workflow_definition_revision_identity=workflow.revision_identity,
+    child_tuple = tuple(
+        sorted(child_bindings, key=lambda item: item.identity.value)
+    )
+    retained_tuple = tuple(
+        sorted(retained, key=lambda item: repr(item.semantic_mapping()))
+    )
+    compiled_cpn = WorkflowCompiledCpnDefinition(
+        workflow_identity=workflow.identity,
         representation_profile_identity=profile.definition_representation_identity,
-        canonical_bytes=canonical_bytes,
-        contract_version=_CONTRACT_VERSION,
-    )
-    initial = WorkflowInitialMarkingContract(
-        workflow_input_port_identities=tuple(
-            port.identity for port in workflow.input_ports
-        ),
-        workflow_input_place_identities=tuple(
-            place_by_key[("WORKFLOW_INPUT", "", port.role)]
-            for port in workflow.input_ports
-        ),
-        payload_color_binding_identities=tuple(
-            color_by_port[port.identity].identity
-            for port in workflow.input_ports
-        ),
+        definition=compiled_definition,
         contract_version=_CONTRACT_VERSION,
     )
     return WorkflowExecutionPlan(
-        workflow_definition_revision_identity=workflow.revision_identity,
-        definition_closure_identity=definition_closure.identity,
-        canonical_cpn_definition=canonical_cpn,
+        workflow_identity=workflow.identity,
+        compiled_cpn_definition=compiled_cpn,
         cpn_execution_profile=profile,
-        initial_marking_contract=initial,
-        payload_color_bindings=color_bindings,
-        source_mappings=source_mappings,
-        result_mappings=result_mappings,
-        task_implementation_bindings=tuple(
-            sorted(
-                implementation_bindings,
-                key=lambda item: item.identity.value.encode("ascii"),
-            )
-        ),
-        child_plan_bindings=tuple(
-            sorted(
-                child_bindings,
-                key=lambda item: item.identity.value.encode("ascii"),
-            )
-        ),
+        task_implementation_bindings=implementation_tuple,
+        child_plan_bindings=child_tuple,
+        retained_payload_bindings=retained_tuple,
         compiler_descriptor=compiler_descriptor,
         contract_version=_CONTRACT_VERSION,
-        definition_closure=definition_closure,
     )
 
 
-def _validate_graph(
-    workflow: WorkflowDefinition,
-    instances: dict[WorkflowTaskInstanceIdentity, _Definition],
-) -> None:
-    input_counts: dict[tuple[WorkflowTaskInstanceIdentity, str], set[int]] = (
-        defaultdict(set)
-    )
-    output_counts: dict[str, set[int]] = defaultdict(set)
-    input_sources: dict[
-        tuple[WorkflowTaskInstanceIdentity, str], set[tuple[object, ...]]
-    ] = defaultdict(set)
-    output_sources: dict[str, set[tuple[object, ...]]] = defaultdict(set)
-    edges: dict[
-        WorkflowTaskInstanceIdentity, set[WorkflowTaskInstanceIdentity]
-    ] = defaultdict(set)
-    indegree = {identity: 0 for identity in instances}
-    for input_mapping in workflow.input_mappings:
-        definition = instances[input_mapping.consumer_task_instance_identity]
-        consumer = _port(
-            definition.input_ports,
-            input_mapping.consumer_input_role,
-            "consumer input",
-        )
-        _ordinal(
-            input_mapping.consumer_input_ordinal, consumer, "consumer input"
-        )
-        source = _port(
-            workflow.input_ports,
-            input_mapping.workflow_input_role,
-            "Workflow input",
-        )
-        _ordinal(input_mapping.workflow_input_ordinal, source, "Workflow input")
-        _compatible(source, consumer)
-        consumer_key = (
-            input_mapping.consumer_task_instance_identity,
-            consumer.role,
-        )
-        _claim_target_ordinal(
-            input_counts[consumer_key],
-            input_mapping.consumer_input_ordinal,
-            "consumer input",
-        )
-        _claim_source_endpoint(
-            input_sources[consumer_key],
-            (
-                "WORKFLOW_INPUT",
-                source.identity,
-                input_mapping.workflow_input_ordinal,
-            ),
-            consumer,
-            "consumer input",
-        )
-    for connection in workflow.connections:
-        producer_definition = instances[
-            connection.producer_task_instance_identity
-        ]
-        consumer_definition = instances[
-            connection.consumer_task_instance_identity
-        ]
-        producer = _port(
-            producer_definition.output_ports,
-            connection.producer_output_role,
-            "producer output",
-        )
-        consumer = _port(
-            consumer_definition.input_ports,
-            connection.consumer_input_role,
-            "consumer input",
-        )
-        _ordinal(
-            connection.producer_output_ordinal, producer, "producer output"
-        )
-        _ordinal(connection.consumer_input_ordinal, consumer, "consumer input")
-        _compatible(producer, consumer)
-        consumer_key = (
-            connection.consumer_task_instance_identity,
-            consumer.role,
-        )
-        _claim_target_ordinal(
-            input_counts[consumer_key],
-            connection.consumer_input_ordinal,
-            "consumer input",
-        )
-        _claim_source_endpoint(
-            input_sources[consumer_key],
-            (
-                "TASK_OUTPUT",
-                connection.producer_task_instance_identity,
-                producer.identity,
-                connection.producer_output_ordinal,
-            ),
-            consumer,
-            "consumer input",
-        )
-        if (
-            connection.consumer_task_instance_identity
-            not in edges[connection.producer_task_instance_identity]
-        ):
-            edges[connection.producer_task_instance_identity].add(
-                connection.consumer_task_instance_identity
-            )
-            indegree[connection.consumer_task_instance_identity] += 1
-    for export_mapping in workflow.export_mappings:
-        definition = instances[export_mapping.producer_task_instance_identity]
-        producer = _port(
-            definition.output_ports,
-            export_mapping.producer_output_role,
-            "producer output",
-        )
-        target = _port(
-            workflow.output_ports,
-            export_mapping.workflow_output_role,
-            "Workflow output",
-        )
-        _ordinal(
-            export_mapping.producer_output_ordinal,
-            producer,
-            "producer output",
-        )
-        _ordinal(
-            export_mapping.workflow_output_ordinal,
-            target,
-            "Workflow output",
-        )
-        _compatible(producer, target)
-        _claim_target_ordinal(
-            output_counts[target.role],
-            export_mapping.workflow_output_ordinal,
-            "Workflow output",
-        )
-        _claim_source_endpoint(
-            output_sources[target.role],
-            (
-                "TASK_OUTPUT",
-                export_mapping.producer_task_instance_identity,
-                producer.identity,
-                export_mapping.producer_output_ordinal,
-            ),
-            target,
-            "Workflow output",
-        )
-    for node_identity, definition in instances.items():
-        for port in definition.input_ports:
-            _coverage(
-                input_counts[(node_identity, port.role)],
-                port,
-                "consumer input",
-            )
-        if type(definition) is WorkflowDefinition:
-            for port in definition.output_ports:
-                if port.maximum_count > MAX_WORKFLOW_BACKED_OUTPUT_COUNT:
-                    raise ValueError(
-                        "Workflow-backed output exceeds the maximum-64 profile"
-                    )
-    for port in workflow.output_ports:
-        _coverage(output_counts[port.role], port, "Workflow output")
-    ready = [node for node, count in indegree.items() if count == 0]
-    visited = 0
-    while ready:
-        node = ready.pop()
-        visited += 1
-        for downstream in edges[node]:
-            indegree[downstream] -= 1
-            if indegree[downstream] == 0:
-                ready.append(downstream)
-    if visited != len(instances):
-        raise ValueError("Task instance graph contains a cycle")
+def _compose_definition(
+    *,
+    workflow: Workflow,
+    occurrences: tuple[_Occurrence, ...],
+) -> tuple[
+    CpnDefinition,
+    dict[tuple[_Path, CpnTransitionName], CpnTransitionName],
+    tuple[WorkflowRetainedPayloadBinding, ...],
+]:
+    place_union: _UnionFind[_PlaceNode] = _UnionFind()
+    color_union: _UnionFind[_ColorNode] = _UnionFind()
+    by_path = {item.path: item for item in occurrences}
 
-
-def _source_mappings(
-    workflow: WorkflowDefinition,
-    definitions: dict[WorkflowTaskInstanceIdentity, _Definition],
-    places: dict[tuple[str, str, str], WorkflowCpnPlaceIdentity],
-    colors: dict[
-        WorkflowTaskPortDeclarationIdentity, WorkflowPayloadColorBinding
-    ],
-) -> tuple[WorkflowTaskSourceMapping, ...]:
-    result: list[WorkflowTaskSourceMapping] = []
-    for input_mapping in workflow.input_mappings:
-        consumer = _port(
-            definitions[
-                input_mapping.consumer_task_instance_identity
-            ].input_ports,
-            input_mapping.consumer_input_role,
-            "consumer input",
-        )
-        result.append(
-            WorkflowTaskSourceMapping(
-                source_mapping_identity=input_mapping.identity,
-                consumer_task_instance_identity=(
-                    input_mapping.consumer_task_instance_identity
-                ),
-                consumer_input_port_identity=consumer.identity,
-                consumer_input_ordinal=input_mapping.consumer_input_ordinal,
-                source_place_identity=places[
-                    (
-                        "WORKFLOW_INPUT",
-                        "",
-                        input_mapping.workflow_input_role,
-                    )
-                ],
-                target_place_identity=places[
-                    (
-                        "TASK_INPUT",
-                        input_mapping.consumer_task_instance_identity.value,
-                        input_mapping.consumer_input_role,
-                    )
-                ],
-                payload_color_binding_identity=colors[
-                    consumer.identity
-                ].identity,
-                contract_version=_CONTRACT_VERSION,
-            )
-        )
-    for connection in workflow.connections:
-        consumer = _port(
-            definitions[connection.consumer_task_instance_identity].input_ports,
-            connection.consumer_input_role,
-            "consumer input",
-        )
-        result.append(
-            WorkflowTaskSourceMapping(
-                source_mapping_identity=connection.identity,
-                consumer_task_instance_identity=(
-                    connection.consumer_task_instance_identity
-                ),
-                consumer_input_port_identity=consumer.identity,
-                consumer_input_ordinal=connection.consumer_input_ordinal,
-                source_place_identity=places[
-                    (
-                        "TASK_OUTPUT",
-                        connection.producer_task_instance_identity.value,
-                        connection.producer_output_role,
-                    )
-                ],
-                target_place_identity=places[
-                    (
-                        "TASK_INPUT",
-                        connection.consumer_task_instance_identity.value,
-                        connection.consumer_input_role,
-                    )
-                ],
-                payload_color_binding_identity=colors[
-                    consumer.identity
-                ].identity,
-                contract_version=_CONTRACT_VERSION,
-            )
-        )
-    if len(result) > MAX_PLAN_ITEMS:
-        raise ValueError("source mappings exceed 4,096 entries")
-    return tuple(
-        sorted(result, key=lambda item: item.identity.value.encode("ascii"))
-    )
-
-
-def _result_mappings(
-    workflow: WorkflowDefinition,
-    definitions: dict[WorkflowTaskInstanceIdentity, _Definition],
-    places: dict[tuple[str, str, str], WorkflowCpnPlaceIdentity],
-    colors: dict[
-        WorkflowTaskPortDeclarationIdentity, WorkflowPayloadColorBinding
-    ],
-) -> tuple[WorkflowTaskResultMapping, ...]:
-    result: list[WorkflowTaskResultMapping] = []
-    for instance in workflow.task_instances:
-        definition = definitions[instance.identity]
-        for port in definition.output_ports:
-            for ordinal in range(port.maximum_count):
-                connections = tuple(
-                    sorted(
-                        (
-                            item.identity
-                            for item in workflow.connections
-                            if item.producer_task_instance_identity
-                            == instance.identity
-                            and item.producer_output_role == port.role
-                            and item.producer_output_ordinal == ordinal
-                        ),
-                        key=lambda item: item.value.encode("ascii"),
-                    )
+    for occurrence in occurrences:
+        definition = occurrence.task.fragment.definition
+        if occurrence.opaque_workflow:
+            admitted_place_names = {
+                port.place_name
+                for port in (
+                    occurrence.task.fragment.entry_ports
+                    + occurrence.task.fragment.exit_ports
                 )
-                exports = tuple(
-                    sorted(
-                        (
-                            item.identity
-                            for item in workflow.export_mappings
-                            if item.producer_task_instance_identity
-                            == instance.identity
-                            and item.producer_output_role == port.role
-                            and item.producer_output_ordinal == ordinal
-                        ),
-                        key=lambda item: item.value.encode("ascii"),
-                    )
-                )
-                result.append(
-                    WorkflowTaskResultMapping(
-                        task_instance_identity=instance.identity,
-                        output_port_identity=port.identity,
-                        output_ordinal=ordinal,
-                        source_place_identity=places[
-                            ("TASK_OUTPUT", instance.identity.value, port.role)
-                        ],
-                        consumer_connection_identities=connections,
-                        export_mapping_identities=exports,
-                        payload_color_binding_identity=colors[
-                            port.identity
-                        ].identity,
-                        contract_version=_CONTRACT_VERSION,
-                    )
-                )
-                if len(result) > MAX_PLAN_ITEMS:
-                    raise ValueError("result mappings exceed 4,096 entries")
-    return tuple(
-        sorted(result, key=lambda item: item.identity.value.encode("ascii"))
-    )
-
-
-def _arcs(
-    workflow: WorkflowDefinition,
-    definitions: dict[WorkflowTaskInstanceIdentity, _Definition],
-    places: dict[tuple[str, str, str], WorkflowCpnPlaceIdentity],
-    transitions: dict[
-        WorkflowTaskInstanceIdentity, WorkflowCpnTransitionIdentity
-    ],
-) -> list[dict[str, object]]:
-    arcs: list[dict[str, object]] = []
-    for input_mapping in workflow.input_mappings:
-        arcs.append(
-            {
-                "arc_kind": "WORKFLOW_INPUT_MAPPING",
-                "mapping_identity": input_mapping.identity.value,
-                "source_place_identity": places[
-                    (
-                        "WORKFLOW_INPUT",
-                        "",
-                        input_mapping.workflow_input_role,
-                    )
-                ].value,
-                "target_place_identity": places[
-                    (
-                        "TASK_INPUT",
-                        input_mapping.consumer_task_instance_identity.value,
-                        input_mapping.consumer_input_role,
-                    )
-                ].value,
             }
+            admitted_color_names = {
+                port.color_name
+                for port in (
+                    occurrence.task.fragment.entry_ports
+                    + occurrence.task.fragment.exit_ports
+                )
+            }
+        else:
+            admitted_place_names = {item.name for item in definition.places}
+            admitted_color_names = {item.name for item in definition.colors}
+        for place_name in admitted_place_names:
+            place_union.add((occurrence.path, place_name))
+        for color_name in admitted_color_names:
+            color_union.add((occurrence.path, color_name))
+
+    retained: list[WorkflowRetainedPayloadBinding] = []
+    for occurrence in occurrences:
+        if occurrence.opaque_workflow:
+            continue
+        parent = occurrence.task
+        for connection in parent.connections:
+            target_path = occurrence.path + (connection.target.task_name or "",)
+            target_port = _entry_port(
+                by_path[target_path].task, connection.target.port_name
+            )
+            if type(connection.source) is WorkflowDomainPayloadReference:
+                retained.append(
+                    WorkflowRetainedPayloadBinding(
+                        task_path=occurrence.path,
+                        connection=connection,
+                    )
+                )
+                continue
+            if type(connection.source) is TaskInputReference:
+                source_path = occurrence.path
+                source_port = _entry_port(parent, connection.source.port_name)
+            else:
+                assert type(connection.source) is TaskExitReference
+                source_path = (
+                    occurrence.path
+                    if connection.source.task_name is None
+                    else occurrence.path + (connection.source.task_name,)
+                )
+                source_port = _exit_port(
+                    by_path[source_path].task,
+                    connection.source.port_name,
+                )
+            place_union.union(
+                (source_path, source_port.place_name),
+                (target_path, target_port.place_name),
+            )
+            color_union.union(
+                (source_path, source_port.color_name),
+                (target_path, target_port.color_name),
+            )
+        for export in parent.exports:
+            source_path = (
+                occurrence.path
+                if export.source.task_name is None
+                else occurrence.path + (export.source.task_name,)
+            )
+            source_port = _exit_port(
+                by_path[source_path].task,
+                export.source.port_name,
+            )
+            target_port = _exit_port(parent, export.target.port_name)
+            place_union.union(
+                (source_path, source_port.place_name),
+                (occurrence.path, target_port.place_name),
+            )
+            color_union.union(
+                (source_path, source_port.color_name),
+                (occurrence.path, target_port.color_name),
+            )
+
+    place_names: dict[_PlaceNode, CpnPlaceName] = {}
+    color_names: dict[_ColorNode, CpnColorName] = {}
+    for place_node in tuple(place_union._parent):
+        place_representative = place_union.find(place_node)
+        place_names[place_node] = CpnPlaceName(
+            _qualified(*place_representative)
         )
-    for instance in workflow.task_instances:
-        definition = definitions[instance.identity]
-        for port in definition.input_ports:
+    for color_node in tuple(color_union._parent):
+        color_representative = color_union.find(color_node)
+        color_names[color_node] = CpnColorName(
+            _qualified(*color_representative)
+        )
+
+    colors_by_name: dict[CpnColorName, CpnColorDefinition] = {}
+    places_to_colors: dict[CpnPlaceName, set[CpnColorName]] = {}
+    transitions: list[CpnTransitionDefinition] = []
+    arcs: list[CpnArcDefinition] = []
+    transition_names: dict[
+        tuple[_Path, CpnTransitionName], CpnTransitionName
+    ] = {}
+    policies: set[CpnSelectionPolicy] = set()
+
+    for occurrence in occurrences:
+        definition = occurrence.task.fragment.definition
+        policies.add(definition.selection_policy)
+        admitted_colors = (
+            {port.color_name for port in occurrence.task.fragment.entry_ports}
+            | {port.color_name for port in occurrence.task.fragment.exit_ports}
+            if occurrence.opaque_workflow
+            else {item.name for item in definition.colors}
+        )
+        for color in definition.colors:
+            if color.name not in admitted_colors:
+                continue
+            final_color_name = color_names[(occurrence.path, color.name)]
+            candidate = CpnColorDefinition(
+                final_color_name, color.allowed_value_kinds
+            )
+            previous = colors_by_name.get(final_color_name)
+            if previous is not None and previous != candidate:
+                raise ValueError(
+                    "connected CPN colors have different definitions"
+                )
+            colors_by_name[final_color_name] = candidate
+
+        admitted_places = (
+            {
+                port.place_name
+                for port in (
+                    occurrence.task.fragment.entry_ports
+                    + occurrence.task.fragment.exit_ports
+                )
+            }
+            if occurrence.opaque_workflow
+            else {item.name for item in definition.places}
+        )
+        for place in definition.places:
+            if place.name not in admitted_places:
+                continue
+            final_place = place_names[(occurrence.path, place.name)]
+            final_colors = places_to_colors.setdefault(final_place, set())
+            final_colors.update(
+                color_names[(occurrence.path, item)]
+                for item in place.allowed_color_names
+                if (occurrence.path, item) in color_names
+            )
+        if occurrence.opaque_workflow:
+            continue
+        for transition in definition.transitions:
+            final_transition_name = CpnTransitionName(
+                _qualified(occurrence.path, transition.name)
+            )
+            transition_names[(occurrence.path, transition.name)] = (
+                final_transition_name
+            )
+            transitions.append(
+                CpnTransitionDefinition(
+                    final_transition_name,
+                    transition.input_variable_names,
+                    transition.external_output_variable_names,
+                    transition.guard,
+                )
+            )
+        for arc in definition.arcs:
             arcs.append(
-                {
-                    "arc_kind": "TASK_ROUTE_INPUT",
-                    "port_declaration_identity": port.identity.value,
-                    "source_place_identity": places[
-                        ("TASK_INPUT", instance.identity.value, port.role)
-                    ].value,
-                    "target_transition_identity": transitions[
-                        instance.identity
-                    ].value,
-                }
+                CpnArcDefinition(
+                    CpnArcName(_qualified(occurrence.path, arc.name)),
+                    place_names[(occurrence.path, arc.place_name)],
+                    transition_names[(occurrence.path, arc.transition_name)],
+                    input_inscription=_remap_input(
+                        arc.input_inscription,
+                        occurrence.path,
+                        color_names,
+                    ),
+                    output_inscription=_remap_output(
+                        arc.output_inscription,
+                        occurrence.path,
+                        color_names,
+                    ),
+                )
             )
-        for port in definition.output_ports:
-            arcs.append(
-                {
-                    "arc_kind": "TASK_ROUTE_OUTPUT",
-                    "port_declaration_identity": port.identity.value,
-                    "source_transition_identity": transitions[
-                        instance.identity
-                    ].value,
-                    "target_place_identity": places[
-                        ("TASK_OUTPUT", instance.identity.value, port.role)
-                    ].value,
-                }
-            )
-    for connection in workflow.connections:
-        arcs.append(
-            {
-                "arc_kind": "TASK_CONNECTION",
-                "mapping_identity": connection.identity.value,
-                "source_place_identity": places[
-                    (
-                        "TASK_OUTPUT",
-                        connection.producer_task_instance_identity.value,
-                        connection.producer_output_role,
-                    )
-                ].value,
-                "target_place_identity": places[
-                    (
-                        "TASK_INPUT",
-                        connection.consumer_task_instance_identity.value,
-                        connection.consumer_input_role,
-                    )
-                ].value,
-            }
-        )
-    for export_mapping in workflow.export_mappings:
-        arcs.append(
-            {
-                "arc_kind": "WORKFLOW_EXPORT_MAPPING",
-                "mapping_identity": export_mapping.identity.value,
-                "source_place_identity": places[
-                    (
-                        "TASK_OUTPUT",
-                        export_mapping.producer_task_instance_identity.value,
-                        export_mapping.producer_output_role,
-                    )
-                ].value,
-                "target_place_identity": places[
-                    (
-                        "WORKFLOW_OUTPUT",
-                        "",
-                        export_mapping.workflow_output_role,
-                    )
-                ].value,
-            }
-        )
-    ranks = {
-        "WORKFLOW_INPUT_MAPPING": 0,
-        "TASK_ROUTE_INPUT": 1,
-        "TASK_ROUTE_OUTPUT": 2,
-        "TASK_CONNECTION": 3,
-        "WORKFLOW_EXPORT_MAPPING": 4,
-    }
 
-    def key(arc: dict[str, object]) -> tuple[int, bytes, bytes, bytes]:
-        kind = str(arc["arc_kind"])
-        semantic = str(
-            arc.get("mapping_identity", arc.get("port_declaration_identity"))
+    places = tuple(
+        CpnPlaceDefinition(
+            name, tuple(sorted(colors, key=lambda item: item.value))
         )
-        source = str(
-            arc.get(
-                "source_place_identity", arc.get("source_transition_identity")
-            )
-        )
-        target = str(
-            arc.get(
-                "target_place_identity", arc.get("target_transition_identity")
-            )
-        )
-        return (
-            ranks[kind],
-            semantic.encode("ascii"),
-            source.encode("ascii"),
-            target.encode("ascii"),
-        )
-
-    return sorted(arcs, key=key)
-
-
-def _place_identity(
-    workflow: WorkflowDefinition,
-    kind: str,
-    port: WorkflowTaskPortDeclaration,
-    instance: WorkflowTaskInstanceIdentity | None = None,
-) -> WorkflowCpnPlaceIdentity:
-    semantic = cpn_place_identity_bytes(
-        workflow_definition_revision_identity=workflow.revision_identity.value,
-        place_kind=kind,
-        task_instance_identity=None if instance is None else instance.value,
-        port_declaration_identity=port.identity.value,
-        contract_version=_CONTRACT_VERSION,
+        for name, colors in places_to_colors.items()
     )
-    return WorkflowCpnPlaceIdentity(
-        content_identity_value(CPN_PLACE_PREFIX, semantic)
+    if len(colors_by_name) > MAX_PLAN_ITEMS or len(places) > MAX_PLAN_ITEMS:
+        raise ValueError("flattened CPN exceeds 4096 colors or places")
+    if len(transitions) > MAX_PLAN_ITEMS or len(arcs) > MAX_PLAN_ITEMS:
+        raise ValueError("flattened CPN exceeds 4096 transitions or arcs")
+    compiled = CpnDefinition(
+        CpnDefinitionName(
+            "compiled/" + workflow.identity.value.rsplit(":", maxsplit=1)[-1]
+        ),
+        tuple(colors_by_name.values()),
+        places,
+        tuple(transitions),
+        tuple(arcs),
+        tuple(
+            sorted(
+                (item.name for item in transitions), key=lambda item: item.value
+            )
+        ),
+        (
+            CpnSelectionPolicy.DIRECTED_ALLOWED
+            if CpnSelectionPolicy.DIRECTED_ALLOWED in policies
+            else CpnSelectionPolicy.DETERMINISTIC_ONLY
+        ),
+    )
+    validation = CpnDefinitionValidator().execute(compiled)
+    if not validation.is_valid:
+        codes = ", ".join(item.code.value for item in validation.issues)
+        raise ValueError(f"flattened CPN is structurally invalid: {codes}")
+    return compiled, transition_names, tuple(retained)
+
+
+def _entry_port(
+    task: Task,
+    name: CpnFragmentPortName,
+) -> CpnFragmentPort:
+    return next(port for port in task.fragment.entry_ports if port.name == name)
+
+
+def _exit_port(
+    task: Task,
+    name: CpnFragmentPortName,
+) -> CpnFragmentPort:
+    return next(port for port in task.fragment.exit_ports if port.name == name)
+
+
+def _qualified(
+    path: _Path,
+    name: CpnPlaceName | CpnColorName | CpnTransitionName | CpnArcName,
+) -> str:
+    return "/".join((*path, name.value))
+
+
+def _remap_input(
+    inscription: CpnInputInscription | None,
+    path: _Path,
+    colors: dict[_ColorNode, CpnColorName],
+) -> CpnInputInscription | None:
+    if inscription is None:
+        return None
+    patterns: list[CpnTokenPattern | CpnInhibitorPattern] = []
+    for pattern in inscription.patterns:
+        remapped = tuple(
+            colors[(path, item)] for item in pattern.allowed_color_names
+        )
+        if type(pattern) is CpnTokenPattern:
+            patterns.append(CpnTokenPattern(pattern.variable_name, remapped))
+        else:
+            patterns.append(CpnInhibitorPattern(remapped))
+    return CpnInputInscription(inscription.mode, tuple(patterns))
+
+
+def _remap_output(
+    inscription: CpnOutputInscription | None,
+    path: _Path,
+    colors: dict[_ColorNode, CpnColorName],
+) -> CpnOutputInscription | None:
+    if inscription is None:
+        return None
+    return CpnOutputInscription(
+        tuple(
+            CpnTokenTemplate(
+                colors[(path, template.color_name)],
+                template.value_expression,
+                template.token_identifier_expression,
+            )
+            for template in inscription.templates
+        )
     )
 
 
-def _transition_identity(
-    workflow: WorkflowDefinition,
-    instance: WorkflowTaskInstanceIdentity,
-    definition: _Definition,
-    route_kind: str,
-) -> WorkflowCpnTransitionIdentity:
-    semantic = cpn_transition_identity_bytes(
-        workflow_definition_revision_identity=workflow.revision_identity.value,
-        task_instance_identity=instance.value,
-        task_definition_revision_identity=definition.revision_identity.value,
-        route_kind=route_kind,
-        contract_version=_CONTRACT_VERSION,
-    )
-    return WorkflowCpnTransitionIdentity(
-        content_identity_value(CPN_TRANSITION_PREFIX, semantic)
-    )
-
-
-def _add_contextual_port(
-    result: dict[
-        WorkflowTaskPortDeclarationIdentity,
-        tuple[WorkflowTaskPortDeclaration, WorkflowTaskPortKind],
-    ],
-    port: WorkflowTaskPortDeclaration,
-    kind: WorkflowTaskPortKind,
+def _validate_pure_compatibility(
+    boundary: TaskMethodBoundary,
+    descriptor: WorkflowFirerDescriptor,
 ) -> None:
-    existing = result.get(port.identity)
-    if existing is not None and existing[1] != kind:
-        raise ValueError(
-            "one port declaration is reused with conflicting contextual kinds"
-        )
-    result[port.identity] = (port, kind)
-
-
-def _port(
-    ports: tuple[WorkflowTaskPortDeclaration, ...], role: str, label: str
-) -> WorkflowTaskPortDeclaration:
-    matches = tuple(port for port in ports if port.role == role)
-    if len(matches) != 1:
-        raise ValueError(f"{label} role does not exist exactly once")
-    return matches[0]
-
-
-def _ordinal(
-    ordinal: int, port: WorkflowTaskPortDeclaration, label: str
-) -> None:
-    if ordinal >= port.maximum_count:
-        raise ValueError(f"{label} ordinal exceeds maximum count")
-
-
-def _claim_target_ordinal(ordinals: set[int], ordinal: int, label: str) -> None:
-    if ordinal in ordinals:
-        raise ValueError(f"{label} ordinal has more than one producer")
-    ordinals.add(ordinal)
-
-
-def _claim_source_endpoint(
-    endpoints: set[tuple[object, ...]],
-    endpoint: tuple[object, ...],
-    target_port: WorkflowTaskPortDeclaration,
-    label: str,
-) -> None:
-    if (
-        endpoint in endpoints
-        and not target_port.allow_repeated_payload_reference
+    """Require exact Task payload compatibility with the frozen pure Firer."""
+    if type(boundary) is not TaskMethodBoundary:
+        raise TypeError("boundary must be TaskMethodBoundary")
+    if type(descriptor) is not WorkflowFirerDescriptor:
+        raise TypeError("descriptor must be WorkflowFirerDescriptor")
+    if boundary.route_kind is not TaskRouteKind.PURE:
+        raise NotImplementedError("effectful Task compilation is unsupported")
+    if tuple(item.role for item in descriptor.input_contracts) != tuple(
+        item.role for item in boundary.arguments
     ):
-        raise ValueError(f"{label} forbids repeated payload references")
-    endpoints.add(endpoint)
-
-
-def _coverage(
-    ordinals: set[int], port: WorkflowTaskPortDeclaration, label: str
-) -> None:
-    expected = set(range(len(ordinals)))
+        raise ValueError("firer input role order differs from Task boundary")
+    if len(descriptor.input_contracts) != len(boundary.arguments):
+        raise ValueError("firer input count differs from Task boundary")
+    for argument, contract in zip(
+        boundary.arguments,
+        descriptor.input_contracts,
+        strict=True,
+    ):
+        _validate_payload_compatibility(argument.payload_contract, contract)
+    if type(boundary.result.contract) is TaskPayloadResultContract:
+        if len(descriptor.output_contracts) != 1:
+            raise ValueError(
+                "payload result requires one firer output contract"
+            )
+        _validate_payload_compatibility(
+            boundary.result.contract.payload_contract,
+            descriptor.output_contracts[0],
+        )
+    elif descriptor.output_contracts:
+        raise ValueError("unit result requires no firer output contract")
+    if descriptor.evidence_contracts:
+        raise ValueError("Task method boundary does not declare firer evidence")
+    input_bytes = sum(
+        item.payload_contract.maximum_owner_byte_length
+        for item in boundary.arguments
+    )
+    output_bytes = (
+        boundary.result.contract.payload_contract.maximum_owner_byte_length
+        if type(boundary.result.contract) is TaskPayloadResultContract
+        else 0
+    )
+    bounds = descriptor.bounds
     if (
-        ordinals != expected
-        or len(ordinals) < port.minimum_count
-        or len(ordinals) > port.maximum_count
+        len(boundary.arguments) > bounds.maximum_input_count
+        or len(descriptor.output_contracts) > bounds.maximum_output_count
+        or input_bytes > bounds.maximum_input_bytes
+        or output_bytes > bounds.maximum_output_bytes
+        or max(input_bytes, output_bytes) > bounds.maximum_total_bytes
+    ):
+        raise ValueError("Task method exceeds frozen firer descriptor bounds")
+
+
+def _validate_payload_compatibility(
+    task: WorkflowTaskPayloadContract,
+    contract: WorkflowPayloadContract,
+) -> None:
+    exact = (
+        task.owner_identity == contract.owner_identity
+        and task.payload_type_identity == contract.payload_type_identity
+        and task.schema_identity == contract.schema_identity
+        and task.codec_identity == contract.codec_identity
+        and task.representation_identity == contract.representation_identity
+        and task.media_type == contract.media_type
+    )
+    if (
+        not exact
+        or task.maximum_owner_byte_length > contract.maximum_byte_length
     ):
         raise ValueError(
-            f"{label} ordinal coverage is not contiguous and within bounds"
+            "Task payload contract is incompatible with frozen inline contract"
         )
-
-
-def _compatible(
-    left_port: WorkflowTaskPortDeclaration,
-    right_port: WorkflowTaskPortDeclaration,
-) -> None:
-    if left_port.kind is not right_port.kind:
-        raise ValueError("connected port kinds differ")
-    if (
-        left_port.payload_contract.identity
-        != right_port.payload_contract.identity
-    ):
-        raise ValueError("connected payload contracts differ")
 
 
 __all__: tuple[str, ...] = ()

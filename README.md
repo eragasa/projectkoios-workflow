@@ -3,8 +3,9 @@
 Reusable workflow execution and process/state orchestration for Project Koios.
 
 The service distribution pins the separately built
-`projectkoios-workflow-sdk==0.2.0a1` candidate runtime dependency from this repository's
-`sdk/` build root. The alpha is not released for external owner consumption;
+`projectkoios-workflow-sdk==0.2.0a1` candidate runtime dependency from this
+repository's `python/` build root and `projectkoios.workflow.sdk` namespace. The
+alpha is not released for external owner consumption;
 local service environments must build and install that SDK wheel before
 installing the service wheel. Repository development resolves the unpublished
 SDK through the local uv workspace: use

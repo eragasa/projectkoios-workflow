@@ -8,17 +8,17 @@ The package translates between canonical CPN values and the general SNAKES Petri
 classDiagram
     class CpnDefinition {
         <<canonical>>
-        +identifier: CpnDefinitionIdentifier
+        +identifier: CpnDefinitionName
     }
     class CpnMarking {
         <<canonical>>
         +identifier: CpnMarkingIdentifier
-        +definition_identifier: CpnDefinitionIdentifier
+        +definition_name: CpnDefinitionName
         +places
     }
     class CpnBinding {
         <<canonical>>
-        +transition_identifier: CpnTransitionIdentifier
+        +transition_name: CpnTransitionName
         +variables
     }
     class CpnBindingVariable {

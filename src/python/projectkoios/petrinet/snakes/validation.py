@@ -260,7 +260,7 @@ class SnakesProfileValidator:
         for arc in definition.arcs:
             if arc.input_inscription is None:
                 continue
-            pair = (arc.place_identifier, arc.transition_identifier)
+            pair = (arc.place_name, arc.transition_name)
             modes_by_pair.setdefault(pair, set()).add(
                 arc.input_inscription.mode
             )
@@ -275,14 +275,13 @@ class SnakesProfileValidator:
     def _validate_expressions(self, definition: CpnDefinition) -> None:
         """Validate static kind closure for guards and output identities."""
         colors = {
-            item.identifier: item.allowed_value_kinds
-            for item in definition.colors
+            item.name: item.allowed_value_kinds for item in definition.colors
         }
         for transition in definition.transitions:
             variable_kinds: VariableKinds = {}
             for arc in definition.arcs:
                 if (
-                    arc.transition_identifier != transition.identifier
+                    arc.transition_name != transition.name
                     or arc.input_inscription is None
                     or arc.input_inscription.mode is CpnInputMode.INHIBIT
                 ):
@@ -294,7 +293,7 @@ class SnakesProfileValidator:
                         )
                     admitted = frozenset(
                         kind
-                        for color in pattern.allowed_color_identifiers
+                        for color in pattern.allowed_color_names
                         for kind in colors[color]
                     )
                     previous = variable_kinds.get(pattern.variable_name)
@@ -307,19 +306,19 @@ class SnakesProfileValidator:
                 )
             self._compiler.validate_guard(transition.guard, variable_kinds)
             self._validate_output_identities(
-                definition, transition.identifier, variable_kinds
+                definition, transition.name, variable_kinds
             )
 
     def _validate_output_identities(
         self,
         definition: CpnDefinition,
-        transition_identifier: object,
+        transition_name: object,
         variable_kinds: VariableKinds,
     ) -> None:
         """Require optional produced-token identities to be strings."""
         for arc in definition.arcs:
             if (
-                arc.transition_identifier != transition_identifier
+                arc.transition_name != transition_name
                 or arc.output_inscription is None
             ):
                 continue

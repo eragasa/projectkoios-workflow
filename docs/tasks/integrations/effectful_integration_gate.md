@@ -10,7 +10,7 @@ meantime.
 
 ## Task-model prerequisite
 
-An effectful operation is an atomic Task route, not a special kind of Workflow
+An effectful operation is an Task route, not a special kind of Workflow
 or a call hidden behind the pure SDK `Firer`. Before this gate can activate, the
 common Task model must distinguish immutable Task definition, provider-specific
 owner configuration, handler, invocation, occurrence, attempt, and outcome.

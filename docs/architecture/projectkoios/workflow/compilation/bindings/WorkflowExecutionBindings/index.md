@@ -7,8 +7,8 @@ Workflow plan. It records the complete ordered correspondence between compiled
 Task-instance mappings and pure firers, effect lifecycle handlers, worker
 environments, or child Workflow deployments.
 
-For a pure atomic Task it retains the exact SDK descriptor, manifest, and
-plan-selected result mapping. For an effectful atomic Task it retains the exact
+For a pure Task it retains the exact SDK descriptor, manifest, and
+plan-selected result mapping. For an effectful Task it retains the exact
 accepted lifecycle descriptor. For a workflow-backed Task it retains the exact
 child-plan deployment and workflow-backed Task route contract. It contains no live
 implementation object.
@@ -21,5 +21,5 @@ new execution plan before it can be linked.
 
 `ExperimentalWorkflowPureActionExecutionBindings` and its input extension link
 one exact existing pure-action plan to one canonical SDK manifest. They remain
-bounded evidence for a pure atomic Task route and do not implement effectful or
+bounded evidence for a pure Task route and do not implement effectful or
 workflow-backed Task binding.

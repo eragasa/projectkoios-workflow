@@ -49,7 +49,7 @@ from projectkoios.workflow.runtime.pure_action_reservation_lifecycle import (
     ExperimentalWorkflowPureActionReservationLifecycleRepository,
     ExperimentalWorkflowPureActionReservationLifecycleState,
 )
-from projectkoios.workflow_sdk.identities import (
+from projectkoios.workflow.sdk.identities import (
     WorkflowNetInstanceIdentity,
 )
 

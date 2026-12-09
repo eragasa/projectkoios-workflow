@@ -4,7 +4,7 @@
 
 ```mermaid
 flowchart TD
-    TD[Pure atomic Task definition]
+    TD[Pure Task definition]
     FD[Exact Firer descriptor]
     CM[Explicit compiler mapping]
     OC[Occurrence and attempt context]
@@ -30,6 +30,6 @@ flowchart TD
     EN --> CF
 ```
 
-The action/firer performs one pure atomic Task operation. It is not the durable
+The action/firer performs one pure Task operation. It is not the durable
 Task definition, an effect lifecycle, a workflow-backed Task, or the CPN firer.
 Rejection and failure never masquerade as successful CPN firing.

@@ -7,7 +7,7 @@ flowchart TD
     W[Workflow definition]
     T[Task-definition and instance closure]
     C[Canonical flat parent CPN IR]
-    A[Atomic Task mappings]
+    A[Task mappings]
     N[Workflow-backed Task child-plan references]
     X[Input/export and terminal-delivery contracts]
     E[Compiler evidence]

@@ -2,10 +2,12 @@
 
 ## Responsibility
 
-`WorkflowExecutionPlanConstructor` closes one Workflow definition and its exact
-Task-definition closure into one `WorkflowExecutionPlan`. It is authoritative
-for membership/order, Task specialization, workflow-backed child-plan closure,
-fragment composition, flat parent CPN lowering, and mapping completeness.
+`WorkflowTaskPlanCompiler.compile()` closes one root SDK `Workflow` and its
+reachable immutable Task graph into an execution-plan closure. It is
+authoritative for deterministic occurrence order, ordinary-Task flattening,
+separate child-Workflow plan closure, fragment composition, flat parent CPN
+lowering, and pure implementation-selection completeness.
 
-It does not discover definitions or providers, execute Tasks, create child Workflow runs,
-or inline child graphs. Callers supply already resolved immutable inputs.
+It does not discover source values or providers, execute Tasks, create child
+Workflow runs, inline child Workflow graphs, or compile effectful methods.
+Callers supply already resolved immutable source and integration records.

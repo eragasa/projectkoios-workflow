@@ -8,8 +8,8 @@ synchronous in-process execution.
 
 The engine accepts the exact binding aggregate produced by the linker. In
 architecture iteration 2, the selected binding identifies one run-scoped Task
-instance and exactly one execution route. A pure atomic Task uses the existing
-SDK invocation chain; an effectful atomic Task uses the separately gated
+instance and exactly one execution route. A pure Task uses the existing
+SDK invocation chain; an effectful Task uses the separately gated
 lifecycle; a workflow-backed Task creates and correlates a distinct child
 Workflow run. The engine never treats an action, event, CPN transition, handler,
 or provider as a substitute for Task identity.
@@ -22,10 +22,10 @@ quiescence. Parent and child commits remain separate; unresolved child state can
 never fabricate a parent result.
 
 The effectful and workflow-backed routes remain unimplemented. The implemented
-experimental path below is the candidate executor for one pure atomic Task and
+experimental path below is the candidate executor for one pure Task and
 retains its existing `pure-action` compatibility names.
 
-For one pure atomic Task it must:
+For one pure Task it must:
 
 1. load the exact predecessor marking, selected binding, reservation,
    transition-firer binding, and result-mapping descriptor;
@@ -47,7 +47,7 @@ identity. Workflow treats the accepted string as opaque and imports no owner
 class or codec implementation.
 
 Replay rehydrates the retained records and never reinvokes the owner firer or
-recomputes an identity to repair missing evidence. Pure atomic Tasks, effectful
+recomputes an identity to repair missing evidence. Pure Tasks, effectful
 Tasks, and workflow-backed Tasks retain distinct lifecycles. Uncaught provider
 exceptions are contained by the worker boundary; rejected, failed, ambiguous,
 stale, cancelled, or unadmitted child outcomes never reach parent pure CPN

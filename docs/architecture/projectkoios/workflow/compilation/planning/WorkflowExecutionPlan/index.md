@@ -2,20 +2,22 @@
 
 ## Responsibility
 
-`WorkflowExecutionPlan` is the immutable durable declaration of one compiled
-Workflow. It closes the exact Workflow and Task-definition inputs, canonical
-flat CPN IR, Task-instance mappings, atomic route descriptors,
-workflow-backed-Task child-plan references, input/export contracts, and compiler
-evidence.
+`WorkflowExecutionPlan` is the immutable declaration of one compiled SDK
+`Workflow`. It closes the Workflow content identity, canonical flat
+`CpnDefinition`, execution profile, flattened Task occurrence and method
+bindings, separately compiled child-Workflow plan references, retained domain
+payload bindings, and compiler evidence.
 
-It contains no live owner Task, handler, firer, provider, effect, authority,
-repository, run, marking, or process-local handle. A child Workflow plan remains
-a separate artifact and run target; deployment binding is also separate.
+It contains no live owner Task, handler, provider, effect, authority, repository,
+run, marking, or process-local handle. Selected pure firer descriptors and their
+integration manifests are immutable semantic records, not live implementations.
+A child Workflow plan remains a separate run target; deployment binding is also
+separate.
 
 ## Current bounded candidate
 
 `ExperimentalWorkflowPureActionExecutionPlan` and its input/CPN extensions close
-only one pure atomic Task route under the existing `pure-action` terminology.
+only one pure Task route under the existing `pure-action` terminology.
 They retain selected-binding, source-mapping, output-mapping, definition, and
 candidate execution-profile evidence. Their schemas and identities remain
 unchanged compatibility evidence.

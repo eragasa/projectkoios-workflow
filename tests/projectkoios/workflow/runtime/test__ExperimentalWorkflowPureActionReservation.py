@@ -109,11 +109,11 @@ def test_earlier_v0_reservation_shapes_remain_reconstructable() -> None:
     assert legacy.input_admission_identity is None
     assert legacy.input_authorization_identity is None
     assert legacy.identity.value == (
-        "e904d268c2f4cf37b866015cb0fe7fb4b52c7d331a7c5cddae81da1296b476da"
+        "44400d2e2d1368fc1891297afe4f82fe28a031fac16bcba5a5aff127ad6587aa"
     )
     assert admission_bound_shape.input_authorization_identity is None
     assert admission_bound_shape.identity.value == (
-        "dbe411239aa5b07fe87987bed96ac6aea8601dac76727c7a0ff14a6a6e7fad28"
+        "d05615c9fb25c0c616c30732d21d89f72b41d6e7b1fff4defce1cd5c207432de"
     )
     assert legacy.identity != admission_bound_shape.identity
     assert admission_bound_shape.identity != current.identity

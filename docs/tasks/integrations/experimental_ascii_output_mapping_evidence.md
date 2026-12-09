@@ -33,7 +33,7 @@ through which a caller can claim the selected-binding digest.
 
 The content-identified mapping descriptor closes the exact canonical SDK transition
 binding and firer descriptor, mapping version, decoder profile, output role,
-external variable identity, and `STRING` value kind. The mapper requires exact
+external variable name, and `STRING` value kind. The mapper requires exact
 retained occurrence context, request/result correlation, canonical SDK round
 trips, ordered payload-contract metadata, counts, bounds, payload digests,
 evidence order, and canonical path-free ASCII before constructing a candidate

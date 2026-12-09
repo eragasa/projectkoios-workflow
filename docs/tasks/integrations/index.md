@@ -58,7 +58,7 @@ from runtime adoption.
    implementation remains gated on an Ingestion-owned adapter and strict codecs.
 8. Treat the completed
    [canonical durable pure-action path](canonical_durable_pure_action_path.md) as
-   the implementation candidate for pure atomic Task execution. Preserve its
+   the implementation candidate for pure Task execution. Preserve its
    current names and bytes until an explicit compatibility migration.
 9. Use the
    [deterministic development Task-run vertical slice](deterministic_development_task_run_vertical_slice.md)

@@ -53,7 +53,7 @@ identity-bearing persistence and transport representation for the candidate.
 
 The carried frozen contract remains exact:
 
-- import root `projectkoios.workflow_sdk`;
+- import root `projectkoios.workflow.sdk`;
 - `WORKFLOW_SDK_VERSION == "0.1.0a1"`;
 - root exports, signatures, canonical vectors, validation, and behavior;
 - frozen-alpha direct JSON codec bytes; and

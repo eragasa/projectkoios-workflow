@@ -17,7 +17,7 @@ from projectkoios.workflow.compilation import (
     ExperimentalWorkflowPureActionExecutionPlanIdentity,
 )
 from projectkoios.workflow.core.identities import stable_identity
-from projectkoios.workflow_sdk.identities import (
+from projectkoios.workflow.sdk.identities import (
     WorkflowAttemptIdentity,
     WorkflowFiringRequestIdentity,
     WorkflowMarkingIdentity,

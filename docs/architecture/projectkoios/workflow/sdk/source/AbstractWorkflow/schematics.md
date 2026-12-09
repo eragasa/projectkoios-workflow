@@ -1,27 +1,19 @@
-# `AbstractWorkflow` schematic
+# Historical `AbstractWorkflow` schematic
 
 ## Responsibility
 
 ```mermaid
 flowchart TD
-    P[Parent Workflow composition]
-    T[Task instance]
-    OW[Concrete owner Workflow]
-    AW[AbstractWorkflow<br/>composite AbstractTask]
-    WD[Immutable WorkflowDefinition]
-    CP[Separately compiled child plan]
-    CR[Distinct child Workflow run]
-    D[Correlated terminal delivery]
+    AW[AbstractWorkflow proposal]
+    MT[projectkoios.tasks.base.Task]
+    ST[sdk.task.Task]
+    W[sdk.workflow.Workflow]
+    C[Immutable child Task composition]
 
-    P --> T
-    T --> OW
-    OW --> AW
-    AW --> WD
-    WD --> CP
-    CP --> CR
-    CR --> D
-    D --> P
+    AW -. superseded .-> W
+    MT -->|nominal subclass| ST
+    ST --> W
+    C --> W
 ```
 
-The parent sees one Task instance. Definition construction and child execution
-remain separate; no arrow returns from retained state to a mutable owner object.
+The historical name has no compatibility edge. Active source and documentation use `projectkoios.workflow.sdk.workflow.Workflow` directly.

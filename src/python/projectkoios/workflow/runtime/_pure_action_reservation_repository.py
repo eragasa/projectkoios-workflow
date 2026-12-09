@@ -5,7 +5,7 @@ from __future__ import annotations
 from threading import Lock
 from typing import final
 
-from projectkoios.workflow_sdk.identities import (
+from projectkoios.workflow.sdk.identities import (
     WorkflowNetInstanceIdentity,
 )
 

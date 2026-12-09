@@ -49,7 +49,7 @@ from projectkoios.workflow.runtime import (
 from projectkoios.workflow.runtime.pure_action_inputs import (
     ExperimentalWorkflowPureActionAdmittedInputsIdentity,
 )
-from projectkoios.workflow_sdk.identities import (
+from projectkoios.workflow.sdk.identities import (
     WorkflowAttemptIdentity,
     WorkflowFiringRequestIdentity,
     WorkflowFiringResultIdentity,

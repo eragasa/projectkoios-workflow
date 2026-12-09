@@ -5,27 +5,27 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import final
 
-from projectkoios.petrinet.cpn.definition.identifier import (
-    CpnDefinitionIdentifier,
+from projectkoios.petrinet.cpn.definition.name import (
+    CpnDefinitionName,
 )
 from projectkoios.petrinet.cpn.marking.identifier import CpnMarkingIdentifier
-from projectkoios.petrinet.cpn.transition.identifier import (
-    CpnTransitionIdentifier,
+from projectkoios.petrinet.cpn.transition.name import (
+    CpnTransitionName,
 )
-from projectkoios.workflow_sdk.firing import (
+from projectkoios.workflow.sdk.firing import (
     WorkflowFirerDescriptor,
     WorkflowFiringRequest,
     WorkflowOccurrenceContext,
     WorkflowTransitionFirerBinding,
 )
-from projectkoios.workflow_sdk.identities import (
+from projectkoios.workflow.sdk.identities import (
     WorkflowAttemptIdentity,
     WorkflowMarkingIdentity,
     WorkflowNetInstanceIdentity,
     WorkflowOccurrenceIdentity,
 )
-from projectkoios.workflow_sdk.payloads import WorkflowInlinePayload
-from projectkoios.workflow_sdk.serialization import (
+from projectkoios.workflow.sdk.payloads import WorkflowInlinePayload
+from projectkoios.workflow.sdk.serialization import (
     WorkflowFiringRequestJsonCodec,
 )
 
@@ -175,21 +175,18 @@ class ExperimentalWorkflowFiringRequestFactory:
             )
         enablement = selected_binding_evidence.enablement_result
         selected_binding = selected_binding_evidence.selected_binding
-        expected_definition_identifier = CpnDefinitionIdentifier(
+        expected_definition_name = CpnDefinitionName(
             binding.definition_identity.value
         )
-        expected_transition_identifier = CpnTransitionIdentifier(
+        expected_transition_name = CpnTransitionName(
             binding.transition_identity.value
         )
         expected_marking_identifier = CpnMarkingIdentifier(
             coordinates.predecessor_marking_identity.value
         )
-        if enablement.definition_identifier != expected_definition_identifier:
+        if enablement.definition_name != expected_definition_name:
             raise ValueError("selected CPN evidence has the wrong definition")
-        if (
-            selected_binding.transition_identifier
-            != expected_transition_identifier
-        ):
+        if selected_binding.transition_name != expected_transition_name:
             raise ValueError("selected CPN binding has the wrong transition")
         if enablement.marking_identifier != expected_marking_identifier:
             raise ValueError(

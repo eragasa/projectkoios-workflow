@@ -81,7 +81,7 @@ worker processes. Compact Workflow state retains identities and admitted
 evidence references, never owner payload bodies or private locators.
 
 The implemented `ExperimentalWorkflowPureAction*` chain is the candidate pure
-atomic Task executor. Its names, identities, schemas, canonical bytes, and
+Task executor. Its names, identities, schemas, canonical bytes, and
 rejection behavior remain unchanged until a separately accepted compatibility
 migration introduces supported pure-Task terminology.
 

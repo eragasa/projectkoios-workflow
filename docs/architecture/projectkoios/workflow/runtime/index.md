@@ -1,6 +1,6 @@
 # `projectkoios.workflow.runtime` architecture
 
-> **Status: provisional architecture iteration 2.** Pure atomic Task execution is
+> **Status: provisional architecture iteration 2.** Pure Task execution is
 > implemented as a bounded experimental path. Workflow-backed execution now has
 > durable child intent, preparation, and creation-coordination foundations; a
 > production child-registry adapter, terminal delivery, cancellation,
@@ -12,7 +12,7 @@ Runtime owns durable Workflow runs around the restricted SNAKES CPN execution bo
 
 The [`runtime.development`](development/) boundary applies those generic capabilities to repeated architecture, exploratory implementation, review, production-slice, and refactoring occurrences. Mothership Tasks remain immutable non-executable definitions; runtime iteration never becomes a cyclic Task dependency graph or mutable Task status.
 
-A parent run contains Task invocations. Atomic Tasks use pure or effectful
+A parent run contains Task invocations. Tasks use pure or effectful
 execution routes. A workflow-backed Task retains exact child intent before any
 creation effect and later creates a separate child Workflow run with its own plan,
 marking, history, and replay. Parent and child state are never merged; only an
