@@ -9,12 +9,14 @@ integration manifests inherit `BaseTypedRecord`; SDK codecs are bounded adapters
 over those records. The former `0.1.0a1` bytes are retained only as historical
 comparison evidence and are not a compatibility promise.
 
-The distribution depends on Mothership distribution `projectkoios==0.0.0`.
+The distribution depends on Mothership distribution `projectkoios==0.2.0`.
 This repository's workspace and SDK `uv` source select immutable Mothership
-revision `f7c21870d7557a1dc2a0c17f9ae3d9c2135ddfd2`; that merge head retains
-`f8309738d3c74f3c88602065bc153d8844dc274f` as an ancestor. An external
-artifact gate must bind the SDK wheel to the exact Mothership artifact used to satisfy that
-dependency. Wheel metadata alone cannot prove the Git source.
+semantic-document revision `8e1ea2da3d6b3454129d4a5778f125c7cf0aa810`,
+merged by Mothership PR #19 as `6f4643a4582285f4d8442831757316b9e42f5f39`.
+That revision retains the reviewed Task and typed-record foundations and adds
+the canonical `projectkoios.docs.semantic` replacement. An external artifact
+gate must bind the SDK wheel to the exact Mothership artifact used to satisfy
+that dependency. Wheel metadata alone cannot prove the Git source.
 
 The distribution is rooted in the repository's `python/` apartment. Its
 production package is source-mirrored by tests:

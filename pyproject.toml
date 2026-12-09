@@ -9,12 +9,12 @@ authors = [
     { name = "Eugene Ragasa", email = "eugene@projectkoios.com" },
 ]
 dependencies = [
-    "projectkoios==0.0.0",
+    "projectkoios==0.2.0",
     "projectkoios-workflow-sdk==0.2.0a1",
 ]
 
 [tool.uv.sources]
-projectkoios = { git = "https://github.com/eragasa/projectkoios.git", rev = "f7c21870d7557a1dc2a0c17f9ae3d9c2135ddfd2" }
+projectkoios = { git = "https://github.com/eragasa/projectkoios.git", rev = "8e1ea2da3d6b3454129d4a5778f125c7cf0aa810" }
 projectkoios-workflow-sdk = { workspace = true }
 
 [tool.uv.workspace]

@@ -41,11 +41,12 @@ The unreleased candidate now has bounded software evidence for:
   success.
 
 These checks establish candidate software behavior only. The dependency and
-lock now use exact Mothership merge revision
-`f7c21870d7557a1dc2a0c17f9ae3d9c2135ddfd2`, which retains reviewed
-`f8309738d3c74f3c88602065bc153d8844dc274f` as an ancestor. Isolated wheel
-installation verifies that source integration. This does not close any
-host-adoption gate or create deployment authority.
+lock now use exact Mothership semantic-document revision
+`8e1ea2da3d6b3454129d4a5778f125c7cf0aa810` and require
+`projectkoios==0.2.0`. Mothership PR #19 merged that revision as
+`6f4643a4582285f4d8442831757316b9e42f5f39`. Isolated wheel installation
+verifies that source integration. This does not close any host-adoption gate or
+create deployment authority.
 
 ## Host-adoption gate
 

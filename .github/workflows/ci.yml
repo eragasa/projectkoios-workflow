@@ -95,7 +95,7 @@ jobs:
                   wheel.read(metadata_name)
               )
               assert metadata["License-Expression"] == "Apache-2.0"
-              assert "projectkoios==0.0.0" in metadata.get_all(
+              assert "projectkoios==0.2.0" in metadata.get_all(
                   "Requires-Dist", []
               )
           PY
@@ -147,7 +147,7 @@ jobs:
           uv venv /tmp/projectkoios-workflow-wheel --python 3.14 --clear
           uv pip install \
             --python /tmp/projectkoios-workflow-wheel/bin/python \
-            "projectkoios @ git+https://github.com/eragasa/projectkoios.git@f7c21870d7557a1dc2a0c17f9ae3d9c2135ddfd2"
+            "projectkoios @ git+https://github.com/eragasa/projectkoios.git@8e1ea2da3d6b3454129d4a5778f125c7cf0aa810"
           uv pip install --python /tmp/projectkoios-workflow-wheel/bin/python dist/*.whl
           uv pip check --python /tmp/projectkoios-workflow-wheel/bin/python
           /tmp/projectkoios-workflow-wheel/bin/python -I - <<'PY'
