@@ -41,10 +41,11 @@ The unreleased candidate now has bounded software evidence for:
   success.
 
 These checks establish candidate software behavior only. The dependency and
-lock now use exact Mothership revision
-`f8309738d3c74f3c88602065bc153d8844dc274f`, and isolated wheel installation
-verifies that source integration. This does not close any host-adoption gate or
-create deployment authority.
+lock now use exact Mothership merge revision
+`f7c21870d7557a1dc2a0c17f9ae3d9c2135ddfd2`, which retains reviewed
+`f8309738d3c74f3c88602065bc153d8844dc274f` as an ancestor. Isolated wheel
+installation verifies that source integration. This does not close any
+host-adoption gate or create deployment authority.
 
 ## Host-adoption gate
 

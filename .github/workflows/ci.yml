@@ -147,7 +147,7 @@ jobs:
           uv venv /tmp/projectkoios-workflow-wheel --python 3.14 --clear
           uv pip install \
             --python /tmp/projectkoios-workflow-wheel/bin/python \
-            "projectkoios @ git+https://github.com/eragasa/projectkoios.git@95d44ffaa8cb03700120c92b395cbc2bc8e6367e"
+            "projectkoios @ git+https://github.com/eragasa/projectkoios.git@f7c21870d7557a1dc2a0c17f9ae3d9c2135ddfd2"
           uv pip install --python /tmp/projectkoios-workflow-wheel/bin/python dist/*.whl
           uv pip check --python /tmp/projectkoios-workflow-wheel/bin/python
           /tmp/projectkoios-workflow-wheel/bin/python -I - <<'PY'

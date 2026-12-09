@@ -40,8 +40,10 @@ classes or imply a generic `Identity` base class.
 The SDK is built from `python/`, imports Mothership Task and serialization
 contracts directly, and uses documentation-only package initializers with
 semantic leaf imports. The development source remains pinned to Mothership
-commit `f8309738d3c74f3c88602065bc153d8844dc274f`; this is development evidence,
-not a designated dependency artifact or adoption statement.
+merge commit `f7c21870d7557a1dc2a0c17f9ae3d9c2135ddfd2`, which retains the reviewed
+`f8309738d3c74f3c88602065bc153d8844dc274f` typed-record revision as an
+ancestor; this is development evidence, not a designated dependency artifact
+or adoption statement.
 
 Related architecture is under [`task/`](task/), [`cpn/`](cpn/),
 [`workflow/`](workflow/), pure [`actions/`](actions/), and effectful

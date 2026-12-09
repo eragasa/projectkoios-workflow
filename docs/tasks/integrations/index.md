@@ -82,6 +82,9 @@ Detailed bounded evidence remains indexed by the foundations task, including
 selected-binding construction, source authority, reservation, owner invocation,
 pure CPN firing, atomic persistence, compact replay, CPN refiring, lifecycle
 replay, safety-state reconstruction, and the real QE vertical slice. The
+[Mothership dependency merge-head repin evidence](mothership_dependency_merge_head_repin_evidence.md)
+records the exact owner-designated source update, complete Workflow validation,
+wheel integration, and downstream exact-pin consequence. The
 [SDK reproducible artifact candidate](sdk_alpha_reproducible_artifact_candidate.md)
 separately records non-releasing wheel, metadata, installation, and owner
 compatibility evidence. Exact committed-source evidence now verifies the

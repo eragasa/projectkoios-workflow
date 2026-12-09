@@ -11,8 +11,9 @@ comparison evidence and are not a compatibility promise.
 
 The distribution depends on Mothership distribution `projectkoios==0.0.0`.
 This repository's workspace and SDK `uv` source select immutable Mothership
-revision `f8309738d3c74f3c88602065bc153d8844dc274f`; an external artifact gate
-must bind the SDK wheel to the exact Mothership artifact used to satisfy that
+revision `f7c21870d7557a1dc2a0c17f9ae3d9c2135ddfd2`; that merge head retains
+`f8309738d3c74f3c88602065bc153d8844dc274f` as an ancestor. An external
+artifact gate must bind the SDK wheel to the exact Mothership artifact used to satisfy that
 dependency. Wheel metadata alone cannot prove the Git source.
 
 The distribution is rooted in the repository's `python/` apartment. Its

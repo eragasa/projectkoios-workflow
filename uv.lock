@@ -295,7 +295,7 @@ wheels = [
 [[package]]
 name = "projectkoios"
 version = "0.0.0"
-source = { git = "https://github.com/eragasa/projectkoios.git?rev=f8309738d3c74f3c88602065bc153d8844dc274f#f8309738d3c74f3c88602065bc153d8844dc274f" }
+source = { git = "https://github.com/eragasa/projectkoios.git?rev=f7c21870d7557a1dc2a0c17f9ae3d9c2135ddfd2#f7c21870d7557a1dc2a0c17f9ae3d9c2135ddfd2" }
 dependencies = [
     { name = "jsonschema" },
 ]
@@ -327,7 +327,7 @@ snakes-spike = [
 [package.metadata]
 requires-dist = [
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.13" },
-    { name = "projectkoios", git = "https://github.com/eragasa/projectkoios.git?rev=f8309738d3c74f3c88602065bc153d8844dc274f" },
+    { name = "projectkoios", git = "https://github.com/eragasa/projectkoios.git?rev=f7c21870d7557a1dc2a0c17f9ae3d9c2135ddfd2" },
     { name = "projectkoios-snakes", marker = "extra == 'snakes-spike'", git = "https://github.com/eragasa/projectkoios-snakes.git?rev=c959528c3b35c12563b7ba291ca036e1ebb58f7e" },
     { name = "projectkoios-workflow-sdk", editable = "python" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
@@ -355,7 +355,7 @@ dev = [
 requires-dist = [
     { name = "build", marker = "extra == 'dev'", specifier = ">=1.3" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=2.0" },
-    { name = "projectkoios", git = "https://github.com/eragasa/projectkoios.git?rev=f8309738d3c74f3c88602065bc153d8844dc274f" },
+    { name = "projectkoios", git = "https://github.com/eragasa/projectkoios.git?rev=f7c21870d7557a1dc2a0c17f9ae3d9c2135ddfd2" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=9.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.16" },
 ]

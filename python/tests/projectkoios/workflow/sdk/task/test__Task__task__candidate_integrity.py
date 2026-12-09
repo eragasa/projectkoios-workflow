@@ -27,7 +27,7 @@ def test_sdk_declares_exact_mothership_dependency_and_pinned_uv_source(
 
     source_pin = (
         'projectkoios = { git = "https://github.com/eragasa/projectkoios.git", '
-        'rev = "f8309738d3c74f3c88602065bc153d8844dc274f" }'
+        'rev = "f7c21870d7557a1dc2a0c17f9ae3d9c2135ddfd2" }'
     )
     sdk_pyproject = sdk_pyproject_path.read_text()
     assert source_pin in sdk_pyproject

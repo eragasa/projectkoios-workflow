@@ -15,13 +15,15 @@ The prior Workflow workspace source pin, `eef4c16a32b8e2acc2ffef8724ea81cad4566c
 
 A later owner-authorized repin moved both Workflow workspaces and the lockfile to Mothership commit `f8309738d3c74f3c88602065bc153d8844dc274f`. That revision retains the Task and schema foundations and adds cooperative `BaseTypedRecord.__post_init__()` validation, public `from_mapping()`, exact bytes and concrete-dataclass support, and closed PEP 695 type-alias handling. Workflow migrated every concrete typed record to call the base validator and expose the public mapping constructor.
 
-`uv lock` and `uv sync --all-extras` fetched and built the exact `f8309738` Git source successfully. Full SDK and service tests, static checks, builds, and an isolated wheel installation passed against that exact revision. This also demonstrated a frozen slotted concrete SDK Task subclass, a `Workflow` specialization, canonical typed-JSON round trip, inherited Mothership validation, nominal membership, and explicit pickle rejection.
+Mothership PR #18 subsequently merged current `main` into its feature branch without rebasing. The owner-designated dependency head is now merge commit `f7c21870d7557a1dc2a0c17f9ae3d9c2135ddfd2`, tree `90db3635643965a1522da3279ec2fbbca4af03d7`. It retains `f8309738d3c74f3c88602065bc153d8844dc274f` as its first parent and ports the named-document-link-root capability from current `main` into the canonical Python source layout.
+
+`uv lock` and `uv sync --all-extras` fetched and built the exact `f7c21870` Git source successfully. Full SDK and service tests, static checks, builds, and an isolated wheel installation passed against that exact revision. This also demonstrated a frozen slotted concrete SDK Task subclass, a `Workflow` specialization, canonical typed-JSON round trip, inherited Mothership validation, nominal membership, and explicit pickle rejection.
 
 This proves development-source compatibility only. The Git source pin is not a designated SDK dependency artifact, Mothership release, or external-owner adoption statement. Workflow does not own Mothership versioning, tagging, release, or artifact policy.
 
 ## Consequence
 
-The exact owner-supplied Mothership source dependency is no longer a Workflow integration blocker. The SDK and service can reproduce the nominal Task hierarchy, cooperative typed-record validation, canonical serialization, and public reconstruction boundary from `f8309738d3c74f3c88602065bc153d8844dc274f` without a duplicate root or compatibility shim.
+The exact owner-supplied Mothership source dependency is no longer a Workflow integration blocker. The SDK and service can reproduce the nominal Task hierarchy, cooperative typed-record validation, canonical serialization, and public reconstruction boundary from `f7c21870d7557a1dc2a0c17f9ae3d9c2135ddfd2` without a duplicate root or compatibility shim.
 
 This source integration does not create a Mothership version, tag, package-index release, or external-owner adoption statement. Those remain under Mothership and consuming-owner authority.
 
@@ -33,7 +35,7 @@ Composition rather than inheritance remains an architecture fallback only if the
 
 ## Resolution gate
 
-The source-integration portion is satisfied: Mothership supplied and pushed exact revision `f8309738d3c74f3c88602065bc153d8844dc274f`; Workflow records and locks that revision, installs its wheel in isolation, and verifies the reviewed subclass and serialization invariants. The record remains narrowed rather than claiming a Mothership release or external adoption. A later dependency form change requires the same isolated integration checks against the newly owner-designated artifact.
+The source-integration portion is satisfied: Mothership supplied and pushed exact merge revision `f7c21870d7557a1dc2a0c17f9ae3d9c2135ddfd2`, retaining reviewed feature revision `f8309738d3c74f3c88602065bc153d8844dc274f` as an ancestor. Workflow records and locks the merge revision, installs its wheel in isolation, and verifies the reviewed subclass and serialization invariants. The record remains narrowed rather than claiming a Mothership release or external adoption. A later dependency form change requires the same isolated integration checks against the newly owner-designated artifact.
 
 ## Affected architecture
 
