@@ -1,5 +1,9 @@
 # Mothership 0.2.1 compatibility repin evidence
 
+> **Status:** historical evidence for the PR #20 pin. The current Workflow pin
+> is recorded by the subsequent
+> [repository Task transcript repin evidence](mothership_repository_task_transcript_repin_evidence.md).
+
 ## Scope
 
 This record covers the dependency-only migration of Workflow PR #18 from

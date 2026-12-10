@@ -11,12 +11,13 @@ comparison evidence and are not a compatibility promise.
 
 The distribution depends on Mothership distribution `projectkoios==0.2.1`.
 This repository's workspace and SDK `uv` source select immutable Mothership
-compatibility revision `3ed348bb2dfd06ed5795ee2da836844007410035`,
-merged by Mothership PR #20 as `19c342457e419f54ae9f4a0b639c587ee4a90549`.
-That revision retains the reviewed Task, typed-record, and canonical
-`projectkoios.docs.semantic` APIs without a callable or wire-contract change. An external artifact
-gate must bind the SDK wheel to the exact Mothership artifact used to satisfy
-that dependency. Wheel metadata alone cannot prove the Git source.
+`main` revision `e04fd9a715f3cd8546186fec7fb07bbda41238b1`, merged by
+Mothership PR #21. That revision retains the reviewed Task, typed-record, and
+canonical `projectkoios.docs.semantic` APIs and additively introduces the
+repository Task semantic-transcript projection; Workflow does not consume that
+new projection as an execution contract. An external artifact gate must bind
+the SDK wheel to the exact Mothership artifact used to satisfy that dependency.
+Wheel metadata alone cannot prove the Git source.
 
 The distribution is rooted in the repository's `python/` apartment. Its
 production package is source-mirrored by tests:
