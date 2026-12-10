@@ -10,12 +10,13 @@ The SDK subclasses the exact Mothership type:
 from projectkoios.tasks.base import Task as MothershipTask
 ```
 
-The workspace is pinned to Mothership compatibility revision
-`3ed348bb2dfd06ed5795ee2da836844007410035`, merged by PR #20 as
-`19c342457e419f54ae9f4a0b639c587ee4a90549`. It supplies the
-`projectkoios==0.2.1` compatibility boundary, cooperative `BaseTypedRecord`
-field validation, public `from_mapping()`, and the current canonical Mothership
-source layout. [`WF-ISSUE-0019`](../../issues/WF-ISSUE-0019.md)
+The workspace is pinned to Mothership `main` revision
+`e04fd9a715f3cd8546186fec7fb07bbda41238b1`, merged by PR #21. It supplies
+the `projectkoios==0.2.1` compatibility boundary, cooperative
+`BaseTypedRecord` field validation, public `from_mapping()`, and the current
+canonical Mothership source layout. Its additive repository Task transcript
+projection is not part of the Workflow Task execution contract.
+[`WF-ISSUE-0019`](../../issues/WF-ISSUE-0019.md)
 remains open for dependency-artifact designation and external adoption evidence.
 
 All state-bearing records use `projectkoios.serialization.records.BaseTypedRecord` with explicit `_mapping()` and public `from_mapping()` implementations. Owner `__post_init__()` methods call `super().__post_init__()` once before enforcing correlated invariants or deriving identity. Project Koios serialization exclusively owns typed JSON. Content identities hash one standard canonical serialization boundary; the SDK must not add private serializers or preimage frameworks.

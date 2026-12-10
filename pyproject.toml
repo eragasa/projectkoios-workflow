@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [tool.uv.sources]
-projectkoios = { git = "https://github.com/eragasa/projectkoios.git", rev = "3ed348bb2dfd06ed5795ee2da836844007410035" }
+projectkoios = { git = "https://github.com/eragasa/projectkoios.git", rev = "e04fd9a715f3cd8546186fec7fb07bbda41238b1" }
 projectkoios-workflow-sdk = { workspace = true }
 
 [tool.uv.workspace]

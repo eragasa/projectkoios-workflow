@@ -147,7 +147,7 @@ jobs:
           uv venv /tmp/projectkoios-workflow-wheel --python 3.14 --clear
           uv pip install \
             --python /tmp/projectkoios-workflow-wheel/bin/python \
-            "projectkoios @ git+https://github.com/eragasa/projectkoios.git@3ed348bb2dfd06ed5795ee2da836844007410035"
+            "projectkoios @ git+https://github.com/eragasa/projectkoios.git@e04fd9a715f3cd8546186fec7fb07bbda41238b1"
           uv pip install --python /tmp/projectkoios-workflow-wheel/bin/python dist/*.whl
           uv pip check --python /tmp/projectkoios-workflow-wheel/bin/python
           /tmp/projectkoios-workflow-wheel/bin/python -I - <<'PY'
@@ -155,6 +155,9 @@ jobs:
               TypedJsonMappingSerializer,
           )
           from projectkoios.serialization.records import BaseTypedRecord
+          from projectkoios.repository.console import (
+              RepositoryTaskTranscriptComposer,
+          )
           from projectkoios.workflow.course_review import CourseReviewWorkflow
           from projectkoios.workflow.persistence import SQLiteAtomicRevisionStore
           from projectkoios.workflow.reference_review import (
@@ -166,6 +169,7 @@ jobs:
           from projectkoios.workflow.sdk.firing import WorkflowFiringBounds
           assert WORKFLOW_SDK_VERSION == "0.2.0a1"
           assert TypedJsonMappingSerializer is not None
+          assert RepositoryTaskTranscriptComposer is not None
           assert issubclass(WorkflowFiringBounds, BaseTypedRecord)
           assert CourseReviewWorkflow is not None
           assert IngestionClaimCandidateReference is not None
