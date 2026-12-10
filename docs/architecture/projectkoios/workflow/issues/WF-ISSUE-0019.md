@@ -19,13 +19,15 @@ Mothership PR #18 subsequently merged current `main` into its feature branch wit
 
 `uv lock` and `uv sync --all-extras` fetched and built the exact `f7c21870` Git source successfully. Full SDK and service tests, static checks, builds, and an isolated wheel installation passed against that exact revision. This also demonstrated a frozen slotted concrete SDK Task subclass, a `Workflow` specialization, canonical typed-JSON round trip, inherited Mothership validation, nominal membership, and explicit pickle rejection.
 
-Mothership PR #19 then established the `projectkoios==0.2.0` semantic-document compatibility boundary. Workflow now pins its exact feature revision `8e1ea2da3d6b3454129d4a5778f125c7cf0aa810`, merged by PR #19 as `6f4643a4582285f4d8442831757316b9e42f5f39`. The newer source retains the Task and typed-record foundations used by Workflow while adding the canonical `projectkoios.docs.semantic` replacement.
+Mothership PR #19 then established the `projectkoios==0.2.0` semantic-document compatibility boundary. Workflow pinned its exact feature revision `8e1ea2da3d6b3454129d4a5778f125c7cf0aa810`, merged by PR #19 as `6f4643a4582285f4d8442831757316b9e42f5f39`. That source retained the Task and typed-record foundations used by Workflow while adding the canonical `projectkoios.docs.semantic` replacement.
+
+Mothership PR #20 subsequently established the human-authorized compatible patch boundary `projectkoios==0.2.1` without a callable, record, schema, renderer, or wire-profile change. Workflow now pins exact validated revision `3ed348bb2dfd06ed5795ee2da836844007410035`, merged as `19c342457e419f54ae9f4a0b639c587ee4a90549`.
 
 This proves development-source compatibility only. The Git source pin is not a designated SDK dependency artifact, Mothership release, or external-owner adoption statement. Workflow does not own Mothership versioning, tagging, release, or artifact policy.
 
 ## Consequence
 
-The exact owner-supplied Mothership source dependency is no longer a Workflow integration blocker. The SDK and service can reproduce the nominal Task hierarchy, cooperative typed-record validation, canonical serialization, and public reconstruction boundary from `8e1ea2da3d6b3454129d4a5778f125c7cf0aa810` without a duplicate root or compatibility shim.
+The exact owner-supplied Mothership source dependency is no longer a Workflow integration blocker. The SDK and service can reproduce the nominal Task hierarchy, cooperative typed-record validation, canonical serialization, and public reconstruction boundary from `3ed348bb2dfd06ed5795ee2da836844007410035` without a duplicate root or compatibility shim.
 
 This source integration does not create a Mothership version, tag, package-index release, or external-owner adoption statement. Those remain under Mothership and consuming-owner authority.
 
@@ -37,7 +39,7 @@ Composition rather than inheritance remains an architecture fallback only if the
 
 ## Resolution gate
 
-The source-integration portion is satisfied: Mothership supplied and pushed exact semantic-document revision `8e1ea2da3d6b3454129d4a5778f125c7cf0aa810`, merged by PR #19 as `6f4643a4582285f4d8442831757316b9e42f5f39`. Workflow records and locks the exact `projectkoios==0.2.0` source revision, installs its wheel in isolation, and verifies the reviewed subclass and serialization invariants. The record remains narrowed rather than claiming a package-index release or external adoption. A later dependency form change requires the same isolated integration checks against the newly owner-designated artifact.
+The source-integration portion is satisfied: Mothership supplied and pushed exact compatibility revision `3ed348bb2dfd06ed5795ee2da836844007410035`, merged by PR #20 as `19c342457e419f54ae9f4a0b639c587ee4a90549`. Workflow records and locks the exact `projectkoios==0.2.1` source revision, installs its wheel in isolation, and verifies the reviewed subclass and serialization invariants. The record remains narrowed rather than claiming a package-index release or external adoption. A later dependency form change requires the same isolated integration checks against the newly owner-designated artifact.
 
 ## Affected architecture
 

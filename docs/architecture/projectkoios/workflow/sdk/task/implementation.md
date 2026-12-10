@@ -10,10 +10,10 @@ The SDK subclasses the exact Mothership type:
 from projectkoios.tasks.base import Task as MothershipTask
 ```
 
-The workspace is pinned to Mothership semantic-document revision
-`8e1ea2da3d6b3454129d4a5778f125c7cf0aa810`, merged by PR #19 as
-`6f4643a4582285f4d8442831757316b9e42f5f39`. It supplies the
-`projectkoios==0.2.0` compatibility boundary, cooperative `BaseTypedRecord`
+The workspace is pinned to Mothership compatibility revision
+`3ed348bb2dfd06ed5795ee2da836844007410035`, merged by PR #20 as
+`19c342457e419f54ae9f4a0b639c587ee4a90549`. It supplies the
+`projectkoios==0.2.1` compatibility boundary, cooperative `BaseTypedRecord`
 field validation, public `from_mapping()`, and the current canonical Mothership
 source layout. [`WF-ISSUE-0019`](../../issues/WF-ISSUE-0019.md)
 remains open for dependency-artifact designation and external adoption evidence.

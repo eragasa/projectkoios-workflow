@@ -41,10 +41,10 @@ The unreleased candidate now has bounded software evidence for:
   success.
 
 These checks establish candidate software behavior only. The dependency and
-lock now use exact Mothership semantic-document revision
-`8e1ea2da3d6b3454129d4a5778f125c7cf0aa810` and require
-`projectkoios==0.2.0`. Mothership PR #19 merged that revision as
-`6f4643a4582285f4d8442831757316b9e42f5f39`. Isolated wheel installation
+lock now use exact Mothership compatibility revision
+`3ed348bb2dfd06ed5795ee2da836844007410035` and require
+`projectkoios==0.2.1`. Mothership PR #20 merged that revision as
+`19c342457e419f54ae9f4a0b639c587ee4a90549`. Isolated wheel installation
 verifies that source integration. This does not close any host-adoption gate or
 create deployment authority.
 

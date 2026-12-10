@@ -20,14 +20,14 @@ def test_sdk_declares_exact_mothership_dependency_and_pinned_uv_source(
 ) -> None:
     sdk_pyproject_path = sdk_distribution_root / "pyproject.toml"
     metadata = tomllib.loads(sdk_pyproject_path.read_text())
-    assert metadata["project"]["dependencies"] == ["projectkoios==0.2.0"]
+    assert metadata["project"]["dependencies"] == ["projectkoios==0.2.1"]
     assert "task-workflow-candidate" not in metadata["project"].get(
         "optional-dependencies", {}
     )
 
     source_pin = (
         'projectkoios = { git = "https://github.com/eragasa/projectkoios.git", '
-        'rev = "8e1ea2da3d6b3454129d4a5778f125c7cf0aa810" }'
+        'rev = "3ed348bb2dfd06ed5795ee2da836844007410035" }'
     )
     sdk_pyproject = sdk_pyproject_path.read_text()
     assert source_pin in sdk_pyproject
@@ -36,5 +36,5 @@ def test_sdk_declares_exact_mothership_dependency_and_pinned_uv_source(
     if repository_pyproject.exists():
         root_text = repository_pyproject.read_text()
         assert '"projectkoios-workflow-sdk==0.2.0a1"' in root_text
-        assert '"projectkoios==0.2.0"' in root_text
+        assert '"projectkoios==0.2.1"' in root_text
         assert source_pin in root_text

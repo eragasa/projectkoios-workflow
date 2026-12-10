@@ -40,10 +40,10 @@ classes or imply a generic `Identity` base class.
 The SDK is built from `python/`, imports Mothership Task and serialization
 contracts directly, and uses documentation-only package initializers with
 semantic leaf imports. The development source remains pinned to Mothership
-semantic-document revision `8e1ea2da3d6b3454129d4a5778f125c7cf0aa810`,
-merged by PR #19 as `6f4643a4582285f4d8442831757316b9e42f5f39`.
-It retains the reviewed Task and typed-record foundations while selecting the
-`projectkoios==0.2.0` compatibility boundary; this is development evidence,
+compatibility revision `3ed348bb2dfd06ed5795ee2da836844007410035`,
+merged by PR #20 as `19c342457e419f54ae9f4a0b639c587ee4a90549`.
+It retains the reviewed Task, typed-record, and semantic-document APIs while
+selecting the `projectkoios==0.2.1` compatibility boundary; this is development evidence,
 not a designated package-index artifact or adoption statement.
 
 Related architecture is under [`task/`](task/), [`cpn/`](cpn/),
