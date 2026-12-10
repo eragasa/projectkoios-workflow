@@ -2,24 +2,17 @@
 
 ## Responsibility
 
-`WorkflowExecutionBindings` is the immutable deployment linkage for one exact
-Workflow plan. It records the complete ordered correspondence between compiled
-Task-instance mappings and pure firers, effect lifecycle handlers, worker
-environments, or child Workflow deployments.
+`WorkflowExecutionBindings` is the immutable optional deployment linkage for one
+exact Workflow plan. It records complete ordered correspondence between
+plan-selected pure firer bindings and pure worker environments, plus exact child
+Workflow plan deployments.
 
-For a pure atomic Task it retains the exact SDK descriptor, manifest, and
-plan-selected result mapping. For an effectful atomic Task it retains the exact
-accepted lifecycle descriptor. For a workflow-backed Task it retains the exact
-child-plan deployment and workflow-backed Task route contract. It contains no live
-implementation object.
+It does not bind effectful hosts. Effectful method descriptors and selections
+are semantic plan content, while host execution, storage, scheduling, authority,
+and recovery are outside Workflow library responsibility. An effectful intent
+may reference its exact semantic plan binding without adding host details to the
+plan or this deployment artifact.
 
-Changing a provider, environment, or child deployment creates another binding
-artifact. Changing Task semantics, output mapping, or child target requires a
-new execution plan before it can be linked.
-
-## Current bounded candidate
-
-`ExperimentalWorkflowPureActionExecutionBindings` and its input extension link
-one exact existing pure-action plan to one canonical SDK manifest. They remain
-bounded evidence for a pure atomic Task route and do not implement effectful or
-workflow-backed Task binding.
+Changing a pure deployment environment or child deployment creates another
+bindings artifact. Changing a selected method implementation, output mapping,
+Task boundary, or child target requires another semantic plan.

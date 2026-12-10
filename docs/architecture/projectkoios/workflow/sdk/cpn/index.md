@@ -1,7 +1,13 @@
 # `projectkoios.workflow.sdk.cpn` architecture
 
+> **Status:** unreleased architecture candidate.
+
 ## Responsibility
 
-The SDK CPN module owns reusable fragment-template authoring contracts. External scientific or operational packages subclass declared templates, instantiate them with an immutable namespace and parameters, and return closed fragments containing colors, places, transitions, arcs, guards, inscriptions, and typed ports.
+`projectkoios.workflow.sdk.cpn` owns immutable authoring contracts for bounded colored-Petri-net fragments used by SDK Tasks. A Task is a mini CPN net: it retains one validated fragment, typed public entry and exit ports, stable semantic identities, and no live execution engine.
 
-Template inheritance is restricted to declared extension points. Kernel definition and marking records are immutable values and are never subclassed.
+The package defines reusable colors, places, transitions, arcs, guards, inscriptions, expressions, ports, and fragment identities needed to describe a Task boundary. It does not own scheduling, mutable markings, enabled-binding search, transition firing, persistence, SNAKES adaptation, or durable runtime state. Those remain under the reusable `projectkoios.petrinet.cpn` model and Workflow service.
+
+Task constructor and method boundaries refer to SDK CPN port identities. The Workflow compiler validates and lowers fragments into the canonical backend-independent CPN representation. Task fragments may be namespaced and composed into a parent flat definition. Child Workflows remain separately compiled plans and are never flattened into the parent.
+
+Fragment templates may offer declared owner extension points, but immutable definition and marking values are never subclassed. Untrusted PNML, pickle, arbitrary imports, unrestricted expressions, caller globals, persisted live SNAKES objects, and arbitrary runtime callables are prohibited.

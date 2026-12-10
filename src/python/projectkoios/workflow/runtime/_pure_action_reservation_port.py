@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
-from projectkoios.workflow_sdk.identities import WorkflowNetInstanceIdentity
+from projectkoios.workflow.sdk.identities import WorkflowNetInstanceIdentity
 
 from ._pure_action_reservation_records import (
     ExperimentalWorkflowPureActionCommitCoordinates,

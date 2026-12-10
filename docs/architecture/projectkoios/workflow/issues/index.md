@@ -13,7 +13,7 @@ Issue identities never encode mutable status. Records remain at the same path af
 
 ## Current scope
 
-The initial records cover packaging, authority, process supervision, success layering, cancellation, compatibility, persistence, owner action readiness, missing execution evidence, lifecycle reservation semantics, and architecture-review evidence. Their presence documents uncertainty; it does not select an implementation sequence.
+The initial records cover packaging, authority, process supervision, success layering, cancellation, compatibility, persistence, owner action readiness, missing execution evidence, lifecycle reservation semantics, architecture-review evidence, and the exact Mothership source integration and remaining release boundary for the SDK Task subclass. Their presence documents uncertainty; it does not select an implementation sequence.
 
 ## Records
 
@@ -37,3 +37,4 @@ The initial records cover packaging, authority, process supervision, success lay
 | [`WF-ISSUE-0016`](WF-ISSUE-0016.md) | architecture | Artifact resolution and operation-identity ownership |
 | [`WF-ISSUE-0017`](WF-ISSUE-0017.md) | contract | Idempotency scope across occurrence and attempt |
 | [`WF-ISSUE-0018`](WF-ISSUE-0018.md) | dependency | Provisional ksdft2effmass workflow-v2 migration debt |
+| [`WF-ISSUE-0019`](WF-ISSUE-0019.md) | dependency | Mothership Task subclass dependency artifact |

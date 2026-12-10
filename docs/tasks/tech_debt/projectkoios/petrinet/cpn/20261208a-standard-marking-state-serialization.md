@@ -14,7 +14,7 @@ No released or retained consumer depends on the unreleased v0 marking mapping. T
 ## Implemented boundary
 
 - Add `CpnMarkingState` as the generic typed mapping for one `CpnMarking`.
-- Use current fields such as `identifier`, `definition_identifier`, `place_identifier`, `color_identifier`, and `token_identifier`.
+- Use current fields such as `identifier`, `definition_name`, `place_name`, `color_name`, and `token_identifier`.
 - Preserve anonymous multiplicity, identified tokens, all closed `CpnValueKind` values, canonical marking order, and bounded collection reconstruction.
 - Delegate JSON normalization, tuple representation, duplicate-key rejection, and canonical formatting to `BaseTypedRecord` and Project Koios serialization.
 - Keep the Workflow profile identity and size bound in a thin profile adapter.

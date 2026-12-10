@@ -5,25 +5,25 @@
 ```mermaid
 flowchart TD
     P[Workflow execution plan]
-    AT[Atomic Task mapping]
-    WT[Workflow-backed Task mapping]
-    PF[Pure Firer descriptor]
-    EF[Effect lifecycle descriptor]
-    CD[Child-plan deployment]
-    B[Immutable execution bindings]
-    X[Existing experimental pure-action bindings]
+    PF[Pure method semantic bindings]
+    EF[Effectful method semantic bindings]
+    CW[Child Workflow plan bindings]
+    PD[Pure deployment records]
+    CD[Child deployment records]
+    B[WorkflowExecutionBindings]
+    I[Effectful method intents]
+    H[Owner-controlled effect host]
 
-    P --> AT
-    P --> WT
-    AT --> PF
-    AT --> EF
-    WT --> CD
-    PF --> B
-    EF --> B
+    P --> PF
+    P --> EF
+    P --> CW
+    PF --> PD
+    CW --> CD
+    PD --> B
     CD --> B
-    X -. bounded pure atomic route .-> B
+    EF --> I
+    I -. outside Workflow bindings .-> H
 ```
 
-Complete mappings are ordered and content-bound. Deployment can substitute
-neither plan-selected Task semantics nor child targets. Live implementations
-remain outside the artifact.
+Deployment linkage can substitute neither plan-selected pure semantics nor child
+targets. Effectful host execution remains explicitly outside the artifact.

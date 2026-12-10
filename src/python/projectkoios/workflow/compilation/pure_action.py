@@ -11,8 +11,8 @@ from projectkoios.workflow.actions import (
     ExperimentalWorkflowSelectedBindingRepresentationProfileIdentity,
 )
 from projectkoios.workflow.core.identities import stable_identity
-from projectkoios.workflow_sdk.integration import WorkflowIntegrationManifest
-from projectkoios.workflow_sdk.serialization import (
+from projectkoios.workflow.sdk.integration import WorkflowIntegrationManifest
+from projectkoios.workflow.sdk.serialization import (
     WorkflowIntegrationManifestJsonCodec,
 )
 

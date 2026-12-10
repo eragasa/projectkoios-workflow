@@ -9,16 +9,16 @@ authors = [
     { name = "Eugene Ragasa", email = "eugene@projectkoios.com" },
 ]
 dependencies = [
-    "projectkoios==0.0.0",
+    "projectkoios==0.2.1",
     "projectkoios-workflow-sdk==0.2.0a1",
 ]
 
 [tool.uv.sources]
-projectkoios = { git = "https://github.com/eragasa/projectkoios.git", rev = "eef4c16a32b8e2acc2ffef8724ea81cad4566c03" }
+projectkoios = { git = "https://github.com/eragasa/projectkoios.git", rev = "3ed348bb2dfd06ed5795ee2da836844007410035" }
 projectkoios-workflow-sdk = { workspace = true }
 
 [tool.uv.workspace]
-members = ["sdk"]
+members = ["python"]
 
 [build-system]
 requires = ["setuptools==84.0.0"]
@@ -36,6 +36,7 @@ snakes-spike = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src/python", "python/src"]
 markers = [
     "software_verification: implementation satisfies documented software contract",
 ]
@@ -48,8 +49,9 @@ target-version = "py314"
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.per-file-ignores]
-"src/python/projectkoios/petrinet/cpn/*.py" = ["E501", "I001"]
-"tests/projectkoios/petrinet/cpn/*.py" = ["E501", "I001"]
+"python/src/projectkoios/petrinet/cpn/*.py" = ["E501", "I001"]
+"python/src/projectkoios/petrinet/cpn/marking/state.py" = ["SIM114"]
+"python/tests/projectkoios/petrinet/cpn/*.py" = ["E501", "I001"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -57,7 +59,7 @@ indent-style = "space"
 
 [tool.mypy]
 python_version = "3.14"
-mypy_path = ["src/python", "sdk/src/python"]
+mypy_path = ["src/python", "python/src"]
 namespace_packages = true
 explicit_package_bases = true
 files = ["src/python"]

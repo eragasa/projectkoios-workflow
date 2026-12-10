@@ -38,7 +38,7 @@ The first spike supports only the following explicit translation matrix. Any sha
 
 | Canonical feature | SNAKES representation | First-spike rule |
 | --- | --- | --- |
-| Token occurrence | Private immutable adapter-owned occurrence wrapper | The wrapper carries place, deterministic occurrence key, explicit predecessor/produced origin, color, canonical value, and optional identified-token identity. The origin makes input and output coordinates structurally disjoint even when owner-controlled lexical identities produce equal keys. It is never persisted or returned. |
+| Token occurrence | Private immutable adapter-owned occurrence wrapper | The wrapper carries place, deterministic occurrence key, explicit predecessor/produced origin, color, canonical value, and optional identified-token identity. The origin makes input and output coordinates structurally disjoint even when owner-controlled lexical names produce equal keys. It is never persisted or returned. |
 | Anonymous duplicates | Distinct occurrence wrappers derived from canonical place order | SNAKES sees distinct hashable occurrences; conversion restores canonical multiplicity without retaining wrapper identity. |
 | Identified token | Occurrence wrapper retaining the canonical token identity | Identity must convert back exactly. |
 | Place color admission | `Place` constrained to the fixed occurrence-wrapper type plus canonical pre/post-validation | SNAKES type checking does not replace canonical color validation. |

@@ -2,36 +2,41 @@
 
 ## Responsibility
 
-Build the SDK as a separately installable standard-library-only distribution
-from `sdk/`. The service distribution depends inward on the SDK; the SDK never
-imports service, persistence, compiler, CPN implementation, or owner packages.
+Build the SDK as a separately installable distribution from the `python/`
+apartment. The SDK depends on Mothership for `projectkoios.tasks.base.Task`,
+`BaseTypedRecord`, typed values, and canonical JSON. It does not copy Task
+semantics or create a parallel serialization, schema, registry, or reflection
+framework.
 
-The implemented `0.1.0a1` surface is deliberately narrow. `Firer.fire()` is a
-concrete non-overridable validating template method, and consumer integrations
-implement `_fire()`. It represents one pure atomic Task invocation but does not
-currently expose public `Task` or `Workflow` source classes. Prepare, stage,
-start, observe, reconcile, cancel, collect, claims, leases, effects, and child
-runs remain excluded.
+`TaskMethodRouteKind` is the first closed execution classification on each
+method boundary. Compiler and runtime code branch exhaustively on `PURE` and
+`EFFECTFUL`; unknown values and cross-kind implementation substitutions fail
+closed.
 
-Architecture iteration 2 may add nominal source ABCs only after two owner shapes
-converge. The expected semantic relation is `Workflow(Task)`, with final
-immutable-definition construction and no runtime behavior in the source owner.
-Task execution remains separate through `Firer`, effect lifecycle handlers, or a
-child Workflow run service. Exact API names, fields, generics, serialization, and version
-remain undecided.
+`Firer.fire()` remains the validating non-overridable template for pure methods.
+Effectful methods never use `Firer`. They use immutable descriptors,
+post-authoring selections, intents, outcomes, and deterministic admission/replay
+functions. These values describe and correlate an effect but never execute,
+persist, schedule, authorize, retry, cancel, or reconcile it by themselves.
 
-Public records are frozen and slotted, reject unbounded or noncanonical data,
-and carry explicit contract versions. Nominal ABCs enforce runtime membership;
-static generic parameters cannot replace validation. ABCs have no hidden
-discovery, storage, authority, or execution behavior.
+Concrete records validate in chained `__post_init__` methods and reconstruct
+wire values explicitly in public `from_mapping`. Concrete `__post_init__`
+methods call `super().__post_init__()` before owner invariants. Closed fields use exact concrete
+type checks; Task hierarchy membership uses `isinstance(value, Task)`. Public
+records are frozen and slotted, bounded, explicitly versioned, and contain no
+live Task, CPN engine, provider, repository, process, credential, callable, or
+private owner locator.
 
-Owner adoption should begin through outward adapters. Simulations must retain
-its calculator-neutral SCF lifecycle and QE/VASP Task records. Numerical
-experiments must retain typed Definition-to-Result APIs and owner-controlled
-arrays/evidence. Direct inheritance from future SDK source ABCs is considered
-only after adapter parity and dependency tests pass.
+The effectful model uses ordinary validated fields for operation names,
+implementation revisions, runtime occurrence identifiers, attempt ordinals, and
+derived content-identity strings. A small nominal class is added only when a
+value has independently reusable behavior that cannot be enforced by its owning
+record. The architecture does not create miniature wrappers merely to make
+same-shaped strings nominally different.
 
-Reusable bases may calculate content identities, validate inheritance, enforce
-request/result types, and construct closed outcomes. They must not implement
-scientific policy, mint authority, launch executables, retry effects, create
-child Workflow runs, or mutate CPN state.
+Workflow owns reusable declarations, plan inputs, immutable correlation records,
+and deterministic state transitions. Owner repositories retain their domain
+atomicity and effect implementation. A host retains execution, storage,
+scheduling, authority, and operational recovery. Passing SDK tests is software
+verification only and does not designate an artifact, authorize an effect, or
+claim owner adoption.

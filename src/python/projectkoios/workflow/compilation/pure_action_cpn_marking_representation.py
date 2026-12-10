@@ -36,6 +36,7 @@ class _CpnMarkingProfileRecord(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         """Require the exact generic marking-state adapter."""
+        super().__post_init__()
         if type(self.marking) is not CpnMarkingState:
             raise TypeError("marking must be CpnMarkingState")
 
@@ -47,7 +48,7 @@ class _CpnMarkingProfileRecord(BaseTypedRecord):
         }
 
     @classmethod
-    def _from_mapping(
+    def from_mapping(
         cls,
         values: Mapping[str, SerializableValue],
     ) -> Self:

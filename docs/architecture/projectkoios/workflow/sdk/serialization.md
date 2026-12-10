@@ -1,17 +1,117 @@
-# Workflow SDK `0.1.0a1` canonical serialization
+# Workflow SDK `0.2.0a1` Mothership serialization
 
 ## Status
 
-The Project Koios operator authorized this canonical encoding for the first
-pure-firing SDK alpha. The standalone package now implements it and records
-conformance evidence in the SDK readiness task. This encoding does not define
-transport, retention, effect lifecycle, or a compatibility promise beyond the
-exact alpha version.
+The unreleased SDK candidate uses Mothership's actual
+`projectkoios.serialization` implementation. It does not maintain a parallel
+SDK JSON framework. The earlier
+`0.1.0a1` byte vectors remain historical evidence only and are not a
+compatibility constraint because no external consumer was authorized to adopt
+that candidate.
 
-## Public module
+This change does not release the SDK, authorize owner adoption, or define a
+network transport.
 
-`projectkoios.workflow_sdk.serialization` exports these concrete,
-non-subclassable codecs:
+## Typed-record ownership
+
+The pure firing records and their nominal identities inherit
+`projectkoios.serialization.records.BaseTypedRecord`. Each record owns only:
+
+- its exact typed mapping;
+- reconstruction of nested nominal records;
+- its domain validation; and
+- verification of content-derived identities.
+
+Mothership serialization owns:
+
+- typed-value normalization;
+- tuple and nested-record representation;
+- duplicate-key rejection;
+- UTF-8 JSON encoding and decoding;
+- deterministic key ordering and formatting; and
+- `to_dict`, `from_dict`, `to_json`, and `from_json` mechanics.
+
+The SDK does not introduce a serializer hierarchy, registry, service locator,
+runtime class-name dispatch, or compatibility alias.
+
+## Records on the typed-record path
+
+The `0.2.0a1` pure profile places these records on `BaseTypedRecord`:
+
+- all pure-profile identities in `projectkoios.workflow.sdk.identities`;
+- `WorkflowPayloadContract` and `WorkflowInlinePayload`;
+- `WorkflowFiringBounds`;
+- `WorkflowFirerDescriptor`;
+- `WorkflowOccurrenceContext`;
+- `WorkflowTransitionFirerBinding`;
+- `WorkflowFiringRequest`;
+- the three concrete firing-result variants; and
+- `WorkflowIntegrationManifest`.
+
+Task/Workflow candidate modules already delegate their canonical mapping bytes
+to `projectkoios.serialization`. Further conversion of those existing candidate
+records to `BaseTypedRecord` is a separate reviewed record-design change rather
+than a second serialization implementation.
+
+## Canonical typed JSON
+
+`BaseTypedRecord.to_json()` delegates to `TypedJsonMappingSerializer`. The
+canonical bytes are sorted, indented UTF-8 JSON with a terminal newline. Tuples
+are preserved by explicit Mothership typed-value markers. Nested
+`BaseTypedRecord` values are normalized through their typed mappings.
+
+A decoder may accept semantically equivalent JSON formatting supported by the
+Mothership deserializer. Re-encoding the reconstructed record produces the
+single canonical Mothership representation. Exact canonical-input rejection
+is not reimplemented in the SDK.
+
+Public boundary codecs retain the SDK's document-size check before delegating to
+record `from_json()` methods. Domain constructors then enforce collection,
+string, integer, and payload-byte limits.
+
+## Inline payload bytes
+
+`WorkflowInlinePayload.payload` is represented in its typed mapping as padded
+standard Base64. Decoding:
+
+1. requires an ASCII string;
+2. uses strict Base64 validation;
+3. requires canonical padded spelling by re-encoding;
+4. constructs the exact nominal payload record; and
+5. revalidates `byte_length` and `payload_sha256` against the decoded bytes.
+
+The SHA-256 covers raw owner payload bytes, not the Base64 text or surrounding
+SDK document.
+
+## Closed firing-result decoding
+
+`WorkflowFiringResultJsonCodec` admits exactly these `outcome` values:
+
+- `succeeded`;
+- `rejected`; and
+- `failed`.
+
+It first deserializes one Mothership typed mapping, rejects unknown or missing
+fields, selects one exact concrete result type through explicit branches, and
+calls that type's `from_dict()`. It never resolves a Python class name or
+consults a registry.
+
+## Identity and digest separation
+
+The SDK keeps three identities distinct:
+
+1. logical record identity derived from a versioned semantic projection;
+2. owner payload SHA-256 derived from raw owner bytes; and
+3. an optional transport or retained-document digest derived outside the SDK
+   record after canonical encoding.
+
+A record never embeds its own encoded-document digest, transport-envelope
+identity, credential, authority, machine path, or retention locator.
+
+## Codec adapters
+
+`projectkoios.workflow.sdk.serialization` retains concrete non-subclassable
+adapters for the existing consumer call sites:
 
 - `WorkflowFirerDescriptorJsonCodec`;
 - `WorkflowTransitionFirerBindingJsonCodec`;
@@ -19,145 +119,24 @@ non-subclassable codecs:
 - `WorkflowFiringResultJsonCodec`; and
 - `WorkflowIntegrationManifestJsonCodec`.
 
-The alpha defines no generic codec registry, runtime class-object dispatch, or
-universal public codec base.
+Except for closed-union result dispatch and the boundary size check, these are
+thin adapters over `BaseTypedRecord.to_json()` and `from_json()`.
 
-## Canonical JSON
+Effectful Task method descriptors, intents, and outcomes use the same standard
+typed-record representation. Their owning records validate operation names,
+implementation revision names, runtime correlation fields, and derived content
+identities directly; they do not introduce a private codec family or one-field
+identity wrapper hierarchy.
 
-Every codec emits one deterministic UTF-8 JSON object using the equivalent of:
+## Exclusions
 
-```python
-json.dumps(
-    document,
-    ensure_ascii=True,
-    allow_nan=False,
-    separators=(",", ":"),
-    sort_keys=True,
-).encode("utf-8")
-```
+This serialization contract does not define:
 
-A canonical document:
-
-- has one object at its root;
-- uses exact closed keys;
-- includes `schema_identity` and `sdk_contract_version`;
-- contains no floating-point values;
-- admits exact JSON integers while rejecting Boolean-as-integer values;
-- preserves semantically ordered arrays;
-- canonically sorts set-like collections;
-- rejects duplicates where uniqueness is required;
-- contains no unknown or missing fields; and
-- contains no UTF-8 BOM, leading whitespace, trailing whitespace, or trailing
-  bytes.
-
-## Inline payload bytes
-
-`WorkflowInlinePayload.payload` is represented as padded standard Base64:
-
-```python
-base64.b64encode(payload).decode("ascii")
-```
-
-Decoding uses strict validation:
-
-```python
-base64.b64decode(value, validate=True)
-```
-
-The decoder re-encodes the decoded bytes and requires exact equality with the
-supplied Base64 spelling. `payload_sha256` hashes the raw payload bytes, not the
-Base64 spelling or containing SDK document.
-
-## Schema and codec identities
-
-| Record | Schema identity | Codec identity |
-|---|---|---|
-| Firer descriptor | `projectkoios.workflow-sdk.firer-descriptor:1` | `projectkoios.workflow-sdk.firer-descriptor-json:1` |
-| Transition binding | `projectkoios.workflow-sdk.transition-firer-binding:1` | `projectkoios.workflow-sdk.transition-firer-binding-json:1` |
-| Firing request | `projectkoios.workflow-sdk.firing-request:1` | `projectkoios.workflow-sdk.firing-request-json:1` |
-| Firing result | `projectkoios.workflow-sdk.firing-result:1` | `projectkoios.workflow-sdk.firing-result-json:1` |
-| Integration manifest | `projectkoios.workflow-sdk.integration-manifest:1` | `projectkoios.workflow-sdk.integration-manifest-json:1` |
-
-The schema identity is stored inside the canonical document. Codec identity is
-exact boundary metadata supplied by the invoking operation and is not duplicated
-inside the document.
-
-## Closed firing-result representation
-
-`WorkflowFiringResultJsonCodec` admits exactly these `outcome` tags:
-
-- `succeeded`;
-- `rejected`; and
-- `failed`.
-
-Decoding uses explicit branches and exact SDK constructors. It never resolves a
-Python class name or consults a registry. Each variant has its own exact allowed
-field set; fields belonging to another variant are rejected instead of encoded
-as `null`.
-
-## Decoder sequence
-
-Before returning a record, every decoder must:
-
-1. reject empty or oversized input;
-2. reject a UTF-8 BOM;
-3. decode UTF-8 strictly;
-4. detect duplicate JSON keys;
-5. enforce maximum nesting depth;
-6. check the exact root schema and SDK version;
-7. reject unknown and missing keys;
-8. check exact scalar and collection types;
-9. validate Base64 and decoded-length bounds before constructing records;
-10. construct exact nominal SDK records;
-11. recompute all content identities, payload digests, and correlations; and
-12. re-encode the reconstructed record and require byte-for-byte equality.
-
-Malformed input fails closed and returns no partially trusted record.
-
-## Identity and digest separation
-
-The alpha distinguishes:
-
-1. **Logical record identity** — derived from a versioned semantic projection
-   that excludes the identity itself.
-2. **Owner payload SHA-256** — derived from raw inline owner bytes.
-3. **Encoded SDK document SHA-256** — derived from final canonical SDK JSON and
-   carried by a later transport or retention boundary, not embedded in the
-   encoded document.
-
-The required construction order is:
-
-```text
-owner bytes
-→ owner payload SHA-256
-→ SDK record and logical identity
-→ canonical SDK JSON
-→ encoded-document SHA-256
-→ transport
-```
-
-An SDK document must not directly or indirectly embed its own encoded-document
-digest, transport-envelope identity, or retention locator.
-
-## Canonical collection behavior
-
-- Input and output contracts, roles, and payloads preserve descriptor-declared
-  order.
-- Integration-manifest firer descriptors are unique and sorted by firer identity.
-- Reason and failure codes are unique and sorted lexically.
-- Evidence preserves descriptor-declared role order.
-- A decoded set-like collection that is not already canonical is rejected.
-
-## Alpha exclusions
-
-This encoding does not define:
-
-- a network protocol or RPC framing;
-- a retention-reference envelope;
-- large or private payload transfer;
-- credentials, authority grants, or sealed operational locators;
-- effect lifecycle messages;
+- RPC framing or a network protocol;
 - schema negotiation or additive readers;
-- compatibility with another SDK version; or
-- serialization of live firers, callables, Python classes, markings, service
-  clients, or persistence objects.
+- unbounded or private payload transfer;
+- host dispatch envelopes, queues, or effect-execution protocols;
+- credentials, authority grants, or operational capabilities;
+- serialization of live firers, callables, Python classes, CPN markings,
+  clients, or persistence objects; or
+- compatibility with the historical `0.1.0a1` bytes.

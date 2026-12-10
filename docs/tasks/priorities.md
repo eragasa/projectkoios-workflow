@@ -98,8 +98,8 @@ record unless the composition work exposes a concrete missing safety property.
 
 - [ ] Preserve the Simulations- and Ingestion-accepted
   [Task and Workflow source-contract candidate](integrations/task_workflow_source_contract_candidate.md)
-  as the exact documentation freeze for nominal `Task`, `AtomicTask(Task)`,
-  and `Workflow(Task)` contracts without expanding SDK `0.1.0a1`.
+  as the exact documentation freeze for concrete `Task` and
+  `Workflow(Task)` contracts without expanding SDK `0.1.0a1`.
 - [ ] Preserve the accepted
   [implementation plan](integrations/task_workflow_contract_implementation_plan.md),
   [frozen-alpha witness](integrations/task_workflow_slice_0_frozen_alpha_witness.md),
@@ -135,6 +135,13 @@ record unless the composition work exposes a concrete missing safety property.
   API and dependency direction.
 - [ ] Global multi-occurrence scheduler replay and complete CPN-bindings replay are
   deferred until a real owner requires them.
+- [ ] Explicit connection-adapter records are deferred until pinned owner
+  evidence requires a non-equal connection and supplies deterministic conversion
+  semantics and acceptance tests.
+- [ ] Adapter-only composition is deferred unless audit, security, or provenance
+  policy requires an adapter witness even for exactly equal endpoints.
+- [ ] Hierarchical execution is deferred unless a replacement architecture
+  decision explicitly retires the flat-executable-net invariant.
 
 ## Explicitly not prioritized
 

@@ -6,15 +6,15 @@
 classDiagram
     class CpnMarking {
         +identifier: CpnMarkingIdentifier
-        +definition_identifier: CpnDefinitionIdentifier
+        +definition_name: CpnDefinitionName
         +places
     }
     class CpnPlaceMarking {
-        +place_identifier: CpnPlaceIdentifier
+        +place_name: CpnPlaceName
         +tokens
     }
     class CpnToken {
-        +color_identifier: CpnColorIdentifier
+        +color_name: CpnColorName
         +value
         +token_identifier: CpnTokenIdentifier?
     }
@@ -26,7 +26,7 @@ classDiagram
         +from_json()
     }
     class CpnBinding {
-        +transition_identifier: CpnTransitionIdentifier
+        +transition_name: CpnTransitionName
         +variables
     }
     class CpnBindingVariable {

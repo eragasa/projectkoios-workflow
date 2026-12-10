@@ -15,8 +15,8 @@ import pytest
 from projectkoios.petrinet.cpn.marking.identifier import CpnMarkingIdentifier
 from projectkoios.petrinet.cpn.marking.state import CpnMarkingState
 from projectkoios.petrinet.cpn.markings import CpnMarking
-from projectkoios.petrinet.cpn.transition.identifier import (
-    CpnTransitionIdentifier,
+from projectkoios.petrinet.cpn.transition.name import (
+    CpnTransitionName,
 )
 from projectkoios.serialization.mapping_json import TypedJsonMappingSerializer
 from projectkoios.serialization.typed_values import SerializableValue
@@ -464,7 +464,7 @@ class TestDevelopmentRunCoordinator:
             place for place in state.current_marking.places if place.tokens
         )
         assert len(occupied) == 1
-        assert occupied[0].place_identifier.value == ("human_decision_required")
+        assert occupied[0].place_name.value == ("human_decision_required")
         assert len(occupied[0].tokens) == 1
         assert occupied[0].tokens[0].value.value == 2
         loaded = runtime_history.load(run_identity.value)
@@ -566,9 +566,7 @@ class TestDevelopmentRunCoordinator:
             replace(retained.requests[0], attempt=2),
             replace(
                 retained.requests[0],
-                dispatch_transition_identifier=CpnTransitionIdentifier(
-                    "dispatch_review"
-                ),
+                dispatch_transition_name=CpnTransitionName("dispatch_review"),
             ),
         ):
             with pytest.raises(
@@ -618,7 +616,7 @@ class TestDevelopmentRunCoordinator:
         )
         contradictory_firings[3] = replace(
             contradictory_firings[3],
-            transition_identifier=CpnTransitionIdentifier(
+            transition_name=CpnTransitionName(
                 "admit_review_no_blocking_findings"
             ),
         )

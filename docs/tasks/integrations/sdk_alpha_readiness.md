@@ -10,7 +10,7 @@ external owner repository imports it as a runtime dependency.
 - [x] Select `projectkoios-workflow` as the source repository.
 - [x] Select `sdk/` as a separate build root.
 - [x] Select `projectkoios-workflow-sdk` as the distribution.
-- [x] Select `projectkoios.workflow_sdk` as the public import root.
+- [x] Select `projectkoios.workflow.sdk` as the public import root.
 - [x] Select `0.1.0a1` as the initial target version.
 - [x] Limit alpha runtime dependencies to the Python standard library.
 - [x] Require nominal ABCs for runtime extension enforcement.

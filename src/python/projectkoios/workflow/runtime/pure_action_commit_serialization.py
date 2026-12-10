@@ -8,7 +8,7 @@ from typing import final
 from projectkoios.workflow.compilation import (
     ExperimentalWorkflowPureActionCpnPlanIdentity,
 )
-from projectkoios.workflow_sdk.identities import (
+from projectkoios.workflow.sdk.identities import (
     WorkflowFiringRequestIdentity,
     WorkflowFiringResultIdentity,
     WorkflowMarkingIdentity,

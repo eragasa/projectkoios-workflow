@@ -19,8 +19,8 @@ from projectkoios.workflow.compilation import (
     ExperimentalWorkflowPureActionInputPlan,
 )
 from projectkoios.workflow.core.identities import stable_identity
-from projectkoios.workflow_sdk.firing import WorkflowFiringRequest
-from projectkoios.workflow_sdk.payloads import WorkflowInlinePayload
+from projectkoios.workflow.sdk.firing import WorkflowFiringRequest
+from projectkoios.workflow.sdk.payloads import WorkflowInlinePayload
 
 _SOURCE_EVIDENCE_DOMAIN = (
     "projectkoios.workflow.experimental-pure-action-input-source-evidence:1"

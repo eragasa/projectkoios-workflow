@@ -2,13 +2,17 @@
 
 ## Status and authorization boundary
 
-This is the documentation-only implementation plan for the accepted
+This is a historical documentation-only implementation plan for the accepted
 [Task and Workflow source-contract candidate](task_workflow_source_contract_candidate.md).
-It maps that contract to the current repository without implementing it.
+The current unreleased implementation supersedes its pre-implementation status:
+the compiler consumes source `Workflow` values directly, and child-run contracts
+use `TaskContentIdentity`, constructor/method boundary identities, and port names
+rather than legacy definition revisions or port declarations. The remaining text
+records the earlier plan and does not describe the current source layout.
 
 The exact recommended future target is the existing distribution
 `projectkoios-workflow-sdk` at version `0.2.0a1`, under the existing
-`projectkoios.workflow_sdk` import root. This selects a documentation target; it
+`projectkoios.workflow.sdk` import root. This selects a documentation target; it
 does not change the package, accept the implementation, or publish an artifact.
 A distinct distribution or import root is out of scope unless owner review finds
 an unreconcilable compatibility conflict.
@@ -55,6 +59,32 @@ Opening this gate does **not** open the distinct public-API promotion, owner
 adapter/adoption, effectful integration, child runtime/lifecycle, commit/push,
 or release/deployment gates. Before public-API promotion, `0.2.0a1` work is an
 unreleased source candidate and is not an owner dependency.
+
+## Connection-policy selection and deferral
+
+The initial compiler target uses exact-only direct composition. A direct edge
+must preserve semantic kind, the complete payload contract when payload-bearing,
+and the exact CPN color name and definition. A mismatch is unsupported
+unless an explicit adapter Task is present; the compiler does not infer
+compatibility or conversion.
+
+Three broader alternatives remain deferred:
+
+1. **Explicit connection-adapter records** may be opened as a bounded future
+   slice only after pinned owner evidence identifies a required non-equal edge,
+   defines deterministic conversion semantics, and supplies owner acceptance
+   tests. This is the recommended extension when exact-only composition becomes
+   insufficient.
+2. **Adapter-only composition for all edges** remains deferred unless a future
+   audit, security, or provenance requirement demands a distinct witness for
+   edges whose contracts are already exactly equal.
+3. **Hierarchical execution** remains deferred behind an explicit replacement
+   of the flat-executable-net architecture. It is not an implementation shortcut
+   for unsupported direct connections.
+
+These alternatives are independent decisions, not successive implementation
+phases. None permits implicit schema, media, codec, size, color, or payload
+conversion.
 
 ## Current baselines that remain immutable
 
@@ -138,12 +168,12 @@ A separately versioned future SDK owns only standard-library contract types:
 
 | Future module | Owned surface |
 | --- | --- |
-| `projectkoios.workflow_sdk.identities` | New SDK-owned nominal/content identities; frozen alpha identities preserved |
-| `projectkoios.workflow_sdk.payloads` | Role-free Task payload contract and exact six-field domain-payload reference |
-| `projectkoios.workflow_sdk.definitions` | Closed Task/Workflow definitions, ports, routes, instances, mappings, and definition closure |
-| `projectkoios.workflow_sdk.source` | Nominal sealed `Task`, `AtomicTask(Task)`, and `Workflow(Task)` source classes |
-| `projectkoios.workflow_sdk.child_run` | Narrow creator/observer ABCs, commands, queries, closed results, admitted inputs, exports, relations, and conflicts |
-| future versioned serialization modules | Canonical codecs only for accepted candidate records |
+| `projectkoios.workflow.sdk.identities` | New SDK-owned nominal/content identities; frozen alpha identities preserved |
+| `projectkoios.workflow.sdk.payloads` | Role-free Task payload contract and exact six-field domain-payload reference |
+| `projectkoios.workflow.sdk.task` | Concrete Mothership-derived Task, boundary declarations, composition references and connections, child mapping, and Task records |
+| `projectkoios.workflow.sdk.workflow` | `Workflow(Task)` execution-boundary specialization |
+| `projectkoios.workflow.sdk.workflow.child` | Narrow creator/observer ABCs, commands, queries, closed results, admitted inputs, exports, relations, and conflicts |
+| `projectkoios.serialization` | The only typed-value and canonical JSON implementation used by SDK records |
 
 The SDK imports no service runtime, execution, persistence, compiler, CPN
 implementation, or owner package. Workflow service code may import the SDK.
@@ -371,8 +401,7 @@ alpha non-regression pass. No source Task classes or child ports yet.
 
 - implement definitions, routes, ports, instances, mappings, and explicit
   definition closure;
-- implement sealed snapshot-only `Task`, `AtomicTask(Task)`, and
-  `Workflow(Task)`;
+- implement concrete immutable `Task` and its `Workflow(Task)` execution-boundary specialization;
 - implement local-validation versus compiler-closure separation; and
 - reject mutable/live source state, route ambiguity, incomplete role coverage,
   kind mismatch, invalid ordinal/order, and definition cycles.

@@ -17,9 +17,9 @@ It is a baseline for future reviews.
 | core/schema | — | Not implemented; the current Petri-net pilot is not Project Koios core schema. |
 | runtime | — | Workflow-run runtime, persistence, and dispatch are not implemented. |
 | UI | — | Not implemented or owned here. |
-| Petri-net/backend | `src/python/projectkoios/petrinet/cpn/` | Unreleased canonical pure CPN kernel with actual `Cpn*` declarations in focused modules. |
+| Petri-net/backend | `python/src/projectkoios/petrinet/cpn/` | Unreleased canonical pure CPN kernel shipped by the standalone Workflow SDK distribution with actual `Cpn*` declarations in focused modules. |
 | adapters | `src/python/projectkoios/petrinet/snakes/` | Optional experimental exact-revision SNAKES adapter; production adoption is not authorized. |
-| tests | `tests/projectkoios/petrinet/cpn/`, `tests/projectkoios/petrinet/snakes/`, `tests/test__CpnNamingMigrationProvenance.py` | Canonical behavior, naming migration, restricted adapter, real-SNAKES parity, and historical provenance checks. |
+| tests | `python/tests/projectkoios/petrinet/cpn/`, `tests/projectkoios/petrinet/snakes/`, `tests/test__CpnNamingMigrationProvenance.py` | Canonical behavior, naming migration, restricted adapter, real-SNAKES parity, and historical provenance checks. |
 
 ## Observed dependency edges
 

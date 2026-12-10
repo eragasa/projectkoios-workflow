@@ -30,8 +30,7 @@ from projectkoios.workflow.runtime.pure_action_reservation import (
     ExperimentalWorkflowPureActionReserveStatus,
     ExperimentalWorkflowPureActionRevalidationStatus,
 )
-from projectkoios.workflow.worker import WorkflowWorkerIntegrationValidator
-from projectkoios.workflow_sdk.firing import (
+from projectkoios.workflow.sdk.firing import (
     Firer,
     WorkflowFiringFailed,
     WorkflowFiringRejected,
@@ -39,11 +38,12 @@ from projectkoios.workflow_sdk.firing import (
     WorkflowFiringResult,
     WorkflowFiringSucceeded,
 )
-from projectkoios.workflow_sdk.integration import WorkflowWorkerIntegration
-from projectkoios.workflow_sdk.serialization import (
+from projectkoios.workflow.sdk.integration import WorkflowWorkerIntegration
+from projectkoios.workflow.sdk.serialization import (
     WorkflowFiringRequestJsonCodec,
     WorkflowFiringResultJsonCodec,
 )
+from projectkoios.workflow.worker import WorkflowWorkerIntegrationValidator
 
 from ._validation import (
     reconstruct_authorized_inputs,
@@ -526,9 +526,7 @@ def _reconstruct_mapped_result(
         request_identity=value.request_identity,
         result_identity=value.result_identity,
         external_output_binding=CpnBinding(
-            transition_identifier=(
-                value.external_output_binding.transition_identifier
-            ),
+            transition_name=(value.external_output_binding.transition_name),
             variables=value.external_output_binding.variables,
         ),
         source_output=value.source_output,

@@ -29,7 +29,7 @@ from projectkoios.workflow.runtime import (
 from projectkoios.workflow.runtime import (
     _pure_action_reservation_repository as reservation_module,
 )
-from projectkoios.workflow_sdk.identities import (
+from projectkoios.workflow.sdk.identities import (
     WorkflowMarkingIdentity,
 )
 
@@ -63,7 +63,7 @@ def test_atomic_commit_consumes_reservation_and_advances_marking() -> None:
     )
     assert committed.commit is not None
     assert committed.commit.identity.value == (
-        "b63ec98d737c2de29733a6cc89d4c4e7254a2e35a1299f4cc277b95fa221b818"
+        "e72e6902184c1d9bed1421c1ef372d1b3b40a69a8b9bfe7b1cbb220c40ca2103"
     )
     assert (
         replayed.status is ExperimentalWorkflowPureActionCommitStatus.IDEMPOTENT

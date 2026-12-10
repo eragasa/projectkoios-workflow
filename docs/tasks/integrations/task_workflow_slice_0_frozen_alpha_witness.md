@@ -19,7 +19,7 @@ upload, tag, release, or deployment.
 | --- | --- |
 | Distribution | `projectkoios-workflow-sdk` |
 | Frozen contract/artifact version | `0.1.0a1` |
-| Import root | `projectkoios.workflow_sdk` |
+| Import root | `projectkoios.workflow.sdk` |
 | Public package-source pin | `fe600fa1b857cd030832b226a8e21e0a30f4f1b6` |
 | License-corrected build-source pin | `a103687d472ff37d367c150ef565b01d4df23e4a` |
 | Corrected reproducible wheel | `projectkoios_workflow_sdk-0.1.0a1-py3-none-any.whl` |
@@ -96,13 +96,13 @@ Development requirements remain extra-only.
 The installed wheel imports these modules under `python -I`:
 
 ```text
-projectkoios.workflow_sdk
-projectkoios.workflow_sdk._validation
-projectkoios.workflow_sdk.firing
-projectkoios.workflow_sdk.identities
-projectkoios.workflow_sdk.integration
-projectkoios.workflow_sdk.payloads
-projectkoios.workflow_sdk.serialization
+projectkoios.workflow.sdk
+projectkoios.workflow.sdk._validation
+projectkoios.workflow.sdk.firing
+projectkoios.workflow.sdk.identities
+projectkoios.workflow.sdk.integration
+projectkoios.workflow.sdk.payloads
+projectkoios.workflow.sdk.serialization
 ```
 
 `py.typed` is a package-data marker, not an importable module. The package root

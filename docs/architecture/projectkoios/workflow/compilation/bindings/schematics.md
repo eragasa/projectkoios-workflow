@@ -5,23 +5,27 @@
 ```mermaid
 flowchart TD
     P[WorkflowExecutionPlan]
-    A[Atomic Task descriptors]
-    C[Workflow-backed Task child targets]
-    F[Exact firer/lifecycle descriptors]
-    D[Exact child-plan deployments]
+    PB[Plan-selected pure bindings]
+    EB[Plan-selected effectful bindings]
+    CB[Plan-selected child Workflow bindings]
+    PD[Pure deployment descriptors]
+    CD[Child-plan deployment descriptors]
     L[WorkflowExecutionBindingsConstructor]
     B[WorkflowExecutionBindings]
-    R[WorkflowEngine]
+    EI[Effectful method intent construction]
+    EH[Owner-controlled effect host]
 
-    P --> L
-    A --> L
-    C --> L
-    F --> L
-    D --> L
+    P --> PB
+    P --> EB
+    P --> CB
+    PB --> L
+    CB --> L
+    PD --> L
+    CD --> L
     L --> B
-    B --> R
+    EB --> EI
+    EI -. outside Workflow deployment binding .-> EH
 ```
 
-Durable bindings contain descriptor identities and opaque handles only. Live
-implementations and provider-specific resources remain outside retained plans
-and compact runtime state.
+Workflow deployment bindings cover only Workflow-controlled pure and child
+linkage. Effectful host placement and execution remain outside this artifact.

@@ -16,7 +16,7 @@ from projectkoios.workflow.runtime import (
     ExperimentalWorkflowPureActionCommitIdentity,
     ExperimentalWorkflowPureActionCommitRecord,
 )
-from projectkoios.workflow_sdk.identities import WorkflowMarkingIdentity
+from projectkoios.workflow.sdk.identities import WorkflowMarkingIdentity
 
 from .pure_action_cpn_replay_bundle import (
     ExperimentalWorkflowPureActionCpnReplayBundleIdentity,

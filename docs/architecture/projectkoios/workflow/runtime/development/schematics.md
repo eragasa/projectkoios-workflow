@@ -31,7 +31,7 @@ classDiagram
         +identity
         +kind
         +attempt
-        +dispatch_transition_identifier
+        +dispatch_transition_name
     }
     class DevelopmentEffectResult {
         +identity
@@ -39,7 +39,7 @@ classDiagram
         +outcome
     }
     class DevelopmentFiringRecord {
-        +transition_identifier
+        +transition_name
         +predecessor_marking_identifier
         +successor_marking
     }

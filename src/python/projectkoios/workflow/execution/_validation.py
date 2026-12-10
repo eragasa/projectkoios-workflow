@@ -13,8 +13,8 @@ from projectkoios.workflow.runtime.pure_action_reservation import (
     ExperimentalWorkflowPureActionReservationResult,
     ExperimentalWorkflowPureActionReserveStatus,
 )
-from projectkoios.workflow_sdk.firing import WorkflowFiringRequest
-from projectkoios.workflow_sdk.serialization import (
+from projectkoios.workflow.sdk.firing import WorkflowFiringRequest
+from projectkoios.workflow.sdk.serialization import (
     WorkflowFiringRequestJsonCodec,
 )
 

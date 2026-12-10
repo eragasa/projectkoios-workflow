@@ -4,8 +4,10 @@
 
 Define the common composition language needed to break owner monoliths into
 cohesive durable units without moving owner semantics into Workflow. A parent
-Workflow sees only Tasks. A Workflow is itself a composite Task and therefore
-may be invoked by a parent while retaining a distinct child Workflow run.
+Task sees only child Tasks. Any Task may be structurally composite. `Workflow`
+is the sole Task specialization and denotes a separately compiled and persisted
+execution boundary, so a parent invocation creates a distinct child Workflow
+run.
 
 This task selects terminology and semantic boundaries before selecting a final
 Python API. It does not add `Task` or `Workflow` to the released SDK alpha. The
@@ -35,9 +37,12 @@ force every owner into a child Workflow, or turn internal stages into Tasks.
 ## Required semantic model
 
 - [x] Define `Task` as the parent-visible unit of work.
-- [x] Define `Workflow` as a composite specialization of `Task`.
-- [x] Require a Workflow composition to contain Task instances; do not create a
-  second parent-facing collection named child workflows.
+- [x] Define `Workflow` as the sole `Task` specialization and as a separately
+  compiled and persisted execution boundary.
+- [x] Permit ordinary Tasks to be leaf or composite mini-CPNs through their
+  parent-local immutable child Task mapping.
+- [x] Require Task composition to contain Task values; do not create a second
+  parent-facing collection named child workflows.
 - [x] When a Task is backed by a Workflow, create and retain a distinct child
   Workflow run rather than executing the child graph inside the parent run.
 - [x] Distinguish reusable Task definition, definition-/plan-scoped Task
@@ -49,6 +54,48 @@ force every owner into a child Workflow, or turn internal stages into Tasks.
   parent definition.
 - [x] Reject direct and indirect self-nesting in the retained definition closure.
 
+## Composition vocabulary
+
+- **Boundary** and **port** name static declarations only.
+- **Binding** is a supplied value or immutable reference for a declared input.
+- **Invocation** is an authored request to a declared method.
+- **Reference** is an immutable authored endpoint or terminal-result reference.
+- **Connection** is a parent-local composition edge between references.
+
+Boundary identities never include the enclosing Task identity. Task content
+identity includes its boundary declarations. Bindings, invocations, references,
+and connections are not fields of a boundary declaration.
+
+## Selected connection rule and deferred alternatives
+
+The selected initial rule is exact-only direct composition:
+
+- control connects only to control;
+- payload-bearing ports connect only when their complete payload contracts are
+  equal;
+- connected ports use equal CPN color names and color definitions; and
+- any difference requires an explicit adapter Task rather than inferred
+  conversion, subtyping, or coercion.
+
+The following are deferred alternatives, not maturity stages that the project is
+expected to traverse:
+
+- [ ] **Explicit connection-adapter records** are deferred until pinned owner
+  evidence demonstrates a required connection between non-equal contracts or
+  colors and the owner supplies deterministic conversion and acceptance
+  semantics. This is the preferred future extension when a real mismatch must
+  be supported.
+- [ ] **Adapter-only composition for every edge** is deferred indefinitely. It
+  may be reconsidered only if an audit, security, or provenance policy requires
+  a distinct adapter witness even for exactly equal endpoints. It is not the
+  default evolution path because it adds records without changing semantics.
+- [ ] **Hierarchical execution instead of flat composition** is deferred behind
+  a replacement architecture decision. It may be reconsidered only if the
+  accepted flat-net invariant is explicitly retired; it is not a fallback for
+  a connection mismatch.
+
+No deferred alternative authorizes compiler-inferred compatibility.
+
 ## Definition and execution separation
 
 - [x] Represent Task definitions and instances as immutable bounded values.
@@ -58,7 +105,7 @@ force every owner into a child Workflow, or turn internal stages into Tasks.
 - [x] Permit owner-controlled Task specializations such as QE and VASP without
   moving backend fields into the generic SDK.
 - [x] Treat the existing SDK `Firer` as the validated owner boundary for one
-  pure atomic Task.
+  pure Task.
 - [ ] Encapsulate the current durable pure-action services as the execution
   strategy for a pure Task only after the common Task contract is implemented.
 - [x] Keep effectful Task execution behind the separate effectful-integration
@@ -153,9 +200,7 @@ Workflow-owned requirements and promotion blockers, not KSD responsibilities.
 The clean immutable Simulations and Ingestion inventories opened the
 common-contract review/freeze, and both owners accepted the exact
 [source-contract candidate](task_workflow_source_contract_candidate.md).
-That candidate freezes the future nominal `Task`, `AtomicTask(Task)`, and
-`Workflow(Task)` source direction with validated non-overridable definition
-construction. Implementation, public-API promotion, versioned compatibility,
+That candidate freezes the future concrete `Task` and `Workflow(Task)` source direction with explicit class-owned validation and standard Project Koios serialization. Implementation, public-API promotion, versioned compatibility,
 and owner adoption remain separately gated; standalone SDK `0.1.0a1` remains
 pure-firing only.
 

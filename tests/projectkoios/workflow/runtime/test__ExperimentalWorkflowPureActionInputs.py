@@ -34,7 +34,7 @@ from projectkoios.workflow.runtime import (
     ExperimentalWorkflowPureActionInputSourceReference,
     ExperimentalWorkflowPureActionReserveStatus,
 )
-from projectkoios.workflow_sdk.identities import (
+from projectkoios.workflow.sdk.identities import (
     WorkflowPayloadCodecIdentity,
 )
 

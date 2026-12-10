@@ -5,13 +5,13 @@ from __future__ import annotations
 from dataclasses import replace
 
 import pytest
-from projectkoios.petrinet.cpn.arc.identifier import CpnArcIdentifier
+from projectkoios.petrinet.cpn.arc.name import CpnArcName
 from projectkoios.petrinet.cpn.binding.variable.name import (
     CpnBindingVariableName,
 )
-from projectkoios.petrinet.cpn.color.identifier import CpnColorIdentifier
-from projectkoios.petrinet.cpn.definition.identifier import (
-    CpnDefinitionIdentifier,
+from projectkoios.petrinet.cpn.color.name import CpnColorName
+from projectkoios.petrinet.cpn.definition.name import (
+    CpnDefinitionName,
 )
 from projectkoios.petrinet.cpn.definitions import (
     CpnArcDefinition,
@@ -38,13 +38,13 @@ from projectkoios.petrinet.cpn.markings import (
     CpnMarking,
     CpnPlaceMarking,
 )
-from projectkoios.petrinet.cpn.place.identifier import CpnPlaceIdentifier
+from projectkoios.petrinet.cpn.place.name import CpnPlaceName
 from projectkoios.petrinet.cpn.token.identifier import CpnTokenIdentifier
 from projectkoios.petrinet.cpn.transition.firer.service import (
     CpnTransitionFirer,
 )
-from projectkoios.petrinet.cpn.transition.identifier import (
-    CpnTransitionIdentifier,
+from projectkoios.petrinet.cpn.transition.name import (
+    CpnTransitionName,
 )
 from projectkoios.petrinet.cpn.values import (
     CpnToken,
@@ -88,21 +88,21 @@ def _convert_audit(
     enumerated = SnakesModeToCpnBindingConverter().enumerate(definition, active)
     converter = SnakesFiringToCpnConverter()
     selected = converter.select_mode(
-        firing_input.transition_identifier.value,
+        firing_input.transition_name.value,
         firing_input.selected_binding,
         active,
         enumerated,
     )
     converter.prepare_fire(
-        firing_input.transition_identifier.value,
+        firing_input.transition_name.value,
         selected,
         active,
     )
-    active.net.transition(firing_input.transition_identifier.value).fire(
+    active.net.transition(firing_input.transition_name.value).fire(
         selected.substitution
     )
     observed = converter.convert_audit(
-        firing_input.transition_identifier.value,
+        firing_input.transition_name.value,
         canonical,
         selected,
         active,
@@ -113,7 +113,7 @@ def _convert_audit(
 def test__merged_inputs__convert_full_consumed_and_read_coordinates() -> None:
     definition = _merged_arc_definition()
     token = CpnToken(
-        definition.colors[0].identifier,
+        definition.colors[0].name,
         CpnValue(CpnValueKind.INTEGER, 7),
     )
 
@@ -140,7 +140,7 @@ def test__inhibitor_and_output__convert_complete_audit() -> None:
 
     output_definition = _identified_token_definition()
     token = CpnToken(
-        output_definition.colors[0].identifier,
+        output_definition.colors[0].name,
         CpnValue(CpnValueKind.STRING, "token-1"),
         token_identifier=CpnTokenIdentifier("token-1"),
     )
@@ -156,37 +156,37 @@ def test__output_coordinate__is_disjoint_from_colliding_predecessor_key() -> (
     None
 ):
     color = CpnColorDefinition(
-        CpnColorIdentifier("color"),
+        CpnColorName("color"),
         (CpnValueKind.STRING,),
     )
     place = CpnPlaceDefinition(
-        CpnPlaceIdentifier("output:t:a"),
-        (color.identifier,),
+        CpnPlaceName("output:t:a"),
+        (color.name,),
     )
     variable = CpnBindingVariableName("value")
     transition = CpnTransitionDefinition(
-        CpnTransitionIdentifier("t"),
+        CpnTransitionName("t"),
         (variable,),
         (),
         CpnGuardExpression(CpnGuardOperator.TRUE),
     )
     read_arc = CpnArcDefinition(
-        CpnArcIdentifier("read"),
-        place.identifier,
-        transition.identifier,
+        CpnArcName("read"),
+        place.name,
+        transition.name,
         CpnInputInscription(
             CpnInputMode.READ,
-            (CpnTokenPattern(variable, (color.identifier,)),),
+            (CpnTokenPattern(variable, (color.name,)),),
         ),
     )
     output_arc = CpnArcDefinition(
-        CpnArcIdentifier("a"),
-        place.identifier,
-        transition.identifier,
+        CpnArcName("a"),
+        place.name,
+        transition.name,
         output_inscription=CpnOutputInscription(
             (
                 CpnTokenTemplate(
-                    color.identifier,
+                    color.name,
                     CpnValueExpression(
                         CpnValueExpressionKind.VARIABLE,
                         variable_name=variable,
@@ -196,28 +196,28 @@ def test__output_coordinate__is_disjoint_from_colliding_predecessor_key() -> (
         ),
     )
     definition = CpnDefinition(
-        CpnDefinitionIdentifier("coordinate-collision"),
+        CpnDefinitionName("coordinate-collision"),
         (color,),
         (place,),
         (transition,),
         (read_arc, output_arc),
-        (transition.identifier,),
+        (transition.name,),
     )
     token = CpnToken(
-        color.identifier,
+        color.name,
         CpnValue(CpnValueKind.STRING, "retained"),
     )
     marking = CpnMarking(
         CpnMarkingIdentifier("collision-start"),
-        definition.identifier,
-        (CpnPlaceMarking(place.identifier, (token,)),),
+        definition.name,
+        (CpnPlaceMarking(place.name, (token,)),),
     )
 
     canonical, observed, fired = _convert_audit(definition, marking)
 
     assert canonical.audit is not None
     assert observed == canonical.audit
-    wrappers = tuple(fired.net.place(place.identifier.value).tokens)
+    wrappers = tuple(fired.net.place(place.name.value).tokens)
     assert tuple(wrapper.occurrence_key for wrapper in wrappers) == (
         "output:t:a:00000000000000000000",
         "output:t:a:00000000000000000000",
@@ -231,7 +231,7 @@ def test__output_coordinate__is_disjoint_from_colliding_predecessor_key() -> (
 def test__wrong_input_coordinates__fail_even_when_successor_is_equal() -> None:
     definition = _merged_arc_definition()
     token = CpnToken(
-        definition.colors[0].identifier,
+        definition.colors[0].name,
         CpnValue(CpnValueKind.INTEGER, 7),
     )
     marking = _one_place_marking(definition, (token, token))
@@ -240,7 +240,7 @@ def test__wrong_input_coordinates__fail_even_when_successor_is_equal() -> None:
     translation = constructed.transition_demands[0]
     wrong_input = replace(
         translation.inputs[0],
-        arc_identifier=CpnArcIdentifier("b-read"),
+        arc_name=CpnArcName("b-read"),
     )
     tampered = ConstructedSnakesNet(
         constructed.net,
@@ -270,7 +270,7 @@ def test__wrong_input_coordinates__fail_even_when_successor_is_equal() -> None:
 def test__wrong_output_coordinates__fail_even_when_successor_is_equal() -> None:
     definition = _identified_token_definition()
     token = CpnToken(
-        definition.colors[0].identifier,
+        definition.colors[0].name,
         CpnValue(CpnValueKind.STRING, "token-1"),
         token_identifier=CpnTokenIdentifier("token-1"),
     )

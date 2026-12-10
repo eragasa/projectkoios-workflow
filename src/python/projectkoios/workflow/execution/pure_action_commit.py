@@ -37,7 +37,7 @@ from projectkoios.workflow.runtime import (
     ExperimentalWorkflowPureActionReservationResult,
     ExperimentalWorkflowPureActionReservationService,
 )
-from projectkoios.workflow_sdk.identities import (
+from projectkoios.workflow.sdk.identities import (
     WorkflowFiringRequestIdentity,
     WorkflowFiringResultIdentity,
     WorkflowMarkingIdentity,

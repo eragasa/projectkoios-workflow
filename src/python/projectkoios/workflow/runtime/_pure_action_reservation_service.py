@@ -8,7 +8,7 @@ from projectkoios.workflow.compilation import (
     ExperimentalWorkflowPureActionCpnPlan,
     experimental_shadow_cpn_execution_profile,
 )
-from projectkoios.workflow_sdk.identities import WorkflowNetInstanceIdentity
+from projectkoios.workflow.sdk.identities import WorkflowNetInstanceIdentity
 
 from ._pure_action_reservation_port import (
     ExperimentalWorkflowPureActionReservationRepository,

@@ -3,16 +3,16 @@
 from __future__ import annotations
 
 import pytest
-from projectkoios.petrinet.cpn.arc.identifier import CpnArcIdentifier
+from projectkoios.petrinet.cpn.arc.name import CpnArcName
 from projectkoios.petrinet.cpn.binding.selector.service import (
     CpnBindingSelector,
 )
 from projectkoios.petrinet.cpn.binding.variable.name import (
     CpnBindingVariableName,
 )
-from projectkoios.petrinet.cpn.color.identifier import CpnColorIdentifier
-from projectkoios.petrinet.cpn.definition.identifier import (
-    CpnDefinitionIdentifier,
+from projectkoios.petrinet.cpn.color.name import CpnColorName
+from projectkoios.petrinet.cpn.definition.name import (
+    CpnDefinitionName,
 )
 from projectkoios.petrinet.cpn.definitions import (
     CpnArcDefinition,
@@ -41,7 +41,7 @@ from projectkoios.petrinet.cpn.markings import (
     CpnMarking,
     CpnPlaceMarking,
 )
-from projectkoios.petrinet.cpn.place.identifier import CpnPlaceIdentifier
+from projectkoios.petrinet.cpn.place.name import CpnPlaceName
 from projectkoios.petrinet.cpn.selection.result.record import (
     CpnSelectionOutcomeKind,
 )
@@ -49,8 +49,8 @@ from projectkoios.petrinet.cpn.token.identifier import CpnTokenIdentifier
 from projectkoios.petrinet.cpn.transition.enabler.service import (
     CpnTransitionEnabler,
 )
-from projectkoios.petrinet.cpn.transition.identifier import (
-    CpnTransitionIdentifier,
+from projectkoios.petrinet.cpn.transition.name import (
+    CpnTransitionName,
 )
 from projectkoios.petrinet.cpn.values import (
     CpnToken,
@@ -70,24 +70,22 @@ def _variable(name: str) -> CpnValueExpression:
 
 def _cycle_definition() -> CpnDefinition:
     color = CpnColorDefinition(
-        CpnColorIdentifier("attempt"),
+        CpnColorName("attempt"),
         (CpnValueKind.INTEGER,),
     )
     architecture = CpnPlaceDefinition(
-        CpnPlaceIdentifier("architecture"), (color.identifier,)
+        CpnPlaceName("architecture"), (color.name,)
     )
-    review = CpnPlaceDefinition(
-        CpnPlaceIdentifier("review"), (color.identifier,)
-    )
+    review = CpnPlaceDefinition(CpnPlaceName("review"), (color.name,))
     attempt = CpnBindingVariableName("attempt")
     submit = CpnTransitionDefinition(
-        CpnTransitionIdentifier("submit"),
+        CpnTransitionName("submit"),
         (attempt,),
         (),
         CpnGuardExpression(CpnGuardOperator.TRUE),
     )
     revise = CpnTransitionDefinition(
-        CpnTransitionIdentifier("revise"),
+        CpnTransitionName("revise"),
         (attempt,),
         (),
         CpnGuardExpression(CpnGuardOperator.TRUE),
@@ -99,12 +97,12 @@ def _cycle_definition() -> CpnDefinition:
         transition: CpnTransitionDefinition,
     ) -> CpnArcDefinition:
         return CpnArcDefinition(
-            CpnArcIdentifier(name),
-            place.identifier,
-            transition.identifier,
+            CpnArcName(name),
+            place.name,
+            transition.name,
             CpnInputInscription(
                 CpnInputMode.CONSUME,
-                (CpnTokenPattern(attempt, (color.identifier,)),),
+                (CpnTokenPattern(attempt, (color.name,)),),
             ),
         )
 
@@ -114,16 +112,16 @@ def _cycle_definition() -> CpnDefinition:
         transition: CpnTransitionDefinition,
     ) -> CpnArcDefinition:
         return CpnArcDefinition(
-            CpnArcIdentifier(name),
-            place.identifier,
-            transition.identifier,
+            CpnArcName(name),
+            place.name,
+            transition.name,
             output_inscription=CpnOutputInscription(
-                (CpnTokenTemplate(color.identifier, _variable("attempt")),)
+                (CpnTokenTemplate(color.name, _variable("attempt")),)
             ),
         )
 
     return CpnDefinition(
-        CpnDefinitionIdentifier("development-cycle"),
+        CpnDefinitionName("development-cycle"),
         (color,),
         (architecture, review),
         (submit, revise),
@@ -133,7 +131,7 @@ def _cycle_definition() -> CpnDefinition:
             input_arc("revise-input", review, revise),
             output_arc("revise-output", architecture, revise),
         ),
-        (submit.identifier, revise.identifier),
+        (submit.name, revise.name),
     )
 
 
@@ -141,15 +139,13 @@ def _initial_marking(
     definition: CpnDefinition,
 ) -> CpnMarking:
     token = CpnToken(
-        definition.colors[0].identifier,
+        definition.colors[0].name,
         CpnValue(CpnValueKind.INTEGER, 1),
     )
-    places = {
-        place.identifier.value: place.identifier for place in definition.places
-    }
+    places = {place.name.value: place.name for place in definition.places}
     return CpnMarking(
         CpnMarkingIdentifier("cycle-start"),
-        definition.identifier,
+        definition.name,
         (
             CpnPlaceMarking(places["architecture"], (token,)),
             CpnPlaceMarking(places["review"], ()),
@@ -167,13 +163,13 @@ def _firing_input(
     assert selection.selected_binding is not None
     return CpnFiringInput(
         definition,
-        selection.selected_binding.transition_identifier,
+        selection.selected_binding.transition_name,
         marking,
         enablement,
         selection,
         selection.selected_binding,
         None,
-        CpnBinding(selection.selected_binding.transition_identifier, ()),
+        CpnBinding(selection.selected_binding.transition_name, ()),
     )
 
 
@@ -184,14 +180,14 @@ def test__cycle__reconstructs_real_snakes_net_after_every_firing() -> None:
 
     initial_bindings = engine.enabled_bindings(definition, initial)
     assert tuple(
-        binding.transition_identifier.value for binding in initial_bindings
+        binding.transition_name.value for binding in initial_bindings
     ) == ("submit",)
 
     submitted = engine.fire(_firing_input(definition, initial))
     assert submitted.outcome is CpnFiringOutcomeKind.SUCCESS
     assert submitted.successor_marking is not None
     submitted_places = {
-        place.place_identifier.value: place.tokens
+        place.place_name.value: place.tokens
         for place in submitted.successor_marking.places
     }
     assert submitted_places["architecture"] == ()
@@ -201,7 +197,7 @@ def test__cycle__reconstructs_real_snakes_net_after_every_firing() -> None:
         definition, submitted.successor_marking
     )
     assert tuple(
-        binding.transition_identifier.value for binding in review_bindings
+        binding.transition_name.value for binding in review_bindings
     ) == ("revise",)
 
     revised = engine.fire(
@@ -210,7 +206,7 @@ def test__cycle__reconstructs_real_snakes_net_after_every_firing() -> None:
     assert revised.outcome is CpnFiringOutcomeKind.SUCCESS
     assert revised.successor_marking is not None
     revised_places = {
-        place.place_identifier.value: place.tokens
+        place.place_name.value: place.tokens
         for place in revised.successor_marking.places
     }
     assert len(revised_places["architecture"]) == 1
@@ -220,23 +216,23 @@ def test__cycle__reconstructs_real_snakes_net_after_every_firing() -> None:
 
 def _development_cycle_definition() -> CpnDefinition:
     color = CpnColorDefinition(
-        CpnColorIdentifier("architecture-attempt"),
+        CpnColorName("architecture-attempt"),
         (CpnValueKind.INTEGER,),
     )
     places = tuple(
-        CpnPlaceDefinition(CpnPlaceIdentifier(name), (color.identifier,))
+        CpnPlaceDefinition(CpnPlaceName(name), (color.name,))
         for name in ("architecture", "review", "implementation")
     )
-    place_by_name = {item.identifier.value: item for item in places}
+    place_by_name = {item.name.value: item for item in places}
     attempt = CpnBindingVariableName("attempt")
     submit = CpnTransitionDefinition(
-        CpnTransitionIdentifier("submit"),
+        CpnTransitionName("submit"),
         (attempt,),
         (),
         CpnGuardExpression(CpnGuardOperator.TRUE),
     )
     revise = CpnTransitionDefinition(
-        CpnTransitionIdentifier("revise"),
+        CpnTransitionName("revise"),
         (attempt,),
         (),
         CpnGuardExpression(
@@ -249,7 +245,7 @@ def _development_cycle_definition() -> CpnDefinition:
         ),
     )
     approve = CpnTransitionDefinition(
-        CpnTransitionIdentifier("approve"),
+        CpnTransitionName("approve"),
         (attempt,),
         (),
         CpnGuardExpression(
@@ -268,12 +264,12 @@ def _development_cycle_definition() -> CpnDefinition:
         transition: CpnTransitionDefinition,
     ) -> CpnArcDefinition:
         return CpnArcDefinition(
-            CpnArcIdentifier(name),
-            place_by_name[place_name].identifier,
-            transition.identifier,
+            CpnArcName(name),
+            place_by_name[place_name].name,
+            transition.name,
             CpnInputInscription(
                 CpnInputMode.CONSUME,
-                (CpnTokenPattern(attempt, (color.identifier,)),),
+                (CpnTokenPattern(attempt, (color.name,)),),
             ),
         )
 
@@ -284,17 +280,17 @@ def _development_cycle_definition() -> CpnDefinition:
         expression: CpnValueExpression,
     ) -> CpnArcDefinition:
         return CpnArcDefinition(
-            CpnArcIdentifier(name),
-            place_by_name[place_name].identifier,
-            transition.identifier,
+            CpnArcName(name),
+            place_by_name[place_name].name,
+            transition.name,
             output_inscription=CpnOutputInscription(
-                (CpnTokenTemplate(color.identifier, expression),)
+                (CpnTokenTemplate(color.name, expression),)
             ),
         )
 
     transitions = (submit, revise, approve)
     return CpnDefinition(
-        CpnDefinitionIdentifier("reviewed-development-cycle"),
+        CpnDefinitionName("reviewed-development-cycle"),
         (color,),
         places,
         transitions,
@@ -319,23 +315,23 @@ def _development_cycle_definition() -> CpnDefinition:
                 _variable("attempt"),
             ),
         ),
-        tuple(item.identifier for item in transitions),
+        tuple(item.name for item in transitions),
     )
 
 
 def test__development_cycle__revises_then_advances_to_implementation() -> None:
     definition = _development_cycle_definition()
     token = CpnToken(
-        definition.colors[0].identifier,
+        definition.colors[0].name,
         CpnValue(CpnValueKind.INTEGER, 1),
     )
     marking = CpnMarking(
         CpnMarkingIdentifier("development-start"),
-        definition.identifier,
+        definition.name,
         tuple(
             CpnPlaceMarking(
-                place.identifier,
-                (token,) if place.identifier.value == "architecture" else (),
+                place.name,
+                (token,) if place.name.value == "architecture" else (),
             )
             for place in definition.places
         ),
@@ -350,7 +346,7 @@ def test__development_cycle__revises_then_advances_to_implementation() -> None:
 
     for transition_name, occupied_place, attempt in expected:
         bindings = engine.enabled_bindings(definition, marking)
-        assert tuple(item.transition_identifier.value for item in bindings) == (
+        assert tuple(item.transition_name.value for item in bindings) == (
             transition_name,
         )
         result = engine.fire(_firing_input(definition, marking))
@@ -358,7 +354,7 @@ def test__development_cycle__revises_then_advances_to_implementation() -> None:
         marking = result.successor_marking
         occupied = tuple(place for place in marking.places if place.tokens)
         assert len(occupied) == 1
-        assert occupied[0].place_identifier.value == occupied_place
+        assert occupied[0].place_name.value == occupied_place
         assert occupied[0].tokens[0].value.value == attempt
 
 
@@ -379,69 +375,67 @@ def _one_place_marking(
 ) -> CpnMarking:
     return CpnMarking(
         CpnMarkingIdentifier(identity),
-        definition.identifier,
-        (CpnPlaceMarking(definition.places[0].identifier, tokens),),
+        definition.name,
+        (CpnPlaceMarking(definition.places[0].name, tokens),),
     )
 
 
 def _merged_arc_definition() -> CpnDefinition:
     color = CpnColorDefinition(
-        CpnColorIdentifier("number"),
+        CpnColorName("number"),
         (CpnValueKind.INTEGER,),
     )
-    place = CpnPlaceDefinition(
-        CpnPlaceIdentifier("shared"), (color.identifier,)
-    )
+    place = CpnPlaceDefinition(CpnPlaceName("shared"), (color.name,))
     variables = tuple(CpnBindingVariableName(name) for name in ("x", "y", "z"))
     transition = CpnTransitionDefinition(
-        CpnTransitionIdentifier("merge"),
+        CpnTransitionName("merge"),
         variables,
         (),
         CpnGuardExpression(CpnGuardOperator.TRUE),
     )
     consume = CpnArcDefinition(
-        CpnArcIdentifier("a-consume"),
-        place.identifier,
-        transition.identifier,
+        CpnArcName("a-consume"),
+        place.name,
+        transition.name,
         CpnInputInscription(
             CpnInputMode.CONSUME,
-            (CpnTokenPattern(variables[0], (color.identifier,)),),
+            (CpnTokenPattern(variables[0], (color.name,)),),
         ),
     )
     read = CpnArcDefinition(
-        CpnArcIdentifier("b-read"),
-        place.identifier,
-        transition.identifier,
+        CpnArcName("b-read"),
+        place.name,
+        transition.name,
         CpnInputInscription(
             CpnInputMode.READ,
             (
-                CpnTokenPattern(variables[1], (color.identifier,)),
-                CpnTokenPattern(variables[2], (color.identifier,)),
+                CpnTokenPattern(variables[1], (color.name,)),
+                CpnTokenPattern(variables[2], (color.name,)),
             ),
         ),
     )
     output = CpnArcDefinition(
-        CpnArcIdentifier("c-output"),
-        place.identifier,
-        transition.identifier,
+        CpnArcName("c-output"),
+        place.name,
+        transition.name,
         output_inscription=CpnOutputInscription(
-            (CpnTokenTemplate(color.identifier, _variable("x")),)
+            (CpnTokenTemplate(color.name, _variable("x")),)
         ),
     )
     return CpnDefinition(
-        CpnDefinitionIdentifier("merged-arcs"),
+        CpnDefinitionName("merged-arcs"),
         (color,),
         (place,),
         (transition,),
         (consume, read, output),
-        (transition.identifier,),
+        (transition.name,),
     )
 
 
 def test__merged_arcs__preserve_anonymous_multiplicity_and_read_rules() -> None:
     definition = _merged_arc_definition()
     token = CpnToken(
-        definition.colors[0].identifier,
+        definition.colors[0].name,
         CpnValue(CpnValueKind.INTEGER, 7),
     )
     marking = _one_place_marking(definition, (token, token))
@@ -462,42 +456,40 @@ def test__merged_arcs__preserve_anonymous_multiplicity_and_read_rules() -> None:
 
 def _identified_token_definition() -> CpnDefinition:
     color = CpnColorDefinition(
-        CpnColorIdentifier("identity"),
+        CpnColorName("identity"),
         (CpnValueKind.STRING,),
     )
-    place = CpnPlaceDefinition(
-        CpnPlaceIdentifier("identified"), (color.identifier,)
-    )
+    place = CpnPlaceDefinition(CpnPlaceName("identified"), (color.name,))
     variable = CpnBindingVariableName("identity")
     transition = CpnTransitionDefinition(
-        CpnTransitionIdentifier("round-trip"),
+        CpnTransitionName("round-trip"),
         (variable,),
         (),
         CpnGuardExpression(CpnGuardOperator.TRUE),
     )
     return CpnDefinition(
-        CpnDefinitionIdentifier("identified-token"),
+        CpnDefinitionName("identified-token"),
         (color,),
         (place,),
         (transition,),
         (
             CpnArcDefinition(
-                CpnArcIdentifier("input"),
-                place.identifier,
-                transition.identifier,
+                CpnArcName("input"),
+                place.name,
+                transition.name,
                 CpnInputInscription(
                     CpnInputMode.CONSUME,
-                    (CpnTokenPattern(variable, (color.identifier,)),),
+                    (CpnTokenPattern(variable, (color.name,)),),
                 ),
             ),
             CpnArcDefinition(
-                CpnArcIdentifier("output"),
-                place.identifier,
-                transition.identifier,
+                CpnArcName("output"),
+                place.name,
+                transition.name,
                 output_inscription=CpnOutputInscription(
                     (
                         CpnTokenTemplate(
-                            color.identifier,
+                            color.name,
                             _variable("identity"),
                             _variable("identity"),
                         ),
@@ -505,14 +497,14 @@ def _identified_token_definition() -> CpnDefinition:
                 ),
             ),
         ),
-        (transition.identifier,),
+        (transition.name,),
     )
 
 
 def test__identified_token__projects_identity_exactly() -> None:
     definition = _identified_token_definition()
     token = CpnToken(
-        definition.colors[0].identifier,
+        definition.colors[0].name,
         CpnValue(CpnValueKind.STRING, "token-1"),
         CpnTokenIdentifier("token-1"),
     )
@@ -526,15 +518,13 @@ def test__identified_token__projects_identity_exactly() -> None:
 
 def _guarded_literal_definition() -> CpnDefinition:
     color = CpnColorDefinition(
-        CpnColorIdentifier("number"),
+        CpnColorName("number"),
         (CpnValueKind.INTEGER,),
     )
-    place = CpnPlaceDefinition(
-        CpnPlaceIdentifier("counter"), (color.identifier,)
-    )
+    place = CpnPlaceDefinition(CpnPlaceName("counter"), (color.name,))
     variable = CpnBindingVariableName("value")
     transition = CpnTransitionDefinition(
-        CpnTransitionIdentifier("advance"),
+        CpnTransitionName("advance"),
         (variable,),
         (),
         CpnGuardExpression(
@@ -544,42 +534,42 @@ def _guarded_literal_definition() -> CpnDefinition:
         ),
     )
     return CpnDefinition(
-        CpnDefinitionIdentifier("guarded-literal"),
+        CpnDefinitionName("guarded-literal"),
         (color,),
         (place,),
         (transition,),
         (
             CpnArcDefinition(
-                CpnArcIdentifier("input"),
-                place.identifier,
-                transition.identifier,
+                CpnArcName("input"),
+                place.name,
+                transition.name,
                 CpnInputInscription(
                     CpnInputMode.CONSUME,
-                    (CpnTokenPattern(variable, (color.identifier,)),),
+                    (CpnTokenPattern(variable, (color.name,)),),
                 ),
             ),
             CpnArcDefinition(
-                CpnArcIdentifier("output"),
-                place.identifier,
-                transition.identifier,
+                CpnArcName("output"),
+                place.name,
+                transition.name,
                 output_inscription=CpnOutputInscription(
                     (
                         CpnTokenTemplate(
-                            color.identifier,
+                            color.name,
                             _literal(CpnValueKind.INTEGER, 2),
                         ),
                     )
                 ),
             ),
         ),
-        (transition.identifier,),
+        (transition.name,),
     )
 
 
 def test__generated_guard_and_literal_output__match_canonical_oracle() -> None:
     definition = _guarded_literal_definition()
     token = CpnToken(
-        definition.colors[0].identifier,
+        definition.colors[0].name,
         CpnValue(CpnValueKind.INTEGER, 1),
     )
     engine = SnakesExecutionEngine()
@@ -596,13 +586,11 @@ def _guard_definition(
     operator: CpnGuardOperator,
     literal_value: None | bool | int | float | str | tuple[str, ...],
 ) -> CpnDefinition:
-    color = CpnColorDefinition(CpnColorIdentifier("guard"), (kind,))
-    place = CpnPlaceDefinition(
-        CpnPlaceIdentifier("guarded"), (color.identifier,)
-    )
+    color = CpnColorDefinition(CpnColorName("guard"), (kind,))
+    place = CpnPlaceDefinition(CpnPlaceName("guarded"), (color.name,))
     variable = CpnBindingVariableName("value")
     transition = CpnTransitionDefinition(
-        CpnTransitionIdentifier("check"),
+        CpnTransitionName("check"),
         (variable,),
         (),
         CpnGuardExpression(
@@ -612,21 +600,21 @@ def _guard_definition(
         ),
     )
     arc = CpnArcDefinition(
-        CpnArcIdentifier("input"),
-        place.identifier,
-        transition.identifier,
+        CpnArcName("input"),
+        place.name,
+        transition.name,
         CpnInputInscription(
             CpnInputMode.CONSUME,
-            (CpnTokenPattern(variable, (color.identifier,)),),
+            (CpnTokenPattern(variable, (color.name,)),),
         ),
     )
     return CpnDefinition(
-        CpnDefinitionIdentifier(f"guard-{kind.value}-{operator.value}"),
+        CpnDefinitionName(f"guard-{kind.value}-{operator.value}"),
         (color,),
         (place,),
         (transition,),
         (arc,),
-        (transition.identifier,),
+        (transition.name,),
     )
 
 
@@ -710,9 +698,7 @@ def test__generated_comparison_guard_matrix__matches_canonical_oracle(
     enabled: bool,
 ) -> None:
     definition = _guard_definition(kind, operator, literal_value)
-    token = CpnToken(
-        definition.colors[0].identifier, CpnValue(kind, token_value)
-    )
+    token = CpnToken(definition.colors[0].name, CpnValue(kind, token_value))
     marking = _one_place_marking(definition, (token,))
 
     observed = SnakesExecutionEngine().enabled_bindings(definition, marking)
@@ -751,13 +737,13 @@ def test__generated_composite_guard__matches_canonical_oracle() -> None:
         ),
     )
     transition = CpnTransitionDefinition(
-        transition.identifier,
+        transition.name,
         transition.input_variable_names,
         transition.external_output_variable_names,
         composite,
     )
     definition = CpnDefinition(
-        definition.identifier,
+        definition.name,
         definition.colors,
         definition.places,
         (transition,),
@@ -765,7 +751,7 @@ def test__generated_composite_guard__matches_canonical_oracle() -> None:
         definition.transition_priority,
     )
     token = CpnToken(
-        definition.colors[0].identifier,
+        definition.colors[0].name,
         CpnValue(CpnValueKind.INTEGER, 1),
     )
     marking = _one_place_marking(definition, (token,))
@@ -780,70 +766,64 @@ def test__generated_composite_guard__matches_canonical_oracle() -> None:
 
 def _inhibitor_definition() -> CpnDefinition:
     color = CpnColorDefinition(
-        CpnColorIdentifier("signal"),
+        CpnColorName("signal"),
         (CpnValueKind.NONE,),
     )
-    control = CpnPlaceDefinition(
-        CpnPlaceIdentifier("control"), (color.identifier,)
-    )
-    blocker = CpnPlaceDefinition(
-        CpnPlaceIdentifier("blocker"), (color.identifier,)
-    )
+    control = CpnPlaceDefinition(CpnPlaceName("control"), (color.name,))
+    blocker = CpnPlaceDefinition(CpnPlaceName("blocker"), (color.name,))
     variable = CpnBindingVariableName("signal")
     transition = CpnTransitionDefinition(
-        CpnTransitionIdentifier("proceed"),
+        CpnTransitionName("proceed"),
         (variable,),
         (),
         CpnGuardExpression(CpnGuardOperator.TRUE),
     )
     return CpnDefinition(
-        CpnDefinitionIdentifier("inhibitor"),
+        CpnDefinitionName("inhibitor"),
         (color,),
         (control, blocker),
         (transition,),
         (
             CpnArcDefinition(
-                CpnArcIdentifier("consume-control"),
-                control.identifier,
-                transition.identifier,
+                CpnArcName("consume-control"),
+                control.name,
+                transition.name,
                 CpnInputInscription(
                     CpnInputMode.CONSUME,
-                    (CpnTokenPattern(variable, (color.identifier,)),),
+                    (CpnTokenPattern(variable, (color.name,)),),
                 ),
             ),
             CpnArcDefinition(
-                CpnArcIdentifier("inhibit-blocker"),
-                blocker.identifier,
-                transition.identifier,
+                CpnArcName("inhibit-blocker"),
+                blocker.name,
+                transition.name,
                 CpnInputInscription(
                     CpnInputMode.INHIBIT,
-                    (CpnInhibitorPattern((color.identifier,)),),
+                    (CpnInhibitorPattern((color.name,)),),
                 ),
             ),
             CpnArcDefinition(
-                CpnArcIdentifier("restore-control"),
-                control.identifier,
-                transition.identifier,
+                CpnArcName("restore-control"),
+                control.name,
+                transition.name,
                 output_inscription=CpnOutputInscription(
-                    (CpnTokenTemplate(color.identifier, _variable("signal")),)
+                    (CpnTokenTemplate(color.name, _variable("signal")),)
                 ),
             ),
         ),
-        (transition.identifier,),
+        (transition.name,),
     )
 
 
 def _inhibitor_marking(definition: CpnDefinition, blocked: bool) -> CpnMarking:
     token = CpnToken(
-        definition.colors[0].identifier,
+        definition.colors[0].name,
         CpnValue(CpnValueKind.NONE, None),
     )
-    places = {
-        place.identifier.value: place.identifier for place in definition.places
-    }
+    places = {place.name.value: place.name for place in definition.places}
     return CpnMarking(
         CpnMarkingIdentifier("blocked" if blocked else "clear"),
-        definition.identifier,
+        definition.name,
         (
             CpnPlaceMarking(places["control"], (token,)),
             CpnPlaceMarking(places["blocker"], (token,) if blocked else ()),
@@ -871,7 +851,7 @@ def test__inhibitor__uses_real_snakes_absence_semantics() -> None:
 
 def test__caller_order__does_not_change_canonical_binding_order() -> None:
     definition = _guarded_literal_definition()
-    color = definition.colors[0].identifier
+    color = definition.colors[0].name
     first = CpnToken(color, CpnValue(CpnValueKind.INTEGER, 0))
     second = CpnToken(color, CpnValue(CpnValueKind.INTEGER, 1))
     forward = _one_place_marking(definition, (first, second), "same")
@@ -885,7 +865,7 @@ def test__caller_order__does_not_change_canonical_binding_order() -> None:
 
 def test__unavailable_selected_binding__fails_without_state_change() -> None:
     definition = _guarded_literal_definition()
-    color = definition.colors[0].identifier
+    color = definition.colors[0].name
     enabled_token = CpnToken(color, CpnValue(CpnValueKind.INTEGER, 1))
     disabled_token = CpnToken(color, CpnValue(CpnValueKind.INTEGER, 2))
     enabled_marking = _one_place_marking(
@@ -897,7 +877,7 @@ def test__unavailable_selected_binding__fails_without_state_change() -> None:
     original = _firing_input(definition, enabled_marking)
     mismatched = CpnFiringInput(
         definition,
-        original.transition_identifier,
+        original.transition_name,
         disabled_marking,
         original.enablement_result,
         original.selection_result,
@@ -916,22 +896,20 @@ def test__unavailable_selected_binding__fails_without_state_change() -> None:
 def test__mixed_inhibitor_and_consume_pair__fails_closed() -> None:
     definition = _inhibitor_definition()
     control = next(
-        place
-        for place in definition.places
-        if place.identifier.value == "control"
+        place for place in definition.places if place.name.value == "control"
     )
     transition = definition.transitions[0]
     mixed_arc = CpnArcDefinition(
-        CpnArcIdentifier("mixed-inhibitor"),
-        control.identifier,
-        transition.identifier,
+        CpnArcName("mixed-inhibitor"),
+        control.name,
+        transition.name,
         CpnInputInscription(
             CpnInputMode.INHIBIT,
-            (CpnInhibitorPattern((definition.colors[0].identifier,)),),
+            (CpnInhibitorPattern((definition.colors[0].name,)),),
         ),
     )
     mixed = CpnDefinition(
-        definition.identifier,
+        definition.name,
         definition.colors,
         definition.places,
         definition.transitions,
@@ -952,13 +930,13 @@ def test__external_output_variables__fail_closed() -> None:
     definition = _cycle_definition()
     transition = definition.transitions[0]
     unsupported = CpnTransitionDefinition(
-        transition.identifier,
+        transition.name,
         transition.input_variable_names,
         (CpnBindingVariableName("external"),),
         transition.guard,
     )
     definition = CpnDefinition(
-        definition.identifier,
+        definition.name,
         definition.colors,
         definition.places,
         (unsupported, definition.transitions[1]),

@@ -1,16 +1,11 @@
-# `projectkoios.workflow.sdk.source` architecture
+# Historical `projectkoios.workflow.sdk.source` proposal
 
-> **Status: iteration-2 target; not part of SDK `0.1.0a1`.**
+> **Status:** superseded path proposal retained as architecture history. It is not an active package target or compatibility surface.
 
 ## Responsibility
 
-The source module defines the nominal external authoring language from which immutable Workflow execution-role projections are constructed. It consumes exact Mothership Task references where applicable and does not own generic Task semantics. `AbstractTask` and related names are legacy candidates for execution roles, not a second `projectkoios.tasks` family.
+This directory records the earlier proposal for a generic `sdk.source` package and `AbstractTask`/`AbstractWorkflow` execution-role hierarchy. That proposal was superseded before release by the source-mirrored `projectkoios.workflow.sdk.task` and `projectkoios.workflow.sdk.workflow` architecture.
 
-A Workflow role declares an immutable ordered composition of execution-role instances. An atomic role declares exactly one pure or effectful execution route. A workflow-backed role is represented by a Workflow execution definition and creates a distinct child Workflow run when invoked by a parent.
+The active model subclasses `projectkoios.tasks.base.Task`, gives each SDK Task an immutable mini CPN net and parent-local child Task mapping, places constructor and method mappings under `task.boundary`, and keeps separately running child Workflow contracts under `workflow.child`.
 
-Source owners execute nothing during compilation. Final non-overridable base
-properties lower owner declarations to closed frozen execution definitions, so concrete owners do not invent serialized schemas, copy Mothership objective/inputs/outputs/acceptance/non-goals, or retain live behavior in plans.
-
-The existing document names `AbstractTask` and `AbstractWorkflow` are
-provisional architecture names. Exact future SDK symbols remain gated on owner
-evidence and compatibility review.
+No implementation should create `projectkoios.workflow.sdk.source`, `task_workflow`, `AbstractTask`, or `AbstractWorkflow` compatibility aliases from this historical material.

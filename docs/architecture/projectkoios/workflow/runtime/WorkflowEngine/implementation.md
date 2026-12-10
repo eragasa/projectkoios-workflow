@@ -2,62 +2,40 @@
 
 ## Responsibility
 
-Adapt the invocation invariants of historical `workflows/engine.py`, blob
-`cd39ac8e9684ff08ba012d8dda50bc089293969f`, while generalizing beyond
-synchronous in-process execution.
+Implement a deterministic library coordinator over one exact plan, selected CPN
+binding, and immutable runtime values. Historical pure-action services remain
+bounded evidence, but a database-backed engine service is not required by the
+generic architecture.
 
-The engine accepts the exact binding aggregate produced by the linker. In
-architecture iteration 2, the selected binding identifies one run-scoped Task
-instance and exactly one execution route. A pure atomic Task uses the existing
-SDK invocation chain; an effectful atomic Task uses the separately gated
-lifecycle; a workflow-backed Task creates and correlates a distinct child
-Workflow run. The engine never treats an action, event, CPN transition, handler,
-or provider as a substitute for Task identity.
+The engine branches first on `TaskMethodRouteKind`. A `PURE` method validates
+one exact pure binding and admitted `Firer` result. An `EFFECTFUL` method
+constructs an immutable intent from the exact effectful plan binding and later
+validates one correlated `EffectfulTaskMethodOutcome`. A child `Workflow`
+remains a separately compiled and correlated boundary rather than another enum
+member.
 
-For a workflow-backed Task, the engine must retain child Workflow run intent before
-creation, use an exact idempotency identity, bind a separately compiled child
-plan and run, and admit only an explicit correlated terminal delivery. The child
-has its own marking, occurrences, attempts, history, replay, cancellation, and
-quiescence. Parent and child commits remain separate; unresolved child state can
-never fabricate a parent result.
+For effectful methods, the engine performs no owner effect. A consuming host may
+persist and transfer the intent, execute under its own authority, and return an
+outcome. The engine admits `SUCCEEDED` to the declared result path; retains
+rejected, known-not-applied, or failed-after-apply evidence without fabricating
+success; and blocks automatic redispatch for `AMBIGUOUS`. Replay consumes the
+retained outcome and never calls the host again. The bounded library functions
+in `projectkoios.workflow.runtime.effectful_task_methods` construct intents from
+exact semantic plan bindings, reject substituted binding or runtime
+correlation, validate descriptor-compatible outcomes, and admit only a
+validated success payload or unit result. They contain no effect executor,
+dispatcher, repository, or retry decision.
 
-The effectful and workflow-backed routes remain unimplemented. The implemented
-experimental path below is the candidate executor for one pure atomic Task and
-retains its existing `pure-action` compatibility names.
+For child Workflows, retain exact child intent and plan correlation, preserve
+separate state and replay, and admit only an exact terminal delivery. Parent and
+child transitions remain separate.
 
-For one pure atomic Task it must:
-
-1. load the exact predecessor marking, selected binding, reservation,
-   transition-firer binding, and result-mapping descriptor;
-2. re-resolve authoritative inputs, revalidate the predecessor, and validate the
-   live nominal worker integration against the retained SDK manifest;
-3. invoke the exact SDK firer, contain provider exceptions, canonically admit a
-   closed correlated result, and revalidate inputs and predecessor again;
-4. invoke the mapping only for a current success and validate its candidate
-   external variable against the compiled transition;
-5. revalidate the reservation immediately before firing;
-6. call `CpnTransitionFirer` only for admitted success; and
-7. atomically retain SDK request/result/evidence, mapping identity, external
-   binding, firing audit, successor marking, and occurrence history.
-
-For a canonical ASCII logical-identity output, admission rejects whitespace,
-controls, non-ASCII data, machine paths, trailing bytes, an incompatible CPN
-value kind, and any attempt to use an evidence payload digest as the owner
-identity. Workflow treats the accepted string as opaque and imports no owner
-class or codec implementation.
-
-Replay rehydrates the retained records and never reinvokes the owner firer or
-recomputes an identity to repair missing evidence. Pure atomic Tasks, effectful
-Tasks, and workflow-backed Tasks retain distinct lifecycles. Uncaught provider
-exceptions are contained by the worker boundary; rejected, failed, ambiguous,
-stale, cancelled, or unadmitted child outcomes never reach parent pure CPN
-firing.
-
-Owner-specific Task resources remain outside the engine. Simulations may bind QE
-and VASP implementations to one calculator-neutral Task role, but executables,
-working directories, pseudopotentials, native execution requests, and live
-handlers do not enter plans or compact state. Numerical owners likewise retain
-arrays, matrices, spectra, and private evidence stores outside Workflow.
+The implemented experimental path below is compatibility evidence for one pure
+method and retains its existing `pure-action` names and bytes. It does not define
+the effectful host boundary or make Workflow persistence, scheduling, or worker
+services mandatory. Owner-specific executables, credentials, resources, native
+requests, arrays, and private evidence stores remain outside plans and compact
+state.
 
 ## Experimental predecessor-reservation candidate
 

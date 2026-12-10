@@ -6,7 +6,7 @@ import hashlib
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from projectkoios.petrinet.cpn.arc.identifier import CpnArcIdentifier
+from projectkoios.petrinet.cpn.arc.name import CpnArcName
 from projectkoios.petrinet.cpn.binding.selector.service import (
     CpnBindingSelector,
 )
@@ -16,9 +16,9 @@ from projectkoios.petrinet.cpn.binding.selector.version import (
 from projectkoios.petrinet.cpn.binding.variable.name import (
     CpnBindingVariableName,
 )
-from projectkoios.petrinet.cpn.color.identifier import CpnColorIdentifier
-from projectkoios.petrinet.cpn.definition.identifier import (
-    CpnDefinitionIdentifier,
+from projectkoios.petrinet.cpn.color.name import CpnColorName
+from projectkoios.petrinet.cpn.definition.name import (
+    CpnDefinitionName,
 )
 from projectkoios.petrinet.cpn.definitions import (
     CpnArcDefinition,
@@ -58,7 +58,7 @@ from projectkoios.petrinet.cpn.markings import (
 from projectkoios.petrinet.cpn.ordering.policy.version import (
     CpnOrderingPolicyVersion,
 )
-from projectkoios.petrinet.cpn.place.identifier import CpnPlaceIdentifier
+from projectkoios.petrinet.cpn.place.name import CpnPlaceName
 from projectkoios.petrinet.cpn.selection.result.record import (
     CpnSelectionOutcomeKind,
     CpnSelectionResult,
@@ -69,8 +69,8 @@ from projectkoios.petrinet.cpn.transition.enabler.service import (
 from projectkoios.petrinet.cpn.transition.enabler.version import (
     CpnTransitionEnablerVersion,
 )
-from projectkoios.petrinet.cpn.transition.identifier import (
-    CpnTransitionIdentifier,
+from projectkoios.petrinet.cpn.transition.name import (
+    CpnTransitionName,
 )
 from projectkoios.petrinet.cpn.values import (
     CpnToken,
@@ -117,8 +117,8 @@ from projectkoios.workflow.runtime import (
     ExperimentalWorkflowPureActionReservationResult,
     ExperimentalWorkflowPureActionReservationService,
 )
-from projectkoios.workflow_sdk import WORKFLOW_SDK_VERSION
-from projectkoios.workflow_sdk.firing import (
+from projectkoios.workflow.sdk import WORKFLOW_SDK_VERSION
+from projectkoios.workflow.sdk.firing import (
     Firer,
     WorkflowFirerDescriptor,
     WorkflowFiringBounds,
@@ -129,7 +129,7 @@ from projectkoios.workflow_sdk.firing import (
     WorkflowFiringSucceeded,
     WorkflowTransitionFirerBinding,
 )
-from projectkoios.workflow_sdk.identities import (
+from projectkoios.workflow.sdk.identities import (
     WorkflowAttemptIdentity,
     WorkflowDefinitionIdentity,
     WorkflowFirerIdentity,
@@ -146,11 +146,11 @@ from projectkoios.workflow_sdk.identities import (
     WorkflowPayloadTypeIdentity,
     WorkflowTransitionIdentity,
 )
-from projectkoios.workflow_sdk.integration import (
+from projectkoios.workflow.sdk.integration import (
     WorkflowIntegrationManifest,
     WorkflowWorkerIntegration,
 )
-from projectkoios.workflow_sdk.payloads import (
+from projectkoios.workflow.sdk.payloads import (
     WorkflowInlinePayload,
     WorkflowPayloadContract,
 )
@@ -432,7 +432,7 @@ def _bindings(
 
 def _evidence() -> ExperimentalWorkflowSelectedBindingEvidence:
     binding = CpnBinding(
-        transition_identifier=CpnTransitionIdentifier("fixture.transition"),
+        transition_name=CpnTransitionName("fixture.transition"),
         variables=(
             CpnBindingVariable(
                 name=CpnBindingVariableName("candidate"),
@@ -446,7 +446,7 @@ def _evidence() -> ExperimentalWorkflowSelectedBindingEvidence:
     ordering = CpnOrderingPolicyVersion("fixture.ordering")
     enablement = CpnEnablementResult(
         identity=CpnEnablementResultContentIdentity("1" * 64),
-        definition_identifier=CpnDefinitionIdentifier("fixture.definition"),
+        definition_name=CpnDefinitionName("fixture.definition"),
         selection_policy=CpnSelectionPolicy.DETERMINISTIC_ONLY,
         marking_identifier=CpnMarkingIdentifier("fixture.marking"),
         expression_evaluator_version=CpnExpressionEvaluatorVersion(
@@ -490,7 +490,7 @@ def _transition(
     variable: str = "artifact_set_identity",
 ) -> CpnTransitionDefinition:
     return CpnTransitionDefinition(
-        identifier=CpnTransitionIdentifier("fixture.transition"),
+        name=CpnTransitionName("fixture.transition"),
         input_variable_names=(),
         external_output_variable_names=(CpnBindingVariableName(variable),),
         guard=CpnGuardExpression(CpnGuardOperator.TRUE),
@@ -506,31 +506,31 @@ def _cpn_firing_fixture(
     ExperimentalWorkflowSelectedBindingEvidence,
 ]:
     color = CpnColorDefinition(
-        CpnColorIdentifier("fixture.value"),
+        CpnColorName("fixture.value"),
         (color_kind,),
     )
     place = CpnPlaceDefinition(
-        CpnPlaceIdentifier("fixture.place"),
-        (color.identifier,),
+        CpnPlaceName("fixture.place"),
+        (color.name,),
     )
     input_variable = CpnBindingVariableName("candidate")
     output_variable = CpnBindingVariableName("artifact_set_identity")
     transition = CpnTransitionDefinition(
-        identifier=CpnTransitionIdentifier("fixture.transition"),
+        name=CpnTransitionName("fixture.transition"),
         input_variable_names=(input_variable,),
         external_output_variable_names=(output_variable,),
         guard=CpnGuardExpression(CpnGuardOperator.TRUE),
     )
     input_arc = CpnArcDefinition(
-        CpnArcIdentifier("fixture.input"),
-        place.identifier,
-        transition.identifier,
+        CpnArcName("fixture.input"),
+        place.name,
+        transition.name,
         CpnInputInscription(
             CpnInputMode.CONSUME,
             (
                 CpnTokenPattern(
                     input_variable,
-                    (color.identifier,),
+                    (color.name,),
                 ),
             ),
         ),
@@ -540,38 +540,38 @@ def _cpn_firing_fixture(
         variable_name=output_variable,
     )
     output_arc = CpnArcDefinition(
-        CpnArcIdentifier("fixture.output"),
-        place.identifier,
-        transition.identifier,
+        CpnArcName("fixture.output"),
+        place.name,
+        transition.name,
         output_inscription=CpnOutputInscription(
             (
                 CpnTokenTemplate(
-                    color.identifier,
+                    color.name,
                     output_expression,
                 ),
             )
         ),
     )
     definition = CpnDefinition(
-        CpnDefinitionIdentifier("fixture.definition"),
+        CpnDefinitionName("fixture.definition"),
         (color,),
         (place,),
         (transition,),
         (input_arc, output_arc),
-        (transition.identifier,),
+        (transition.name,),
     )
     input_value: str | int = (
         "alpha" if color_kind is (CpnValueKind.STRING) else 1
     )
     marking = CpnMarking(
         CpnMarkingIdentifier("fixture.marking"),
-        definition.identifier,
+        definition.name,
         (
             CpnPlaceMarking(
-                place.identifier,
+                place.name,
                 (
                     CpnToken(
-                        color.identifier,
+                        color.name,
                         CpnValue(color_kind, input_value),
                     ),
                 ),
@@ -906,7 +906,7 @@ def _cpn_plan(
     definition: CpnDefinition,
 ) -> ExperimentalWorkflowPureActionCpnPlan:
     assert fixture.cpn_plan is not None
-    assert fixture.cpn_plan.definition_identity == definition.identifier
+    assert fixture.cpn_plan.definition_identity == definition.name
     return fixture.cpn_plan
 
 

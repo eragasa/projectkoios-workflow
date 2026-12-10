@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from typing import final
 
-from projectkoios.petrinet.cpn.arc.identifier import CpnArcIdentifier
+from projectkoios.petrinet.cpn.arc.name import CpnArcName
 from projectkoios.petrinet.cpn.binding.variable.name import (
     CpnBindingVariableName,
 )
-from projectkoios.petrinet.cpn.color.identifier import CpnColorIdentifier
-from projectkoios.petrinet.cpn.definition.identifier import (
-    CpnDefinitionIdentifier,
+from projectkoios.petrinet.cpn.color.name import CpnColorName
+from projectkoios.petrinet.cpn.definition.name import (
+    CpnDefinitionName,
 )
 from projectkoios.petrinet.cpn.definitions import (
     CpnArcDefinition,
@@ -32,18 +32,18 @@ from projectkoios.petrinet.cpn.expressions import (
 )
 from projectkoios.petrinet.cpn.marking.identifier import CpnMarkingIdentifier
 from projectkoios.petrinet.cpn.markings import CpnMarking, CpnPlaceMarking
-from projectkoios.petrinet.cpn.place.identifier import CpnPlaceIdentifier
-from projectkoios.petrinet.cpn.transition.identifier import (
-    CpnTransitionIdentifier,
+from projectkoios.petrinet.cpn.place.name import CpnPlaceName
+from projectkoios.petrinet.cpn.transition.name import (
+    CpnTransitionName,
 )
 from projectkoios.petrinet.cpn.validation import CpnDefinitionValidator
 from projectkoios.petrinet.cpn.values import CpnToken, CpnValue, CpnValueKind
 from projectkoios.workflow.core.identities import WorkflowRunIdentity
 
-_DEFINITION_IDENTIFIER = CpnDefinitionIdentifier(
+_DEFINITION_NAME = CpnDefinitionName(
     "projectkoios.workflow.development-task-cycle:1"
 )
-_ATTEMPT_COLOR = CpnColorIdentifier("development-attempt")
+_ATTEMPT_COLOR = CpnColorName("development-attempt")
 _ATTEMPT_VARIABLE = CpnBindingVariableName("attempt")
 
 
@@ -82,18 +82,18 @@ class DeterministicDevelopmentTaskNet:
             identifier=CpnMarkingIdentifier(
                 f"development-run-initial:{run_identity.value}"
             ),
-            definition_identifier=self._definition.identifier,
+            definition_name=self._definition.name,
             places=tuple(
                 CpnPlaceMarking(
-                    place_identifier=place.identifier,
+                    place_name=place.name,
                     tokens=(
                         (
                             CpnToken(
-                                color_identifier=_ATTEMPT_COLOR,
+                                color_name=_ATTEMPT_COLOR,
                                 value=CpnValue(CpnValueKind.INTEGER, 1),
                             ),
                         )
-                        if place.identifier.value == "implementation_ready"
+                        if place.name.value == "implementation_ready"
                         else ()
                     ),
                 )
@@ -112,25 +112,25 @@ class DeterministicDevelopmentTaskNet:
             raise ValueError("development marking must contain one phase token")
         token: CpnToken = occupied[0].tokens[0]
         if (
-            token.color_identifier != _ATTEMPT_COLOR
+            token.color_name != _ATTEMPT_COLOR
             or token.value.kind is not CpnValueKind.INTEGER
             or type(token.value.value) is not int
             or token.value.value not in {1, 2}
         ):
             raise ValueError("development phase token is invalid")
-        return occupied[0].place_identifier.value, token.value.value
+        return occupied[0].place_name.value, token.value.value
 
     @classmethod
     def _build_definition(cls) -> CpnDefinition:
         """Build the fixed graph from explicit places and transitions."""
         color = CpnColorDefinition(
-            identifier=_ATTEMPT_COLOR,
+            name=_ATTEMPT_COLOR,
             allowed_value_kinds=(CpnValueKind.INTEGER,),
         )
         places: tuple[CpnPlaceDefinition, ...] = tuple(
             CpnPlaceDefinition(
-                identifier=CpnPlaceIdentifier(name),
-                allowed_color_identifiers=(_ATTEMPT_COLOR,),
+                name=CpnPlaceName(name),
+                allowed_color_names=(_ATTEMPT_COLOR,),
             )
             for name in (
                 "implementation_ready",
@@ -141,7 +141,7 @@ class DeterministicDevelopmentTaskNet:
             )
         )
         place_by_name: dict[str, CpnPlaceDefinition] = {
-            place.identifier.value: place for place in places
+            place.name.value: place for place in places
         }
         transitions: tuple[CpnTransitionDefinition, ...] = (
             cls._transition(name="dispatch_implementation"),
@@ -157,8 +157,7 @@ class DeterministicDevelopmentTaskNet:
             ),
         )
         transition_by_name: dict[str, CpnTransitionDefinition] = {
-            transition.identifier.value: transition
-            for transition in transitions
+            transition.name.value: transition for transition in transitions
         }
         arcs: tuple[CpnArcDefinition, ...] = (
             *cls._route(
@@ -196,13 +195,13 @@ class DeterministicDevelopmentTaskNet:
             ),
         )
         return CpnDefinition(
-            identifier=_DEFINITION_IDENTIFIER,
+            name=_DEFINITION_NAME,
             colors=(color,),
             places=places,
             transitions=transitions,
             arcs=arcs,
             transition_priority=tuple(
-                transition.identifier for transition in transitions
+                transition.name for transition in transitions
             ),
         )
 
@@ -225,7 +224,7 @@ class DeterministicDevelopmentTaskNet:
                 ),
             )
         return CpnTransitionDefinition(
-            identifier=CpnTransitionIdentifier(name),
+            name=CpnTransitionName(name),
             input_variable_names=(_ATTEMPT_VARIABLE,),
             external_output_variable_names=(),
             guard=guard,
@@ -250,27 +249,27 @@ class DeterministicDevelopmentTaskNet:
         )
         return (
             CpnArcDefinition(
-                identifier=CpnArcIdentifier(f"{name}.input"),
-                place_identifier=source.identifier,
-                transition_identifier=transition.identifier,
+                name=CpnArcName(f"{name}.input"),
+                place_name=source.name,
+                transition_name=transition.name,
                 input_inscription=CpnInputInscription(
                     mode=CpnInputMode.CONSUME,
                     patterns=(
                         CpnTokenPattern(
                             variable_name=_ATTEMPT_VARIABLE,
-                            allowed_color_identifiers=(_ATTEMPT_COLOR,),
+                            allowed_color_names=(_ATTEMPT_COLOR,),
                         ),
                     ),
                 ),
             ),
             CpnArcDefinition(
-                identifier=CpnArcIdentifier(f"{name}.output"),
-                place_identifier=target.identifier,
-                transition_identifier=transition.identifier,
+                name=CpnArcName(f"{name}.output"),
+                place_name=target.name,
+                transition_name=transition.name,
                 output_inscription=CpnOutputInscription(
                     templates=(
                         CpnTokenTemplate(
-                            color_identifier=_ATTEMPT_COLOR,
+                            color_name=_ATTEMPT_COLOR,
                             value_expression=expression,
                         ),
                     ),

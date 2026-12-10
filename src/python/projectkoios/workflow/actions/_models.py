@@ -12,19 +12,19 @@ from projectkoios.petrinet.cpn.markings import CpnBinding
 from projectkoios.petrinet.cpn.values import (
     CpnValueKind,
 )
-from projectkoios.workflow_sdk.firing import (
+from projectkoios.workflow.sdk.firing import (
     WorkflowFirerDescriptor,
     WorkflowTransitionFirerBinding,
 )
-from projectkoios.workflow_sdk.identities import (
+from projectkoios.workflow.sdk.identities import (
     WorkflowFiringRequestIdentity,
     WorkflowFiringResultIdentity,
 )
-from projectkoios.workflow_sdk.payloads import (
+from projectkoios.workflow.sdk.payloads import (
     WorkflowInlinePayload,
     WorkflowPayloadContract,
 )
-from projectkoios.workflow_sdk.serialization import (
+from projectkoios.workflow.sdk.serialization import (
     WorkflowFirerDescriptorJsonCodec,
     WorkflowTransitionFirerBindingJsonCodec,
 )
@@ -247,7 +247,7 @@ class ExperimentalWorkflowMappedActionResult:
             "mapped evidence",
         )
         binding = self.external_output_binding
-        if binding.transition_identifier.value != (
+        if binding.transition_name.value != (
             mapping.transition_binding.transition_identity.value
         ):
             raise ValueError("mapped binding transition differs from mapping")
@@ -317,9 +317,7 @@ def _mapped_result_sha256(value: ExperimentalWorkflowMappedActionResult) -> str:
         }
         for assignment in value.external_output_binding.variables
     ]
-    transition_identity = (
-        value.external_output_binding.transition_identifier.value
-    )
+    transition_identity = value.external_output_binding.transition_name.value
     state = {
         "contract": "projectkoios.workflow.experimental-mapped-action-result:1",
         "evidence": [

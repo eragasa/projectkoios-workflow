@@ -2,16 +2,18 @@
 
 ## Responsibility
 
-Represent deployment state as frozen descriptors and opaque handles. Keep live
-owner handlers, firers, providers, and child Workflow run implementations in isolated
-process-local tables keyed by retained binding identity.
+Represent Workflow-controlled deployment linkage as frozen records. Retain
+exact pure manifest, firer implementation, deployment, and worker-environment
+values plus exact child-plan deployment references. Keep live implementations
+and process-local resources outside retained artifacts.
 
-Enforce complete ordered closure, exact definition equality, Task specialization,
-route/effect shape, protocol compatibility, environment digest, output mapping,
-and child plan identity. A Workflow-backed Task binding cannot replace its
-plan-selected child target, inline the child graph, or reuse a parent run as the
-child Workflow run.
+Do not add effectful hosts to this artifact. An effectful plan binding supplies
+the immutable semantic information needed to construct an intent; transfer,
+execution, persistence, scheduling, authority, reconciliation transport, and
+operational recovery belong to the consuming host.
 
-Never accept identity-only agreement when complete descriptor content differs.
-Provider-specific resources such as QE executables or VASP execution requests
-remain owner-controlled and absent from generic binding artifacts.
+Enforce complete ordered coverage of pure and child bindings, exact plan
+identity, semantic implementation preservation, and child-plan closure. Never
+accept identity-only agreement when complete descriptor content differs.
+Provider-specific resources remain owner-controlled and absent from generic
+Workflow bindings.

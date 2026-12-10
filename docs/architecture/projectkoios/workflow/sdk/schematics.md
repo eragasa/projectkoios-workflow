@@ -4,41 +4,55 @@
 
 ```mermaid
 flowchart TD
-    subgraph A[Implemented SDK 0.1.0a1]
-        F[Firer nominal ABC<br/>pure atomic Task boundary]
-        M[Immutable manifest and descriptors]
-        Q[Canonical request/result/evidence records]
+    subgraph M[Mothership projectkoios]
+        MT[projectkoios.tasks.base.Task]
+        SR[BaseTypedRecord and canonical typed JSON]
     end
 
-    subgraph O[Owner repository]
-        TA[Typed owner Task API]
-        QE[Provider-specific implementation<br/>for example QE or VASP]
-        OA[Owner integration ABC]
+    subgraph SDK[Workflow SDK library]
+        T[SDK Task]
+        W[Workflow specialization]
+        C[CpnFragment and composition]
+        B[Constructor and method boundaries]
+        K{TaskMethodRouteKind}
+        P[PURE: Firer contracts]
+        E[EFFECTFUL: descriptor, intent, outcome contracts]
+        CH[Child Workflow boundary records]
     end
 
-    subgraph S[Workflow service]
-        WK[Validated worker]
-        EN[Durable pure Task execution]
-        CPN[CpnTransitionFirer]
+    subgraph COMP[Workflow compilation library]
+        PC[Exhaustive route-aware compiler]
+        PL[Immutable plan closure]
     end
 
-    subgraph V[Iteration-2 future source model]
-        T[Task nominal source contract]
-        W[Workflow composite Task]
+    subgraph HOST[Owner or host responsibility]
+        EX[Effect execution]
+        ST[Storage and scheduling]
+        AU[Authority and operational recovery]
     end
 
-    TA --> OA
-    QE --> OA
-    OA --> F
-    M --> WK
-    F --> WK
-    Q --> WK
-    WK --> EN
-    EN --> CPN
-    T -. proposed .-> W
-    W -. proposed immutable definitions .-> S
+    MT --> T
+    SR --> T
+    SR --> C
+    SR --> B
+    T --> W
+    C --> T
+    B --> T
+    B --> K
+    K --> P
+    K --> E
+    T --> PC
+    W --> PC
+    P --> PC
+    E --> PC
+    PC --> PL
+    CH --> PL
+    E -. immutable intents and outcomes .-> HOST
+    EX --> HOST
+    ST --> HOST
+    AU --> HOST
 ```
 
-The implemented SDK points outward only through immutable records and nominal
-ABCs. The proposed Task/Workflow source model is not part of `0.1.0a1` and does
-not authorize effects or owner migration.
+Workflow library code owns contracts, compilation, correlation, and
+deterministic replay decisions. The host boundary owns actual effects and does
+not become part of immutable Task authoring identity.

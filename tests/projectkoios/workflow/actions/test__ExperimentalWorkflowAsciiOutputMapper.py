@@ -15,8 +15,8 @@ from projectkoios.petrinet.cpn.expressions import (
     CpnGuardExpression,
     CpnGuardOperator,
 )
-from projectkoios.petrinet.cpn.transition.identifier import (
-    CpnTransitionIdentifier,
+from projectkoios.petrinet.cpn.transition.name import (
+    CpnTransitionName,
 )
 from projectkoios.petrinet.cpn.values import (
     CpnValueKind,
@@ -26,7 +26,7 @@ from projectkoios.workflow.actions import (
     ExperimentalWorkflowAsciiOutputMappingDescriptor,
     ExperimentalWorkflowMappedActionResult,
 )
-from projectkoios.workflow_sdk.firing import (
+from projectkoios.workflow.sdk.firing import (
     WorkflowFirerDescriptor,
     WorkflowFiringBounds,
     WorkflowFiringRejected,
@@ -35,7 +35,7 @@ from projectkoios.workflow_sdk.firing import (
     WorkflowOccurrenceContext,
     WorkflowTransitionFirerBinding,
 )
-from projectkoios.workflow_sdk.identities import (
+from projectkoios.workflow.sdk.identities import (
     WorkflowAttemptIdentity,
     WorkflowDefinitionIdentity,
     WorkflowFirerIdentity,
@@ -51,7 +51,7 @@ from projectkoios.workflow_sdk.identities import (
     WorkflowPayloadTypeIdentity,
     WorkflowTransitionIdentity,
 )
-from projectkoios.workflow_sdk.payloads import (
+from projectkoios.workflow.sdk.payloads import (
     WorkflowInlinePayload,
     WorkflowPayloadContract,
 )
@@ -252,7 +252,7 @@ def _transition(
     variable: CpnBindingVariableName = _EXTERNAL_VARIABLE,
 ) -> CpnTransitionDefinition:
     return CpnTransitionDefinition(
-        identifier=CpnTransitionIdentifier("fixture.transition"),
+        name=CpnTransitionName("fixture.transition"),
         input_variable_names=(),
         external_output_variable_names=(variable,),
         guard=CpnGuardExpression(CpnGuardOperator.TRUE),
@@ -338,7 +338,7 @@ def test_mapper_maps_string_and_retains_separate_evidence() -> None:
     assert mapped.mapping_identity == mapping.identity
     assert mapped.request_identity == request.identity
     assert mapped.result_identity == result.identity
-    assert mapped.external_output_binding.transition_identifier.value == (
+    assert mapped.external_output_binding.transition_name.value == (
         "fixture.transition"
     )
     assert assignment.name == _EXTERNAL_VARIABLE

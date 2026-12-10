@@ -6,18 +6,18 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
-from projectkoios.petrinet.cpn.arc.identifier import CpnArcIdentifier
+from projectkoios.petrinet.cpn.arc.name import CpnArcName
 from projectkoios.petrinet.cpn.binding.variable.name import (
     CpnBindingVariableName,
 )
-from projectkoios.petrinet.cpn.color.identifier import CpnColorIdentifier
+from projectkoios.petrinet.cpn.color.name import CpnColorName
 from projectkoios.petrinet.cpn.expressions import CpnInputMode
 from projectkoios.petrinet.cpn.firing.audit import (
     CpnInhibitorEvaluation,
     CpnTokenOccurrence,
 )
 from projectkoios.petrinet.cpn.markings import CpnBinding
-from projectkoios.petrinet.cpn.place.identifier import CpnPlaceIdentifier
+from projectkoios.petrinet.cpn.place.name import CpnPlaceName
 from projectkoios.petrinet.cpn.token.identifier import CpnTokenIdentifier
 from projectkoios.petrinet.cpn.values import (
     CpnToken,
@@ -38,10 +38,10 @@ class SnakesOccurrenceOrigin(StrEnum):
 class SnakesTokenOccurrence:
     """One operation-local, nonpersistent SNAKES token occurrence."""
 
-    place_identifier: str
+    place_name: str
     occurrence_key: str
     origin: SnakesOccurrenceOrigin
-    color_identifier: str
+    color_name: str
     value_kind: str
     value: None | bool | int | float | str | tuple[str, ...]
     token_identifier: str | None
@@ -49,16 +49,16 @@ class SnakesTokenOccurrence:
     @classmethod
     def from_canonical(
         cls,
-        place_identifier: str,
+        place_name: str,
         occurrence_key: str,
         token: CpnToken,
     ) -> SnakesTokenOccurrence:
         """Wrap one canonical occurrence without changing semantics."""
         return cls(
-            place_identifier,
+            place_name,
             occurrence_key,
             SnakesOccurrenceOrigin.PREDECESSOR,
-            token.color_identifier.value,
+            token.color_name.value,
             token.value.kind.value,
             token.value.value,
             None
@@ -74,7 +74,7 @@ class SnakesTokenOccurrence:
             else CpnTokenIdentifier(self.token_identifier)
         )
         return CpnToken(
-            CpnColorIdentifier(self.color_identifier),
+            CpnColorName(self.color_name),
             CpnValue(CpnValueKind(self.value_kind), self.value),
             identity,
         )
@@ -86,8 +86,8 @@ class InputDemand:
 
     variable_name: CpnBindingVariableName
     snake_variable: str
-    arc_identifier: CpnArcIdentifier
-    place_identifier: CpnPlaceIdentifier
+    arc_name: CpnArcName
+    place_name: CpnPlaceName
     pattern_index: int
     mode: CpnInputMode
     allowed_colors: tuple[str, ...]
@@ -97,8 +97,8 @@ class InputDemand:
 class InhibitorDemand:
     """Translation coordinates for one canonical inhibitor pattern."""
 
-    arc_identifier: CpnArcIdentifier
-    place_identifier: CpnPlaceIdentifier
+    arc_name: CpnArcName
+    place_name: CpnPlaceName
     pattern_index: int
     allowed_colors: tuple[str, ...]
 
@@ -107,8 +107,8 @@ class InhibitorDemand:
 class OutputCoordinate:
     """Translation coordinates for one generated output occurrence."""
 
-    arc_identifier: CpnArcIdentifier
-    place_identifier: CpnPlaceIdentifier
+    arc_name: CpnArcName
+    place_name: CpnPlaceName
     template_index: int
     occurrence_key: str
 
@@ -117,7 +117,7 @@ class OutputCoordinate:
 class TransitionDemands:
     """Immutable translation coordinates for one exact transition."""
 
-    transition_identifier: str
+    transition_name: str
     inputs: tuple[InputDemand, ...]
     inhibitors: tuple[InhibitorDemand, ...]
     outputs: tuple[OutputCoordinate, ...]
@@ -130,12 +130,12 @@ class ConstructedSnakesNet:
     net: Any
     transition_demands: tuple[TransitionDemands, ...]
 
-    def translation_for(self, transition_identifier: str) -> TransitionDemands:
+    def translation_for(self, transition_name: str) -> TransitionDemands:
         """Return coordinates for one exact transition identity."""
         return next(
             item
             for item in self.transition_demands
-            if item.transition_identifier == transition_identifier
+            if item.transition_name == transition_name
         )
 
 
@@ -162,19 +162,19 @@ OUTPUT_CONSTRUCTOR_NAME = "_projectkoios_make_output_occurrence"
 
 
 def make_output_occurrence(
-    place_identifier: str,
+    place_name: str,
     occurrence_key: str,
-    color_identifier: str,
+    color_name: str,
     value_kind: str,
     value: None | bool | int | float | str | tuple[str, ...],
     token_identifier: str | None,
 ) -> SnakesTokenOccurrence:
     """Construct an output wrapper for adapter-generated expressions only."""
     return SnakesTokenOccurrence(
-        place_identifier,
+        place_name,
         occurrence_key,
         SnakesOccurrenceOrigin.PRODUCED,
-        color_identifier,
+        color_name,
         value_kind,
         value,
         token_identifier,

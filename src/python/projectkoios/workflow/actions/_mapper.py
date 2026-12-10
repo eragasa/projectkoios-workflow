@@ -11,19 +11,19 @@ from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
     CpnBindingVariable,
 )
-from projectkoios.petrinet.cpn.transition.identifier import (
-    CpnTransitionIdentifier,
+from projectkoios.petrinet.cpn.transition.name import (
+    CpnTransitionName,
 )
 from projectkoios.petrinet.cpn.values import (
     CpnValue,
     CpnValueKind,
 )
-from projectkoios.workflow_sdk.firing import (
+from projectkoios.workflow.sdk.firing import (
     WorkflowFiringRequest,
     WorkflowFiringSucceeded,
     WorkflowOccurrenceContext,
 )
-from projectkoios.workflow_sdk.serialization import (
+from projectkoios.workflow.sdk.serialization import (
     WorkflowFiringRequestJsonCodec,
     WorkflowFiringResultJsonCodec,
 )
@@ -135,7 +135,7 @@ class ExperimentalWorkflowAsciiOutputMapper:
             raise ValueError("request definition identity differs from mapping")
         if request.context.transition_identity != binding.transition_identity:
             raise ValueError("request transition identity differs from mapping")
-        if transition.identifier.value != binding.transition_identity.value:
+        if transition.name.value != binding.transition_identity.value:
             raise ValueError("CPN transition identity differs from mapping")
         if transition.external_output_variable_names != (
             mapping.external_variable_identity,
@@ -176,7 +176,7 @@ class ExperimentalWorkflowAsciiOutputMapper:
             mapping.output_contract.maximum_byte_length,
         )
         external_output_binding = CpnBinding(
-            transition_identifier=CpnTransitionIdentifier(
+            transition_name=CpnTransitionName(
                 binding.transition_identity.value
             ),
             variables=(

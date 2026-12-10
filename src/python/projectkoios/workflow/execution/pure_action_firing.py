@@ -7,8 +7,8 @@ from enum import StrEnum
 from string import hexdigits
 from typing import final
 
-from projectkoios.petrinet.cpn.definition.identifier import (
-    CpnDefinitionIdentifier,
+from projectkoios.petrinet.cpn.definition.name import (
+    CpnDefinitionName,
 )
 from projectkoios.petrinet.cpn.definitions import (
     CpnDefinition,
@@ -25,8 +25,8 @@ from projectkoios.petrinet.cpn.markings import (
 from projectkoios.petrinet.cpn.transition.firer.service import (
     CpnTransitionFirer,
 )
-from projectkoios.petrinet.cpn.transition.identifier import (
-    CpnTransitionIdentifier,
+from projectkoios.petrinet.cpn.transition.name import (
+    CpnTransitionName,
 )
 from projectkoios.workflow.compilation import (
     ExperimentalWorkflowCpnDefinitionEncoder,
@@ -246,7 +246,7 @@ class ExperimentalWorkflowPureActionFiringService:
         try:
             firing_input = CpnFiringInput(
                 definition=definition,
-                transition_identifier=selected_binding.transition_identifier,
+                transition_name=selected_binding.transition_name,
                 predecessor_marking=predecessor_marking,
                 enablement_result=evidence.enablement_result,
                 selection_result=evidence.selection_result,
@@ -353,7 +353,7 @@ def _validate_correlations(
         reservation.cpn_plan_identity != cpn_plan.identity
         or cpn_plan.input_plan_identity
         != admitted.input_bindings.input_plan.identity
-        or cpn_plan.definition_identity != definition.identifier
+        or cpn_plan.definition_identity != definition.name
         or cpn_plan.definition_representation_profile_identity
         != encoder.profile_identity
         or cpn_plan.definition_bytes != encoder.encode(definition)
@@ -371,30 +371,27 @@ def _validate_correlations(
         or invocation.mapped_result.mapping_descriptor != mapping
     ):
         raise ValueError("invocation differs from retained execution state")
-    expected_definition_identifier = CpnDefinitionIdentifier(
+    expected_definition_name = CpnDefinitionName(
         context.definition_identity.value
     )
     expected_marking_identifier = CpnMarkingIdentifier(
         context.predecessor_marking_identity.value
     )
-    expected_transition_identifier = CpnTransitionIdentifier(
+    expected_transition_name = CpnTransitionName(
         context.transition_identity.value
     )
-    mapped_transition_identifier = CpnTransitionIdentifier(
+    mapped_transition_name = CpnTransitionName(
         mapping.transition_binding.transition_identity.value
     )
     if (
-        definition.identifier
-        != evidence.enablement_result.definition_identifier
-        or definition.identifier != expected_definition_identifier
+        definition.name != evidence.enablement_result.definition_name
+        or definition.name != expected_definition_name
         or predecessor_marking.identifier
         != evidence.enablement_result.marking_identifier
         or predecessor_marking.identifier != expected_marking_identifier
-        or predecessor_marking.definition_identifier != definition.identifier
-        or selected_binding.transition_identifier
-        != expected_transition_identifier
-        or selected_binding.transition_identifier
-        != mapped_transition_identifier
+        or predecessor_marking.definition_name != definition.name
+        or selected_binding.transition_name != expected_transition_name
+        or selected_binding.transition_name != mapped_transition_name
         or reservation.predecessor_marking_identity
         != context.predecessor_marking_identity
         or reservation.predecessor_revision != context.predecessor_revision

@@ -13,7 +13,7 @@ PARITY_PATH = (
     ROOT / "provenance" / "ksdft2effmass-colored-petri-net-consumer-parity.json"
 )
 SHADOW_PATH = ROOT / "provenance" / "colored-petri-net-shadow.json"
-CPN_ROOT = ROOT / "src/python/projectkoios/petrinet/cpn"
+CPN_ROOT = ROOT / "python/src/projectkoios/petrinet/cpn"
 
 
 def _load(path: Path) -> dict[str, Any]:
@@ -76,7 +76,7 @@ def test__actual_cpn_modules__declare_real_cpn_classes_without_aliases() -> (
             and isinstance(value, type)
             and value.__module__ == module.__name__
         )
-    assert len(declarations) == 70
+    assert len(declarations) == 71
     assert all(item.__name__.startswith("Cpn") for item in declarations)
     assert not any(
         name.startswith("ColoredPetriNet")

@@ -2,38 +2,57 @@
 
 > **Status: provisional architecture iteration 2.** The implemented durable
 > pure-action path remains prerelease evidence. The Task/Workflow composition
-> model below is a candidate and authorizes no owner migration or release.
+> and effectful-method model below authorize no owner migration or release.
 
 ## Responsibility
 
-`projectkoios.workflow` owns the generic CPN workflow control plane: SDK execution-role contracts, compilation, immutable execution-plan and deployment artifacts, run-scoped marking revisions, deterministic selection, reservation, Task execution coordination, durable occurrences and attempts, provider coordination, parent/child Workflow run correlation, replay, provenance, control-plane services, and read-only visualization. Reusable canonical CPN values and bounded firing semantics are supplied through `projectkoios.petrinet.cpn` and a selected backend.
+`projectkoios.workflow` owns reusable SDK contracts, canonical CPN composition,
+deterministic plan construction, immutable occurrence correlation, route-aware
+execution semantics, replay rules, and optional service adapters. It does not
+require a Workflow-owned database, scheduler, worker fleet, authority issuer, or
+effect executor for owners to author and compile Workflows.
 
-The Mothership `projectkoios.tasks` family owns canonical Task semantics: objective, inputs, outputs, acceptance, non-goals, specialization meaning, and immutable Task graph assertions. Workflow retains an exact Mothership Task revision reference when that family supplies the work definition; it does not copy or redefine those fields.
+Mothership `projectkoios.tasks` owns canonical Task semantics: objective,
+inputs, outputs, acceptance, non-goals, specialization meaning, and immutable
+Task assertions. The Workflow SDK subclasses that nominal Task root and adds
+only an immutable CPN fragment, constructor and method boundaries, parent-local
+Task composition, and the `Workflow` execution-boundary specialization.
 
-A parent Workflow addresses work through Workflow-local executable role and binding projections. A Workflow-backed role creates a distinct child Workflow run correlated to the referenced Mothership Task and parent invocation. Every executable net instance remains flat, so child topology is separately compiled rather than embedded in the parent CPN.
+Every ordinary Task method is classified first by the closed
+`TaskMethodRouteKind` enum. `PURE` selects the existing deterministic SDK
+`Firer` boundary. `EFFECTFUL` selects immutable implementation descriptors,
+plan bindings, intents, outcomes, and deterministic admission/replay rules. A
+nested `Workflow` remains a separately compiled child boundary rather than a
+third enum member.
 
-Canonical Task definition and Workflow execution projection are separate. Workflow-local immutable definitions retain only execution identities, contracts, routes, composition, and exact external Task references. Pure atomic routes execute through the SDK `Firer` boundary. Effectful routes require a separately reviewed lifecycle handler. Workflow-backed routes create and reconcile child Workflow runs.
-Actions, events, lifecycle commands, providers, handlers, and CPN transitions
-are not themselves Tasks merely by association.
+Workflow owns generic effectful declarations and correlation. Owner repositories
+retain domain operation semantics and atomicity. A consuming host owns effect
+execution, persistence, scheduling, operational authority, and recovery. There
+is no generic `Action` or `ExternalAction` root; dispatch, observation,
+reconciliation, and cancellation are lifecycle operations around one effectful
+method occurrence.
+
+A parent Task may compose immutable child SDK Task declarations. Ordinary child
+fragments may be deterministically namespaced into the parent's flat CPN plan.
+A child whose exact nominal type is `Workflow` receives a distinct plan and run
+correlated to the parent invocation. Child topology is not embedded in the
+parent CPN.
+
+The current operator-selected candidate uses CPN as the sole executable process
+formalism. `projectkoios.petrinet.cpn` owns the backend-independent canonical
+model, while `projectkoios.petrinet.snakes` is the restricted candidate
+production adapter over `projectkoios-snakes`. Workflow owns plan association
+and canonical execution semantics; SNAKES owns ephemeral net semantics and
+cyclic firing. Live SNAKES objects never cross the SDK or persistence boundary.
+The native CPN implementation may remain an interchange validator and
+conformance oracle, not a competing production engine.
+
+Restricted-profile regressions, repository-map registration, maintained release
+policy, exact dependency pinning, packaging review, and owner parity remain
+mandatory before production reliance on `projectkoios-snakes`. Nothing in the
+effectful-route architecture changes or relaxes those gates.
 
 Workflow does not own domain request semantics, scientific acceptance,
 calculator formats, extraction correctness, owner payloads, provider-specific
-resources, credentials, or publication decisions. Those remain with external
-owners. Simulations' QE/VASP Task specialization and the typed experiments under
-`ksdft2effmass/experiments/` are design evidence; they are not types to copy into
-the generic SDK.
-
-The current operator-selected candidate uses CPN as the sole executable process formalism. `projectkoios.petrinet.cpn` owns the backend-independent canonical model, while `projectkoios.petrinet.snakes` is the restricted candidate production adapter over `projectkoios-snakes`. Workflow owns plan association, deterministic selection, durable marking revisions, effects, restart, and replay; SNAKES owns ephemeral net semantics and cyclic firing. The native CPN implementation may remain only as an interchange validator and conformance oracle, not a competing production engine.
-
-Reusable behaviors such as fan-out, approval, timers, external effects, retry, reconciliation, cancellation, child delivery, and iterative development review are modeled as flat validated net fragments—not parallel step or DAG runtimes. The [development runtime](runtime/development/) repeats occurrences of Mothership-owned Tasks without moving Task semantics or mutable status into Workflow.
-
-## Architecture iteration
-
-[Iteration 2](iteration-2.md) generalizes the first durable pure-action vertical
-slice into a Task/Workflow composition model. Existing `pure-action` APIs and
-evidence names remain unchanged until an explicit compatibility migration.
-Architecture iteration 2 is not a package RC2 or compatibility promise.
-
-## Open architecture questions
-
-Exact SDK Task/Workflow class names and fields, the final canonical SNAKES codec, authority issuance, durable process supervision, cancellation propagation, terminal child delivery, storage technology, service-process separation, and worker dispatch direction remain unresolved. The child documents present testable candidates without authorizing dependency adoption, implementation migration, or release.
+resources, credentials, or publication decisions. Passing Workflow tests is
+software-verification evidence only.
