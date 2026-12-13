@@ -40,8 +40,18 @@ The unreleased candidate now has bounded software evidence for:
 - [x] proof that `AMBIGUOUS` blocks automatic redispatch and cannot fabricate a
   success.
 
-These checks establish candidate software behavior only. The dependency and
-lock now use exact Mothership `main` revision
+These checks establish candidate software behavior only. The
+[References PDF-provision compiled-binding acceptance](../projectkoios/workflow/effectful/compiler/runtime/owner/acceptance.md)
+adds bounded evidence that `WorkflowCompiler` can emit a binding for a canonical
+Workflow source using the exact captured References descriptor and manifest
+semantics, and that the existing runtime coordination consumes that binding
+without invoking the owner effect. The fixture's synthetic Task and
+method-boundary identities do not match canonical Workflow-derived identities,
+so their unchanged selection fails closed. This is generic compiler/runtime
+semantic continuity, not exact external-owner acceptance, owner migration, or
+host adoption.
+
+The dependency and lock now use exact Mothership `main` revision
 `e04fd9a715f3cd8546186fec7fb07bbda41238b1` and require
 `projectkoios==0.2.1`. Mothership PR #21 merged that revision. Isolated wheel
 installation verifies that source integration. Its additive repository Task
@@ -74,10 +84,13 @@ process used to satisfy these checks.
 ## Required owner proof
 
 At least one isolated owner fixture must complete the host-adoption checklist.
-Before a Simulations SCF migration, equivalent behavior and backend-substitution
-rejection must be demonstrated independently for each adopted backend. Existing
-owner lifecycle implementations remain unchanged until their own migration and
-release gates are satisfied.
+The bounded References compiled-binding acceptance does not mark these items
+complete: it consumes retained descriptor, manifest, intent, and outcome records
+without executing or validating the owner host. Before a Simulations SCF
+migration, equivalent behavior and backend-substitution rejection must be
+demonstrated independently for each adopted backend. Existing owner lifecycle
+implementations remain unchanged until their own migration and release gates are
+satisfied.
 
 ## Exclusions
 

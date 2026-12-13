@@ -73,8 +73,13 @@ from runtime adoption.
     [pure-firing vertical-slice](pure_firing_vertical_slice.md) release and
     worker-isolation gates.
 12. Pass the [broader SDK adoption gate](broader_adoption_gate.md).
-13. Address the [effectful integration gate](effectful_integration_gate.md) only
-    when an owner requests durable production effect orchestration.
+13. Use the
+    [References PDF-provision compiled-binding acceptance](../projectkoios/workflow/effectful/compiler/runtime/owner/acceptance.md)
+    as bounded generic compiler/runtime continuity evidence. Its unchanged
+    synthetic owner identities fail closed against canonical Workflow identity,
+    so it does not establish exact external-owner acceptance. Address the
+    [effectful integration gate](effectful_integration_gate.md) only when an
+    owner requests durable production effect orchestration.
 
 ## Existing evidence
 
