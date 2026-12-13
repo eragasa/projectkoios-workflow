@@ -27,9 +27,11 @@ calculator-neutral Task role:
 
 Ingestion supplies the structurally independent owner shape at clean immutable
 revision `df29924c72722fbd2eaef524ba8415cdb31c894f`. It has deterministic pure
-Page Projection A and enrichment B stages with rich exact provenance, but no
-standalone combined A-to-B action or strict public A/B transport envelope. Its
-durable one-document publication is a synchronous atomic effectful lifecycle,
+Page Evidence A and Evidence Enrichment B stages with rich exact provenance,
+but no standalone combined A-to-B action or strict public A/B transport
+envelope. Existing `PageProjection*` Python symbols remain exact current code
+names; they do not name the capability or a future adapter. Its durable
+one-document publication is a synchronous atomic effectful lifecycle,
 its current read is a query, and it has no natural child Workflow route. These
 differences test that the common contract does not assume simulation resources,
 force every owner into a child Workflow, or turn internal stages into Tasks.

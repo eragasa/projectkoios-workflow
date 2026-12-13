@@ -40,11 +40,13 @@ iteration-2 common-contract review, not authorization for an Ingestion adapter,
 dependency, migration, publication effect, SDK expansion, or release.
 
 The independent owner shape consists of typed managed-artifact verification,
-a provider-neutral reading-evidence source seam, pure Page Projection A, pure
-evidence enrichment B, durable one-document publication, and a current-state
+a provider-neutral reading-evidence source seam, pure Page Evidence A, pure
+Evidence Enrichment B, durable one-document publication, and a current-state
 query. These records remain Ingestion contracts. Workflow must not import them,
 parse or mint their identities, or infer a Workflow Task boundary from an
-owner actionizer or script step.
+owner actionizer or script step. Existing `PageProjection*` Python symbols are
+cited only by their exact current code names; “projection” is not the capability
+or future-adapter name.
 
 ## Technical review outcome
 
@@ -173,12 +175,12 @@ The clean-pinned source exposes six relevant boundary families:
    provider, document, projection, inventory, bounds, authority, and exact
    source-result correlations. Current production constructs this result
    in-process; it is not an independent concrete Task route.
-3. **Pure Page Projection A.** `PageProjectionRequest ->
+3. **Pure Page Evidence A.** `PageProjectionRequest ->
    PageProjectionActionizer.action -> PageProjectionResult` preserves the
    source and verification results, caption policy, document/source/upstream
    projection/inventory identities, ordered pages and blocks, limitations, and
    processor identity/version.
-4. **Pure enrichment B.** `PageProjectionEvidenceEnrichmentRequest ->
+4. **Pure Evidence Enrichment B.** `PageProjectionEvidenceEnrichmentRequest ->
    PageProjectionEvidenceEnrichmentActionizer.action ->
    PageProjectionEvidenceEnrichmentResult` preserves one ordered, contiguous
    evidence-or-unavailable disposition per A block plus exact cross-bindings
