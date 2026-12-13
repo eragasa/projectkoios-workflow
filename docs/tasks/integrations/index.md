@@ -80,6 +80,11 @@ from runtime adoption.
     so it does not establish exact external-owner acceptance. Address the
     [effectful integration gate](effectful_integration_gate.md) only when an
     owner requests durable production effect orchestration.
+14. Reconstruct the missing current-contract capability through the bounded
+    [pure Workflow execution Slice 1](pure_workflow_execution_slice_1.md).
+    Keep the CPN marking as the sole scheduling truth, admit only pure Task
+    methods, retain exact compiler-bound Task steps, and replay without owner
+    invocation. Durable persistence and package cleanup remain later slices.
 
 ## Existing evidence
 
