@@ -85,6 +85,12 @@ from runtime adoption.
     Keep the CPN marking as the sole scheduling truth, admit only pure Task
     methods, retain exact compiler-bound Task steps, and replay without owner
     invocation. Durable persistence and package cleanup remain later slices.
+15. Use the documentation-only
+    [durable pure Workflow execution design](durable_pure_workflow_execution_design.md)
+    to add append-only restart and compact owner-free replay without retaining
+    owner payload bodies, creating a second scheduler, or conflating repository
+    failures with Workflow outcomes. Implement its DPE checkpoints only under
+    separate authorization.
 
 ## Existing evidence
 
