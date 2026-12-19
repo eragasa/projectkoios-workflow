@@ -91,6 +91,19 @@ from runtime adoption.
     owner payload bodies, creating a second scheduler, or conflating repository
     failures with Workflow outcomes. Implement its DPE checkpoints only under
     separate authorization.
+16. Close the effectful occurrence, attempt, and generic-history ownership gap
+    through the documentation-only
+    [effectful runtime identity and history architecture](effectful_runtime_identity_and_history_architecture.md).
+    Workflow owns deterministic identity and history semantics; application
+    composition supplies one repository and explicit attempt authorization;
+    owner journals remain separate authorities.
+17. Use the documentation-only
+    [effectful Workflow execution architecture](effectful_workflow_execution_architecture.md)
+    to define one marking-driven scheduler, one nominal owner-host invocation
+    boundary, intent-before-entry ordering, retained-outcome replay, and
+    fail-closed crash behavior without extending the pure-only executor or
+    invoking an owner effect. Implement EEA checkpoints only under separate
+    authorization.
 
 ## Existing evidence
 
