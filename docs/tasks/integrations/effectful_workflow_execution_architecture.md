@@ -122,18 +122,18 @@ host boundaries.
 
 ### Generic run repository
 
-One `WorkflowEffectfulRunRepository` provides bounded load and compare-and-append
+One `RunHistoryRepository` provides bounded load and compare-and-append
 for the generic history defined by the prerequisite architecture. It owns no
 owner attempt record and exposes no owner query, repair, cancellation, or
 provider operation.
 
 ### Input materializer
 
-One `WorkflowEffectfulInputMaterializer` materializes the exact bounded
+One `InputMaterializer` materializes the exact bounded
 `WorkflowInlinePayload` tuple for the selected compiler descriptor before an
-attempt identity exists. It receives the admitted plan, current marking state,
-selected CPN binding, retained occurrence identity, proposed attempt ordinal,
-and authorization-reference identity. It does not receive a provisional
+attempt identity exists. It receives `execution_plan`, `marking_state`, `binding_state`,
+`implementation_binding`, `occurrence_identity`, `attempt_ordinal`, and
+`authorization_reference`. It does not receive a provisional
 attempt identity. It cannot invoke the owner effect or mint owner authority.
 
 The engine retains exact ordered input witnesses, computes the acyclic
@@ -144,20 +144,23 @@ byte-bound, witness, commitment, and identity agreement.
 
 ### Owner host
 
-One `WorkflowEffectfulTaskHost` is configured for each exact compiler-emitted
-binding content identity. Its binding property must equal the admitted compiler
-binding. It is the sole host invocation boundary.
+One `TaskMethodHost` is configured for each exact compiler-emitted binding
+content identity. Its `implementation_binding` property must equal the admitted
+compiler binding, and its `owner_record_loader` property supplies exact retained
+record lookup. It is the sole host invocation boundary.
 
 The conceptual operations are:
 
 - `prepare`: durably retain the exact Workflow intent and owner request
   correlation before owner entry and return an opaque owner intent reference;
-- `start`: perform at most one owner-controlled entry for the prepared attempt,
+- `start(retained_intent=...)`: perform at most one owner-controlled entry for
+  the retained attempt intent,
   classify owner state under owner semantics, validate through the existing
   Workflow pure functions before append, retain immutable owner evidence, and
   return the exact retained outcome plus opaque owner reference; and
-- `load_retained`: load an exact retained intent or outcome without invoking,
-  reconciling, repairing, cancelling, or redispatching the owner effect.
+- `OwnerRecordLoader.load_intent` and `load_outcome`: load an exact retained
+  intent or outcome without invoking, reconciling, repairing, cancelling, or
+  redispatching the owner effect.
 
 The owner may expose query-only reconciliation and cancellation through its own
 application boundary, but those operations are not methods on the Workflow
@@ -344,12 +347,12 @@ possible owner entry.
 
 Implementation remains separately authorized and ordered:
 
-### EEA-1 — identities, generic history records, codecs, and nominal ports
+### EEA-1 — identities, generic history records, and nominal ports
 
 Implement only deterministic occurrence/attempt derivation, generic history
-records, canonical codec, nominal repository/loader/host ABCs, and focused
-literal-oracle tests. No scheduler, owner invocation, SQLite adapter, or joined
-pilot.
+records using the standard Mothership serialization boundary, nominal
+repository/loader/host ABCs, and focused literal-oracle tests. No scheduler,
+owner invocation, SQLite adapter, or joined pilot.
 
 ### EEA-2 — plan admission and the single shared scheduler kernel
 

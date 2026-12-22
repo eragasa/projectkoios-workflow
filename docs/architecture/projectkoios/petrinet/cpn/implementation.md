@@ -16,7 +16,7 @@ Every `__init__.py` is documentation-only. Callers import directly from the leaf
 | `identifier/owner_scoped.py` | shared owner-scoped runtime-identifier field, validation, domain, and semantic-key behavior |
 | `content/identity.py` | shared lowercase SHA-256 field, validation, content domain, and semantic-key behavior |
 | `content/state.py`, `content/digest.py` | general typed CPN state construction and SHA-256 over the standard Project Koios typed-record JSON boundary |
-| `binding/state.py`, `token/state.py`, `value/state.py` | focused typed identity-state construction for canonical bindings, tokens, and values |
+| `binding/state.py`, `token/state.py`, `value/state.py` | focused typed identity-state construction for canonical bindings, tokens, and values; `BindingState` preserves definition-declared assignment order and backs the retained `binding_state()` mapping compatibility surface |
 | `semantics/version.py` | shared exact-version field, validation, semantics domain, and semantic-key behavior |
 | `definition/name.py`, `arc/name.py`, `color/name.py`, `place/name.py`, `transition/name.py` | owner-scoped lexical names |
 | `marking/identifier.py`, `token/identifier.py` | owner-scoped runtime identifiers |
@@ -88,3 +88,8 @@ sequenceDiagram
 Definitions and markings remain immutable. Correction creates a new identifier or content identity rather than mutating retained state. Place capacity is not part of the current canonical model and requires a separate schema task before introduction.
 
 The native transition enabler and firer remain a bounded conformance oracle while the restricted SNAKES adapter is evaluated. Production code must not choose both engines or silently fall back between them.
+
+The [`binding`](binding/) architecture documents the CPN-owned serialized
+binding boundary now consumed directly by Workflow effectful identity
+derivation. This consumption does not transfer scheduling or binding ownership
+to Workflow.

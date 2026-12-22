@@ -1,43 +1,41 @@
 # Architecture documentation implementation
 
-> **Status: provisional architecture candidate.** No implementation or
-> migration is authorized by this document.
-
 ## Responsibility
 
-This document defines how architecture documentation is maintained while alternatives are reviewed and, only after a separate decision, as code evolves.
-
-The initial tree describes candidate architecture before implementation. Each `implementation.md` distinguishes proposed responsibility, current evidence, unresolved design, and required gates. Concrete package and class paths are working names. A future implementation may use different names or boundaries if a reviewed decision records the alternative and preserves the required semantics.
-
-A repository test verifies that every directory contains `index.md`, `schematics.md`, and `implementation.md`, that each file states a responsibility, and that no file is an empty link collection. It does not validate the architectural choices. Source migrations would additionally require provenance manifests with commit, tree, path, blob identity, adaptation notes, conformance tests, and rollback treatment.
+Architecture documents map the current source tree, invariants, exclusions,
+maturity, and software-verification evidence. A repository test verifies that
+every architecture directory contains `index.md`, `schematics.md`, and
+`implementation.md`, that each document states responsibility, and that each
+schematic is substantive.
 
 ```mermaid
 flowchart TD
-    D[Draft source-mirrored architecture]
-    T[Topology and document validation]
-    R[Independent technical review]
-    C[Architecture corrections]
-    G{Implementation gate satisfied?}
-    I[Bounded implementation slice]
-    E[Conformance and migration evidence]
+    CODE[Architecture-relevant code]
+    DOCS[Package, module, and class architecture]
+    TESTS[Mapped software-verification evidence]
+    REVIEW[Independent technical review]
+    GATE{Human decision or later effect gate required?}
 
-    D --> T
-    T --> R
-    R -->|findings| C
-    C --> T
-    R -->|no blocking findings| G
-    G -->|no| D
-    G -->|yes| I
-    I --> E
+    CODE --> DOCS
+    DOCS --> TESTS
+    TESTS --> REVIEW
+    REVIEW --> GATE
+    GATE -->|yes| HOLD[Remain implemented but unadopted]
+    GATE -->|no separate gate| TREE[Current reviewed tree]
 ```
 
-## Evidence gates before implementation planning
+## Current evidence
 
-- Review the compiler/source-IR/CPN-IR/linker split against DEFECT00003.
-- Compare single-distribution and split-SDK/service/worker packaging.
-- Resolve authority issuer, process-supervisor, cancellation, and terminal-success boundaries.
-- Validate the provider protocol against Ingestion, References, Simulations, Applications, and `ksdft2effmass` fixtures.
-- Decide persistence and deployment only after crash, replay, reconciliation, privacy, and backup requirements are explicit.
-- Record accepted provenance and exclusions for Frankenstein and `ksdft2effmass` source evidence.
+- canonical CPN architecture is under `projectkoios/petrinet/cpn/`;
+- Workflow compilation and SDK architecture is under
+  `projectkoios/workflow/`;
+- pure execution and EEA-1 effectful execution architecture is under
+  `projectkoios/workflow/execution/`;
+- `tests/test__ArchitectureDocumentation.py` checks repository-wide document
+  structure; and
+- `tests/projectkoios/workflow/architecture/` checks targeted dependency and
+  boundary invariants.
 
-The architecture tree must not silently make a proposal into an accepted public contract. Contract status remains under `docs/contracts/` until explicitly changed, and implementation requires separate authorization.
+Architecture documents do not authorize implementation adoption, repository
+push, owner invocation, release, deployment, or publication. Those remain
+separate operator-controlled actions.

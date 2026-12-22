@@ -49,3 +49,24 @@ flowchart TD
 ```
 
 The library closes semantics and deterministic transitions. The selected restricted SNAKES adapter remains the candidate CPN firing engine under its existing dependency and production gates. Hosts own actual effects, storage, scheduling, and authority. Child Workflows remain separate compiled boundaries and are not represented as a third method-route enum value.
+
+```mermaid
+flowchart LR
+    B[Compiler-produced effectful binding]
+    K[Deterministic keys and witnesses]
+    H[Append-only generic RunHistory]
+    C[Inherited Mothership serialization]
+    P[Nominal ports]
+    A[Application composition]
+    O[Operation owner]
+
+    B --> K
+    K --> H
+    H --> C
+    H --> P
+    P -. repository and materializer .-> A
+    P -. loader and sole host boundary .-> O
+```
+
+This second view is the implemented EEA-1 foundation. Dotted edges remain
+interfaces only; the current package does not execute an effect.
