@@ -51,13 +51,15 @@ or persist the effect, schedule workers, mint authority, or implement
 owner-domain behavior. Completed outcomes replay without reinvocation;
 ambiguous outcomes prohibit automatic redispatch.
 
-The implemented EEA-1 package is documented under
-[`execution/effectful`](execution/effectful/). It currently provides
-`keys.py`, `history.py`, and `ports.py`: deterministic semantic preimages, a
-pure append-only history fold using standard Mothership record serialization,
-and nominal repository/materializer/loader/host interfaces. It contains no
-concrete effectful scheduler, repository backend, or
-owner adapter.
+The implemented EEA-2 package is documented under
+[`execution/effectful`](execution/effectful/). It provides `keys.py`,
+`history.py`, `plan.py`, `ports.py`, and `scheduler.py`: deterministic semantic
+preimages, a pure append-only history fold, exact effectful-only plan admission,
+route-specific decision mapping, and nominal repository/materializer/loader/host
+interfaces. The shared `_scheduling.py` kernel is the sole CPN enablement,
+selection, common outcome, and compiler-route classification authority for
+Workflow execution and development coordination. No effectful run engine, repository backend, CPN
+advancement, or owner adapter is implemented.
 
 Operation names, implementation revision names, runtime occurrence identifiers,
 attempt ordinals, and new content hashes are validated by their owning records.

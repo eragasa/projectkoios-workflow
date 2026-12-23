@@ -1,8 +1,8 @@
-"""Effectful Workflow identity, history, and owner-boundary contracts."""
+"""Effectful Workflow plan, scheduling, history, and owner contracts."""
 
 from __future__ import annotations
 
-from .history import (
+from projectkoios.workflow.execution.effectful.history import (
     EventKind,
     HistoryEvent,
     IntentLinked,
@@ -15,7 +15,7 @@ from .history import (
     SettlementKind,
     SuccessCommitted,
 )
-from .keys import (
+from projectkoios.workflow.execution.effectful.keys import (
     AuthorizationReference,
     BindingKey,
     EventKey,
@@ -26,7 +26,8 @@ from .keys import (
     RepositoryReference,
     RequestCommitment,
 )
-from .ports import (
+from projectkoios.workflow.execution.effectful.plan import WorkflowEffectfulPlan
+from projectkoios.workflow.execution.effectful.ports import (
     HistoryAppendResult,
     HistoryAppendStatus,
     HistoryLoadResult,
@@ -37,6 +38,14 @@ from .ports import (
     RetainedOutcome,
     RunHistoryRepository,
     TaskMethodHost,
+)
+from projectkoios.workflow.execution.effectful.scheduler import (
+    WorkflowEffectfulRoutingDecision,
+    WorkflowEffectfulScheduler,
+    WorkflowEffectfulSchedulingDecision,
+    WorkflowEffectfulSchedulingFailed,
+    WorkflowEffectfulSettledDecision,
+    WorkflowEffectfulTaskDecision,
 )
 
 __all__: tuple[str, ...] = (
@@ -70,4 +79,11 @@ __all__: tuple[str, ...] = (
     "SettlementKind",
     "SuccessCommitted",
     "TaskMethodHost",
+    "WorkflowEffectfulPlan",
+    "WorkflowEffectfulRoutingDecision",
+    "WorkflowEffectfulScheduler",
+    "WorkflowEffectfulSchedulingDecision",
+    "WorkflowEffectfulSchedulingFailed",
+    "WorkflowEffectfulSettledDecision",
+    "WorkflowEffectfulTaskDecision",
 )

@@ -1,4 +1,4 @@
-"""Verify repository-local architecture documentation and EEA-1 policy evidence.
+"""Verify repository-local architecture documentation and EEA policy evidence.
 
 The test owner treats the current Git tree as the software-verification subject.
 Filesystem paths come from the shared ``repository_root`` fixture. Literal
@@ -15,10 +15,10 @@ from typing import ClassVar
 
 
 class TestArchitectureDocumentation:
-    """Own architecture-documentation topology and EEA-1 policy tests.
+    """Own architecture-documentation topology and current EEA policy tests.
 
     The setup reads only files below the fixture-provided repository root. The
-    oracles are literal required documents, stable issue fields, exact EEA-1
+    oracles are literal required documents, stable issue fields, exact EEA
     boundary paths, explicit implementation names, and bounded rationale
     comment proximity. Acceptance is deterministic filesystem evidence. These
     tests do not assess architectural desirability, owner integration,
@@ -41,23 +41,31 @@ class TestArchitectureDocumentation:
         "## Resolution gate",
         "## Affected architecture",
     )
-    _EEA1_BOUNDARIES: ClassVar[tuple[str, ...]] = (
+    _EEA_BOUNDARIES: ClassVar[tuple[str, ...]] = (
         "projectkoios/petrinet/cpn/binding",
         "projectkoios/petrinet/cpn/binding/state",
         "projectkoios/petrinet/cpn/binding/state/BindingState",
         "projectkoios/petrinet/cpn/binding/state/BindingVariableState",
         "projectkoios/workflow/execution",
+        "projectkoios/workflow/execution/_scheduling",
         "projectkoios/workflow/execution/effectful",
         "projectkoios/workflow/execution/effectful/history",
         "projectkoios/workflow/execution/effectful/history/RunHistory",
         "projectkoios/workflow/execution/effectful/keys",
+        "projectkoios/workflow/execution/effectful/plan",
+        "projectkoios/workflow/execution/effectful/plan/WorkflowEffectfulPlan",
         "projectkoios/workflow/execution/effectful/ports",
         "projectkoios/workflow/execution/effectful/ports/InputMaterializer",
         "projectkoios/workflow/execution/effectful/ports/OwnerRecordLoader",
         "projectkoios/workflow/execution/effectful/ports/RunHistoryRepository",
         "projectkoios/workflow/execution/effectful/ports/TaskMethodHost",
+        "projectkoios/workflow/execution/effectful/scheduler",
+        (
+            "projectkoios/workflow/execution/effectful/scheduler/"
+            "WorkflowEffectfulScheduler"
+        ),
     )
-    _EEA1_IMPLEMENTATION_MARKERS: ClassVar[tuple[str, ...]] = (
+    _EEA_IMPLEMENTATION_MARKERS: ClassVar[tuple[str, ...]] = (
         "BaseTypedRecord",
         "BindingState",
         "RunHistory",
@@ -65,8 +73,11 @@ class TestArchitectureDocumentation:
         "InputMaterializer",
         "OwnerRecordLoader",
         "TaskMethodHost",
+        "WorkflowEffectfulPlan",
+        "WorkflowEffectfulScheduler",
+        "WorkflowSequentialSchedulingKernel",
     )
-    _EEA1_RATIONALE_COMMENT_MARKERS: ClassVar[dict[str, tuple[str, ...]]] = {
+    _EEA_RATIONALE_COMMENT_MARKERS: ClassVar[dict[str, tuple[str, ...]]] = {
         "python/src/projectkoios/petrinet/cpn/binding/state.py": (
             "# Preserve definition-declared variable order",
             "# Decode each assignment through its owning record",
@@ -82,6 +93,12 @@ class TestArchitectureDocumentation:
         "src/python/projectkoios/workflow/execution/effectful/ports.py": (
             "# Structural equality is insufficient here",
             "# This is the sole possible-entry seam",
+        ),
+        "src/python/projectkoios/workflow/execution/_scheduling.py": (
+            "# Selection consumes this exact complete enablement result",
+        ),
+        "src/python/projectkoios/workflow/execution/effectful/plan.py": (
+            "# Retain exact compiler-owned binding objects",
         ),
         (
             "python/tests/projectkoios/petrinet/cpn/binding/"
@@ -101,6 +118,16 @@ class TestArchitectureDocumentation:
             "tests/projectkoios/workflow/execution/effectful/"
             "test__runtime_key_contract.py"
         ): ("# Rebuild every expected digest from literal mappings",),
+        (
+            "tests/projectkoios/workflow/execution/effectful/"
+            "test__WorkflowEffectfulPlan.py"
+        ): (
+            "# Exact identity proves admission retained compiler-owned objects",
+        ),
+        (
+            "tests/projectkoios/workflow/execution/effectful/"
+            "test__WorkflowEffectfulScheduler.py"
+        ): ("# Repeated observation of one immutable marking",),
     }
 
     def _architecture_directories(
@@ -287,10 +314,10 @@ class TestArchitectureDocumentation:
                 content: str = document.read_text(encoding="utf-8")
                 assert "```mermaid\n" in content, document
 
-    def test__eea1_architecture_maps_the_implemented_vertical_slice(
+    def test__eea_architecture_maps_the_implemented_vertical_slice(
         self, *, repository_root: Path
     ) -> None:
-        """Require EEA-1 package, module, class, and evidence documentation.
+        """Require current EEA package, module, class, and evidence documents.
 
         Parameters
         ----------
@@ -299,11 +326,11 @@ class TestArchitectureDocumentation:
 
         Literal source-mirrored boundary paths and nominal declaration names are
         the independent oracles. Acceptance requires complete documents,
-        substantive schematics, and implementation mapping for the EEA-1 seams.
-        The test does not imply owner adoption or effect authorization.
+        substantive schematics, and implementation mapping for the current
+        seams. The test does not imply owner adoption or effect authorization.
         """
         architecture_root: Path = repository_root / "docs" / "architecture"
-        for relative in self._EEA1_BOUNDARIES:
+        for relative in self._EEA_BOUNDARIES:
             directory: Path = architecture_root / relative
             assert directory.is_dir(), relative
             for name in sorted(self._REQUIRED_DOCUMENTS):
@@ -316,15 +343,15 @@ class TestArchitectureDocumentation:
             architecture_root
             / "projectkoios/workflow/execution/effectful/implementation.md"
         ).read_text(encoding="utf-8")
-        # These nominal declarations are the cross-module EEA-1 seams;
+        # These nominal declarations are the cross-module EEA seams;
         # requiring them prevents a generic page from masking missing mappings.
-        for marker in self._EEA1_IMPLEMENTATION_MARKERS:
+        for marker in self._EEA_IMPLEMENTATION_MARKERS:
             assert marker in effectful_implementation, marker
 
-    def test__eea1_rationale_comments_are_retained_near_code(
+    def test__eea_rationale_comments_are_retained_near_code(
         self, *, repository_root: Path
     ) -> None:
-        """Keep required EEA-1 rationale adjacent to executable invariants.
+        """Keep required EEA rationale adjacent to executable invariants.
 
         Parameters
         ----------
@@ -336,7 +363,7 @@ class TestArchitectureDocumentation:
         following lines, which prevents relocation to a detached comment block.
         The test checks presence and proximity, not the prose's technical truth.
         """
-        for relative, markers in self._EEA1_RATIONALE_COMMENT_MARKERS.items():
+        for relative, markers in self._EEA_RATIONALE_COMMENT_MARKERS.items():
             content: str = (repository_root / relative).read_text(
                 encoding="utf-8"
             )
@@ -365,7 +392,8 @@ class TestArchitectureDocumentation:
         baseline: str = (
             repository_root / "docs" / "policies" / "architecture-baseline.md"
         ).read_text(encoding="utf-8")
-        assert "Effectful execution foundation" in baseline
+        assert "Shared scheduling kernel" in baseline
+        assert "Effectful execution" in baseline
         assert "Pure execution" in baseline
         assert "runtime is not implemented" not in baseline
 

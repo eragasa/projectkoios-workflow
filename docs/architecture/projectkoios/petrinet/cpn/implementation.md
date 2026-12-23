@@ -18,6 +18,7 @@ Every `__init__.py` is documentation-only. Callers import directly from the leaf
 | `content/state.py`, `content/digest.py` | general typed CPN state construction and SHA-256 over the standard Project Koios typed-record JSON boundary |
 | `binding/state.py`, `token/state.py`, `value/state.py` | focused typed identity-state construction for canonical bindings, tokens, and values; `BindingState` preserves definition-declared assignment order and backs the retained `binding_state()` mapping compatibility surface |
 | `semantics/version.py` | shared exact-version field, validation, semantics domain, and semantic-key behavior |
+| `semantics/installed.py` | single CPN-owner source for installed definition validation, marking validation, expression evaluation, enablement, ordering, selection, and firing identities consumed by services and Workflow profile compatibility |
 | `definition/name.py`, `arc/name.py`, `color/name.py`, `place/name.py`, `transition/name.py` | owner-scoped lexical names |
 | `marking/identifier.py`, `token/identifier.py` | owner-scoped runtime identifiers |
 | `binding/variable/name.py` | transition-local `CpnBindingVariableName` |
@@ -87,7 +88,7 @@ sequenceDiagram
 
 Definitions and markings remain immutable. Correction creates a new identifier or content identity rather than mutating retained state. Place capacity is not part of the current canonical model and requires a separate schema task before introduction.
 
-The native transition enabler and firer remain a bounded conformance oracle while the restricted SNAKES adapter is evaluated. Production code must not choose both engines or silently fall back between them.
+The native transition enabler and firer remain a bounded conformance oracle while the restricted SNAKES adapter is evaluated. Production code must not choose both engines or silently fall back between them. Canonical enabler, selector, and firer services consume the identities in `semantics/installed.py`; Workflow does not repeat those strings when it constructs its complete installed execution-profile descriptor.
 
 The [`binding`](binding/) architecture documents the CPN-owned serialized
 binding boundary now consumed directly by Workflow effectful identity

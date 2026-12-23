@@ -53,6 +53,9 @@ The library closes semantics and deterministic transitions. The selected restric
 ```mermaid
 flowchart LR
     B[Compiler-produced effectful binding]
+    AP[WorkflowEffectfulPlan]
+    SK[Shared scheduling kernel]
+    SD[Effectful scheduling decision]
     K[Deterministic keys and witnesses]
     H[Append-only generic RunHistory]
     C[Inherited Mothership serialization]
@@ -60,6 +63,9 @@ flowchart LR
     A[Application composition]
     O[Operation owner]
 
+    B --> AP
+    AP --> SK
+    SK --> SD
     B --> K
     K --> H
     H --> C
@@ -68,5 +74,6 @@ flowchart LR
     P -. loader and sole host boundary .-> O
 ```
 
-This second view is the implemented EEA-1 foundation. Dotted edges remain
-interfaces only; the current package does not execute an effect.
+This second view is the implemented EEA-2 boundary. Scheduling stops at an
+immutable decision. Dotted edges remain interfaces only; the current package
+does not fire the CPN for an effectful decision or execute an owner effect.

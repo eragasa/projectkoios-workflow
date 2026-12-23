@@ -7,32 +7,39 @@ persistence, fairness scheduling, or scientific calculation.
 
 from __future__ import annotations
 
-from ...ordering.policy.version import (
+from projectkoios.petrinet.cpn.ordering.policy.version import (
     CpnOrderingPolicyVersion as _CpnOrderingPolicyVersion,
 )
-from ...selection.directive.record import (
+from projectkoios.petrinet.cpn.selection.directive.record import (
     CpnSelectionDirective as _CpnSelectionDirective,
 )
-from ...selection.result.record import (
+from projectkoios.petrinet.cpn.selection.result.record import (
     CpnSelectionFailureCode as _CpnSelectionFailureCode,
     CpnSelectionOutcomeKind as _CpnSelectionOutcomeKind,
     CpnSelectionResult as _CpnSelectionResult,
 )
-from .version import CpnBindingSelectorVersion as _CpnBindingSelectorVersion
+from projectkoios.petrinet.cpn.semantics.installed import (
+    CPN_BINDING_SELECTOR_IDENTITY,
+)
+from projectkoios.petrinet.cpn.binding.selector.version import (
+    CpnBindingSelectorVersion as _CpnBindingSelectorVersion,
+)
 
-from ...definitions import (
+from projectkoios.petrinet.cpn.definitions import (
     CpnDefinition as _CpnDefinition,
     CpnSelectionPolicy as _CpnSelectionPolicy,
 )
-from ...enablement.result.identity import (
+from projectkoios.petrinet.cpn.enablement.result.identity import (
     CpnEnablementResultContentIdentity as _CpnEnablementResultContentIdentity,
 )
-from ...enablement.result.record import (
+from projectkoios.petrinet.cpn.enablement.result.record import (
     CpnEnablementResult as _CpnEnablementResult,
 )
 
 
-_SELECTOR_VERSION = _CpnBindingSelectorVersion("colored-petri-net-binding-selector-v1")
+_SELECTOR_VERSION: _CpnBindingSelectorVersion = _CpnBindingSelectorVersion(
+    value=CPN_BINDING_SELECTOR_IDENTITY
+)
 
 
 class CpnBindingSelector:

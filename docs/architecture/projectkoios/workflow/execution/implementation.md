@@ -2,14 +2,17 @@
 
 ## Responsibility
 
-The source package is split into `pure` and `effectful` subpackages. Pure
-classes remain pure-only. EEA-1 adds the effectful subpackage without changing
-pure execution or introducing live mixed-route coordination.
+The source package contains route-specific `pure` and `effectful` subpackages
+plus one private `_scheduling.py` kernel. Pure classes remain pure-only. EEA-2
+preserves their public behavior while moving canonical CPN enablement,
+selection, common outcome classification, and compiler-route classification
+behind the shared kernel. The development coordinator consumes the same kernel.
 
 ```text
 src/python/projectkoios/workflow/execution/
-  pure/        # existing pure plan, scheduler, executor, records, replay
-  effectful/   # deterministic keys, generic history, nominal ports
+  _scheduling.py  # sole canonical observation and route-classification authority
+  pure/           # pure plan, decision mapping, executor, records, replay
+  effectful/      # keys, history, plan, decision mapping, nominal ports
 ```
 
 `WorkflowCompiler` in `projectkoios.workflow.compilation` is the only plan and
@@ -19,20 +22,20 @@ must not duplicate marking state or infer scheduling from retained history.
 
 ## Current maturity
 
-The pure boundary is implemented separately. The effectful boundary currently
-implements EEA-1 only: identity derivation, history records and validation via
-inherited Mothership serialization, and nominal ABC ports. It does not
-implement a
-live effectful scheduler, concrete generic-history storage, owner invocation,
-reconciliation, cancellation, or deployment composition.
+The effectful boundary currently implements EEA-2: the EEA-1 identity/history
+foundation plus exact effectful-only plan admission and one-observation
+decision mapping. Admission validates complete installed-profile compatibility
+and exact compiler route coverage. It rejects pure and child bindings. It does not
+implement a live run engine, CPN advancement, concrete generic-history storage,
+owner invocation, reconciliation, cancellation, or deployment composition.
 
 ## Evidence mapping
 
 - `tests/projectkoios/workflow/execution/pure/` verifies the pure boundary.
-- `tests/projectkoios/workflow/execution/effectful/` verifies EEA-1 records,
-  identities, history, and ports.
-- `tests/projectkoios/workflow/architecture/test__EffectfulExecutionEea1.py`
-  verifies dependency, ownership, documentation, and package boundaries.
+- `tests/projectkoios/workflow/execution/effectful/` verifies EEA-1 records and
+  ports plus EEA-2 plan admission and scheduling classification.
+- `tests/projectkoios/workflow/architecture/test__EffectfulExecutionEea2.py`
+  verifies dependency, kernel ownership, documentation, and package boundaries.
 - `python/tests/projectkoios/petrinet/cpn/binding/test__BindingState.py`
   verifies canonical CPN binding-state representation.
 

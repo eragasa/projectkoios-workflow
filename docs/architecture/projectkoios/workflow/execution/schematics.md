@@ -3,7 +3,7 @@
 ## Responsibility
 
 This document shows the separation between compiler authority, canonical CPN
-state, pure execution, and the effectful identity/history foundation.
+state, the shared scheduling kernel, and route-specific execution boundaries.
 
 ```mermaid
 flowchart LR
@@ -11,6 +11,7 @@ flowchart LR
     COMP[WorkflowCompiler]
     PLAN[Closed execution plan and exact bindings]
     CPN[Canonical CPN marking]
+    KERNEL[execution._scheduling]
     PURE[execution.pure]
     EFFECT[execution.effectful]
     APP[Application-composed repository and materializer]
@@ -20,28 +21,31 @@ flowchart LR
     COMP --> PLAN
     PLAN --> PURE
     PLAN --> EFFECT
-    CPN --> PURE
-    CPN -. identity and validation context .-> EFFECT
+    CPN --> KERNEL
+    KERNEL --> PURE
+    KERNEL --> EFFECT
     EFFECT -. nominal ports .-> APP
     EFFECT -. prepared intent and validated outcome .-> OWNER
     PURE -.-|never invokes| OWNER
 ```
 
-The solid CPN path represents executable pure behavior. Dotted effectful edges
-represent immutable correlation and future host composition, not scheduling or
-owner invocation in EEA-1.
+The shared kernel only observes enablement and selection. Pure execution may
+fire its admitted routes; EEA-2 effectful execution stops at classification and
+never invokes the dotted owner boundary.
 
 ```mermaid
 flowchart TD
     M[Current canonical marking]
-    S{Route selected by compiled plan}
+    K[Shared scheduling kernel]
+    S{Route-specific classification}
     P[Pure scheduler and firer]
-    E[Effectful occurrence/history boundary]
+    E[Effectful scheduler decision]
 
-    M --> S
+    M --> K
+    K --> S
     S -->|PURE| P
-    S -->|EFFECTFUL in later engine slice| E
-    E -.- M
+    S -->|EFFECTFUL| E
+    E -.-|no EEA-2 advancement| M
 ```
 
 No state beside the canonical marking may become an alternative scheduler.

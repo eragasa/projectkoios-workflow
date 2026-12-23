@@ -7,9 +7,6 @@ from enum import StrEnum
 from hashlib import sha256
 from typing import final
 
-from projectkoios.petrinet.cpn.binding.selector.service import (
-    CpnBindingSelector,
-)
 from projectkoios.petrinet.cpn.firing.input import CpnFiringInput
 from projectkoios.petrinet.cpn.firing.result.record import (
     CpnFiringOutcomeKind,
@@ -21,9 +18,6 @@ from projectkoios.petrinet.cpn.selection.directive.record import (
 from projectkoios.petrinet.cpn.selection.result.record import (
     CpnSelectionOutcomeKind,
 )
-from projectkoios.petrinet.cpn.transition.enabler.service import (
-    CpnTransitionEnabler,
-)
 from projectkoios.petrinet.cpn.transition.firer.service import (
     CpnTransitionFirer,
 )
@@ -32,13 +26,15 @@ from projectkoios.workflow.compilation import (
     ExperimentalWorkflowCpnMarkingDecoder,
     experimental_shadow_cpn_execution_profile,
 )
-
-from .pure_action_cpn_replay_bundle import (
+from projectkoios.workflow.execution import (
+    pure_action_cpn_replay_serialization as replay,
+)
+from projectkoios.workflow.execution._scheduling import (
+    WorkflowSequentialSchedulingKernel,
+)
+from projectkoios.workflow.execution.pure_action_cpn_replay_bundle import (
     ExperimentalWorkflowPureActionCpnReplayBundleIdentity,
     _validate_sha256,
-)
-from .pure_action_cpn_replay_serialization import (
-    ExperimentalWorkflowPureActionCpnReplayBundleJsonCodec,
 )
 
 
@@ -116,11 +112,11 @@ class ExperimentalWorkflowPureActionCpnReplayService:
     ) -> ExperimentalWorkflowPureActionCpnReplayResult:
         """Refire only under the exact supported retained profile."""
         try:
-            bundle = (
-                ExperimentalWorkflowPureActionCpnReplayBundleJsonCodec().decode(
-                    value
-                )
+            codec: replay.ExperimentalWorkflowPureActionCpnReplayBundleJsonCodec
+            codec = (
+                replay.ExperimentalWorkflowPureActionCpnReplayBundleJsonCodec()
             )
+            bundle = codec.decode(value)
         except (TypeError, ValueError) as exc:
             return _replay_failure(
                 ExperimentalWorkflowPureActionCpnReplayStatus.CORRUPT,
@@ -144,7 +140,13 @@ class ExperimentalWorkflowPureActionCpnReplayService:
             expected_successor = ExperimentalWorkflowCpnMarkingDecoder().decode(
                 bundle.successor_marking_bytes
             )
-            enablement = CpnTransitionEnabler().execute(definition, predecessor)
+            scheduling_kernel: WorkflowSequentialSchedulingKernel = (
+                WorkflowSequentialSchedulingKernel()
+            )
+            enablement = scheduling_kernel.enable(
+                definition=definition,
+                marking=predecessor,
+            )
             directive = None
             if bundle.directive_identity is not None:
                 directive = CpnSelectionDirective(
@@ -153,10 +155,10 @@ class ExperimentalWorkflowPureActionCpnReplayService:
                 )
                 if directive.identity != bundle.directive_identity:
                     raise ValueError("selection directive identity differs")
-            selection = CpnBindingSelector().execute(
-                definition,
-                enablement,
-                directive,
+            selection = scheduling_kernel.select(
+                definition=definition,
+                enablement=enablement,
+                directive=directive,
             )
             if (
                 selection.outcome is not CpnSelectionOutcomeKind.SELECTED

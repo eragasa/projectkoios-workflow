@@ -2,11 +2,12 @@
 
 ## Status and authority
 
-**Status: documentation-only Workflow-owner architecture candidate.**
+**Status: accepted and integrated as the EEA-1 baseline.**
 
 | Item | Exact value |
 | --- | --- |
-| Workflow base | `8126e7b4a96df00e0a4d1e8144e9b68ee5fc5309` |
+| Architecture base | `8126e7b4a96df00e0a4d1e8144e9b68ee5fc5309` |
+| Integrated EEA-1 merge | `b0416f5acc6da80fe283bbaaf1d804349464bb40` |
 | Compiler/runtime acceptance | merge `d89fb49da4f670e2c8b5d6d25a00d9bafa881ac8` |
 | Pure Workflow execution | merge `8ec19745d4c2cb3ab56f918d98590bbc78ab4b99` |
 | Durable pure design | merge `8126e7b4a96df00e0a4d1e8144e9b68ee5fc5309` |
@@ -14,10 +15,9 @@
 | First owner fixture | References merge `ecfffa59d67b0c3d390bac4faba106ef43390373` |
 
 This record assigns the generic runtime identity and history responsibilities
-required before a Workflow-owned effectful executor may be implemented. It
-authorizes no source implementation, owner invocation, synthetic effect,
-dependency change, commit, push, pull request, merge, release, deployment, or
-adoption.
+integrated by EEA-1. It remains the prerequisite for later effectful execution
+checkpoints and authorizes no owner invocation, synthetic effect, later engine,
+release, deployment, or adoption.
 
 ## Objective
 

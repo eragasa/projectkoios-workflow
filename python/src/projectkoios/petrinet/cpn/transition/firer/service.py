@@ -5,35 +5,39 @@ from __future__ import annotations
 from itertools import product
 from projectkoios.serialization.typed_values import SerializableValue
 
-from ...content.digest import content_digest
-from ...content.state import represented_state as _represented_state
-from ...binding.state import binding_state as _binding_state
-from ...token.state import token_state as _token_state
-from ...firing.audit import (
+from projectkoios.petrinet.cpn.content.digest import content_digest
+from projectkoios.petrinet.cpn.content.state import (
+    represented_state as _represented_state,
+)
+from projectkoios.petrinet.cpn.binding.state import binding_state as _binding_state
+from projectkoios.petrinet.cpn.token.state import token_state as _token_state
+from projectkoios.petrinet.cpn.firing.audit import (
     CpnFiringAudit as _CpnFiringAudit,
     CpnInhibitorEvaluation as _CpnInhibitorEvaluation,
     CpnProducedToken as _CpnProducedToken,
     CpnTokenOccurrence as _CpnTokenOccurrence,
 )
-from ...firing.failure import (
+from projectkoios.petrinet.cpn.firing.failure import (
     CpnFiringFailure as _CpnFiringFailure,
     CpnFiringFailureCode as _CpnFiringFailureCode,
 )
-from ...firing.input import CpnFiringInput as _CpnFiringInput
-from ...firing.result.identity import (
+from projectkoios.petrinet.cpn.firing.input import CpnFiringInput as _CpnFiringInput
+from projectkoios.petrinet.cpn.firing.result.identity import (
     CpnFiringResultContentIdentity as _CpnFiringResultContentIdentity,
 )
-from ...firing.result.record import (
+from projectkoios.petrinet.cpn.firing.result.record import (
     CpnFiringOutcomeKind as _CpnFiringOutcomeKind,
     CpnFiringResult as _CpnFiringResult,
 )
-from .version import CpnTransitionFirerVersion as _CpnTransitionFirerVersion
+from projectkoios.petrinet.cpn.transition.firer.version import (
+    CpnTransitionFirerVersion as _CpnTransitionFirerVersion,
+)
 
 from projectkoios.petrinet.cpn.definitions import (
     CpnArcDefinition as _CpnArcDefinition,
     CpnDefinition as _CpnDefinition,
 )
-from ...transition.enabler.service import (
+from projectkoios.petrinet.cpn.transition.enabler.service import (
     CpnTransitionEnabler as _CpnTransitionEnabler,
 )
 from projectkoios.petrinet.cpn.expression.evaluator.service import (
@@ -54,13 +58,16 @@ from projectkoios.petrinet.cpn.marking.identifier import (
 from projectkoios.petrinet.cpn.place.name import (
     CpnPlaceName as _CpnPlaceName,
 )
-from ...binding.selector.service import (
+from projectkoios.petrinet.cpn.semantics.installed import (
+    CPN_TRANSITION_FIRER_IDENTITY,
+)
+from projectkoios.petrinet.cpn.binding.selector.service import (
     CpnBindingSelector as _CpnBindingSelector,
 )
-from ...selection.result.record import (
+from projectkoios.petrinet.cpn.selection.result.record import (
     CpnSelectionOutcomeKind as _CpnSelectionOutcomeKind,
 )
-from ...validation import (
+from projectkoios.petrinet.cpn.validation import (
     CpnDefinitionValidator as _CpnDefinitionValidator,
     CpnMarkingValidator as _CpnMarkingValidator,
     CpnValidationIssue as _CpnValidationIssue,
@@ -74,7 +81,9 @@ from projectkoios.petrinet.cpn.token.identifier import (
 )
 
 
-_FIRER_VERSION = _CpnTransitionFirerVersion("colored-petri-net-transition-firer-v1")
+_FIRER_VERSION: _CpnTransitionFirerVersion = _CpnTransitionFirerVersion(
+    value=CPN_TRANSITION_FIRER_IDENTITY
+)
 
 
 class CpnTransitionFirer:

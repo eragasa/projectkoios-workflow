@@ -2,10 +2,11 @@
 
 ## Responsibility
 
-`projectkoios.workflow.execution.effectful` owns the EEA-1 Workflow semantics
-needed before any live effectful engine exists: deterministic semantic keys,
-compact append-only run history, standard Mothership record serialization, and
-nominal ports for application and owner composition.
+`projectkoios.workflow.execution.effectful` owns the EEA-1 identity/history
+foundation and EEA-2 effectful-only plan and scheduling semantics. It provides
+deterministic keys, compact append-only history, standard Mothership record
+serialization, exact plan admission, one-observation route classification, and
+nominal ports for later application and owner composition.
 
 The package keeps selection, compiler binding, occurrence, request commitment,
 attempt, event, owner record, and repository authority as separate concepts.
@@ -24,11 +25,15 @@ query, reconcile, or invoke an owner.
 - [`keys`](keys/) owns semantic key and witness derivation.
 - [`history`](history/) owns closed event records and complete-history folds.
   Its records use inherited Mothership `to_json()` and `from_json()` methods.
+- [`plan`](plan/) owns exact effectful-only compiler-plan admission.
 - [`ports`](ports/) owns nominal repository, materializer, loader, and host
   boundaries.
+- [`scheduler`](scheduler/) classifies shared-kernel observations without firing
+  or owner entry.
 
 ## Exclusions
 
-EEA-1 contains no concrete repository, worker, queue, lease, scheduler, owner
-adapter, retry loop, or effect implementation. Pure execution remains in
-`projectkoios.workflow.execution.pure`.
+EEA-2 contains no concrete repository, worker, queue, lease, run engine, owner
+adapter, retry loop, CPN advancement, or effect implementation. Pure execution
+remains in `projectkoios.workflow.execution.pure` and keeps its public plan,
+scheduler, executor, and replay boundaries.

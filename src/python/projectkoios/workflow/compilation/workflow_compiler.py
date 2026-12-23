@@ -25,6 +25,30 @@ from projectkoios.petrinet.cpn.expressions import (
 from projectkoios.petrinet.cpn.place.name import CpnPlaceName
 from projectkoios.petrinet.cpn.transition.name import CpnTransitionName
 from projectkoios.petrinet.cpn.validation import CpnDefinitionValidator
+from projectkoios.workflow.compilation._execution_plan_validation import (
+    MAX_PLAN_ITEMS,
+)
+from projectkoios.workflow.compilation.compiler_descriptor import (
+    WorkflowCompilerDescriptor,
+)
+from projectkoios.workflow.compilation.cpn_execution_profile import (
+    WorkflowCpnExecutionProfile,
+)
+from projectkoios.workflow.compilation.execution_plan import (
+    WorkflowCompiledCpnDefinition,
+    WorkflowExecutionPlan,
+    WorkflowExecutionPlanClosure,
+)
+from projectkoios.workflow.compilation.execution_plan_bindings import (
+    WorkflowChildPlanBinding,
+    WorkflowEffectfulTaskMethodImplementationBinding,
+    WorkflowRetainedPayloadBinding,
+    WorkflowTaskImplementationBinding,
+)
+from projectkoios.workflow.compilation.implementation_selections import (
+    WorkflowEffectfulTaskMethodImplementationSelection,
+    WorkflowPureTaskImplementationSelection,
+)
 from projectkoios.workflow.sdk.cpn.names import CpnFragmentPortName
 from projectkoios.workflow.sdk.cpn.port import CpnFragmentPort
 from projectkoios.workflow.sdk.firing import WorkflowFirerDescriptor
@@ -48,25 +72,6 @@ from projectkoios.workflow.sdk.task.payloads import (
     WorkflowTaskPayloadContract,
 )
 from projectkoios.workflow.sdk.task.source import Task, Workflow
-
-from ._execution_plan_validation import MAX_PLAN_ITEMS
-from .compiler_descriptor import WorkflowCompilerDescriptor
-from .cpn_execution_profile import WorkflowCpnExecutionProfile
-from .execution_plan import (
-    WorkflowCompiledCpnDefinition,
-    WorkflowExecutionPlan,
-    WorkflowExecutionPlanClosure,
-)
-from .execution_plan_bindings import (
-    WorkflowChildPlanBinding,
-    WorkflowEffectfulTaskMethodImplementationBinding,
-    WorkflowRetainedPayloadBinding,
-    WorkflowTaskImplementationBinding,
-)
-from .implementation_selections import (
-    WorkflowEffectfulTaskMethodImplementationSelection,
-    WorkflowPureTaskImplementationSelection,
-)
 
 _CONTRACT_VERSION = "0.2.0a1"
 type _Path = tuple[str, ...]
@@ -359,10 +364,84 @@ def _compile_workflow(
     profile: WorkflowCpnExecutionProfile,
     compiler_descriptor: WorkflowCompilerDescriptor,
 ) -> WorkflowExecutionPlan:
-    occurrences = _flattened_occurrences(workflow)
+    """Compile one Workflow into an identity-bound exact route inventory.
+
+    Parameters
+    ----------
+    workflow
+        Exact SDK Workflow source owned by this plan boundary.
+    pure_selections
+        Exact pure implementation selections indexed by Task and method.
+    effectful_selections
+        Exact effectful implementation selections indexed by Task and method.
+    child_plans
+        Separately compiled child Workflow plans indexed by identity.
+    profile
+        Exact execution profile retained by compilation.
+    compiler_descriptor
+        Exact compiler implementation provenance descriptor.
+
+    Returns
+    -------
+    WorkflowExecutionPlan
+        Canonical plan whose routing and Task transition categories exactly
+        cover its compiled CPN definition.
+
+    Raises
+    ------
+    ValueError
+        A Task method lacks its route-specific selection, names an unsupported
+        route, or violates implementation compatibility.
+
+    Notes
+    -----
+    Internal routing is derived from source Task method boundaries before
+    implementation bindings are constructed. The resulting inventory is closed
+    into compiled-definition and plan identities and grants no runtime or effect
+    authority.
+    """
+    occurrences: tuple[_Occurrence, ...] = _flattened_occurrences(workflow)
+    compiled_definition: CpnDefinition
+    transition_names: dict[tuple[_Path, CpnTransitionName], CpnTransitionName]
+    retained: tuple[WorkflowRetainedPayloadBinding, ...]
     compiled_definition, transition_names, retained = _compose_definition(
         workflow=workflow,
         occurrences=occurrences,
+    )
+    # Derive routing from source Task boundaries before implementation binding
+    # construction, so binding/category substitution cannot rewrite provenance.
+    task_transition_names: set[CpnTransitionName] = {
+        transition_names[(occurrence.path, boundary.transition_name)]
+        for occurrence in occurrences
+        if not occurrence.opaque_workflow
+        for boundary in occurrence.task.method_boundaries
+    }
+    routing_transition_names: tuple[CpnTransitionName, ...] = tuple(
+        sorted(
+            (
+                item.name
+                for item in compiled_definition.transitions
+                if item.name not in task_transition_names
+            ),
+            key=lambda item: item.value,
+        )
+    )
+    task_route_identity_values: tuple[str, ...] = tuple(
+        sorted(
+            WorkflowCompiledCpnDefinition.task_route_identity_value(
+                task_identity=occurrence.task.identity,
+                method_boundary_identity=boundary.identity,
+                task_path=occurrence.path,
+                transition_name=transition_names[
+                    (occurrence.path, boundary.transition_name)
+                ],
+                route_kind=boundary.route_kind,
+                contract_version=_CONTRACT_VERSION,
+            )
+            for occurrence in occurrences
+            if not occurrence.opaque_workflow
+            for boundary in occurrence.task.method_boundaries
+        )
     )
     implementation_bindings: list[WorkflowTaskImplementationBinding] = []
     effectful_bindings: list[
@@ -372,9 +451,14 @@ def _compile_workflow(
         if occurrence.opaque_workflow:
             continue
         for boundary in occurrence.task.method_boundaries:
-            key = (occurrence.task.identity, boundary.identity)
+            key: tuple[object, object] = (
+                occurrence.task.identity,
+                boundary.identity,
+            )
             if boundary.route_kind is TaskMethodRouteKind.PURE:
-                selection = pure_selections.get(key)
+                selection: WorkflowPureTaskImplementationSelection | None = (
+                    pure_selections.get(key)
+                )
                 if selection is None:
                     raise ValueError(
                         "pure Task method has no pure implementation selection"
@@ -397,7 +481,9 @@ def _compile_workflow(
                     )
                 )
             elif boundary.route_kind is TaskMethodRouteKind.EFFECTFUL:
-                effectful_selection = effectful_selections.get(key)
+                effectful_selection: (
+                    WorkflowEffectfulTaskMethodImplementationSelection | None
+                ) = effectful_selections.get(key)
                 if effectful_selection is None:
                     raise ValueError(
                         "effectful Task method has no effectful "
@@ -422,7 +508,7 @@ def _compile_workflow(
                 )
             else:
                 raise ValueError("Task method route kind is unsupported")
-    child_bindings = tuple(
+    child_bindings: tuple[WorkflowChildPlanBinding, ...] = tuple(
         WorkflowChildPlanBinding(
             task_identity=child.identity,
             task_path=path,
@@ -431,28 +517,39 @@ def _compile_workflow(
         )
         for path, child in _child_workflows(workflow)
     )
-    implementation_tuple = tuple(
+    implementation_tuple: tuple[WorkflowTaskImplementationBinding, ...] = tuple(
         sorted(implementation_bindings, key=lambda item: item.identity.value)
     )
-    effectful_tuple = tuple(
+    effectful_tuple: tuple[
+        WorkflowEffectfulTaskMethodImplementationBinding, ...
+    ] = tuple(
         sorted(effectful_bindings, key=lambda item: item.content_identity)
     )
-    child_tuple = tuple(
+    child_tuple: tuple[WorkflowChildPlanBinding, ...] = tuple(
         sorted(child_bindings, key=lambda item: item.identity.value)
     )
-    retained_tuple = tuple(
+    retained_tuple: tuple[WorkflowRetainedPayloadBinding, ...] = tuple(
         sorted(retained, key=lambda item: repr(item.semantic_mapping()))
     )
-    compiled_cpn = WorkflowCompiledCpnDefinition(
+    compiled_cpn: WorkflowCompiledCpnDefinition = WorkflowCompiledCpnDefinition(
         workflow_identity=workflow.identity,
         representation_profile_identity=profile.definition_representation_identity,
         definition=compiled_definition,
+        routing_transition_names=routing_transition_names,
+        task_route_identity_values=task_route_identity_values,
+        pure_task_binding_identities=tuple(
+            item.identity for item in implementation_tuple
+        ),
+        effectful_task_binding_content_identities=tuple(
+            item.content_identity for item in effectful_tuple
+        ),
         contract_version=_CONTRACT_VERSION,
     )
     return WorkflowExecutionPlan(
         workflow_identity=workflow.identity,
         compiled_cpn_definition=compiled_cpn,
         cpn_execution_profile=profile,
+        routing_transition_names=routing_transition_names,
         task_implementation_bindings=implementation_tuple,
         effectful_task_method_bindings=effectful_tuple,
         child_plan_bindings=child_tuple,

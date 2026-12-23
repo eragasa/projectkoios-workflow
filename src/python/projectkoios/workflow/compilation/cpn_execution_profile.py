@@ -5,16 +5,24 @@ from __future__ import annotations
 import hashlib
 from dataclasses import dataclass, field
 
+from projectkoios.petrinet.cpn.semantics.installed import (
+    CPN_BINDING_SELECTOR_IDENTITY,
+    CPN_DEFINITION_VALIDATOR_IDENTITY,
+    CPN_ENABLEMENT_ORDERING_IDENTITY,
+    CPN_EXPRESSION_EVALUATOR_IDENTITY,
+    CPN_MARKING_VALIDATOR_IDENTITY,
+    CPN_TRANSITION_ENABLER_IDENTITY,
+    CPN_TRANSITION_FIRER_IDENTITY,
+)
 from projectkoios.serialization.mapping_json import TypedJsonMappingSerializer
 from projectkoios.serialization.typed_values import SerializableValue
+from projectkoios.workflow.compilation._execution_plan_validation import (
+    validate_contract_version,
+    validate_version,
+)
 from projectkoios.workflow.sdk.workflow.identities import (
     WorkflowCpnExecutionProfileIdentity,
     WorkflowCpnProfileComponentIdentity,
-)
-
-from ._execution_plan_validation import (
-    validate_contract_version,
-    validate_version,
 )
 
 _SERIALIZER = TypedJsonMappingSerializer()
@@ -115,4 +123,81 @@ class WorkflowCpnExecutionProfile:
         return tuple((name, getattr(self, name)) for name in names)
 
 
-__all__: tuple[str, ...] = ()
+WORKFLOW_CPN_EXECUTION_PROFILE_V1: WorkflowCpnExecutionProfile = (
+    WorkflowCpnExecutionProfile(
+        semantic_version="1.0.0",
+        value_model_identity=WorkflowCpnProfileComponentIdentity(
+            "cpn.value_model_identity"
+        ),
+        control_record_representation_identity=(
+            WorkflowCpnProfileComponentIdentity(
+                "cpn.control_record_representation_identity"
+            )
+        ),
+        expression_grammar_identity=WorkflowCpnProfileComponentIdentity(
+            "cpn.expression_grammar_identity"
+        ),
+        payload_reference_representation_identity=(
+            WorkflowCpnProfileComponentIdentity(
+                "cpn.payload_reference_representation_identity"
+            )
+        ),
+        definition_representation_identity=WorkflowCpnProfileComponentIdentity(
+            "cpn.definition_representation_identity"
+        ),
+        definition_decoder_identity=WorkflowCpnProfileComponentIdentity(
+            "cpn.definition_decoder_identity"
+        ),
+        marking_representation_identity=WorkflowCpnProfileComponentIdentity(
+            "cpn.marking_representation_identity"
+        ),
+        transition_binding_representation_identity=(
+            WorkflowCpnProfileComponentIdentity(
+                "cpn.transition_binding_representation_identity"
+            )
+        ),
+        directive_representation_identity=WorkflowCpnProfileComponentIdentity(
+            "cpn.directive_representation_identity"
+        ),
+        result_representation_identity=WorkflowCpnProfileComponentIdentity(
+            "cpn.result_representation_identity"
+        ),
+        definition_validator_identity=WorkflowCpnProfileComponentIdentity(
+            CPN_DEFINITION_VALIDATOR_IDENTITY
+        ),
+        marking_validator_identity=WorkflowCpnProfileComponentIdentity(
+            CPN_MARKING_VALIDATOR_IDENTITY
+        ),
+        control_record_schema_validator_identity=(
+            WorkflowCpnProfileComponentIdentity(
+                "cpn.control_record_schema_validator_identity"
+            )
+        ),
+        expression_evaluator_identity=WorkflowCpnProfileComponentIdentity(
+            CPN_EXPRESSION_EVALUATOR_IDENTITY
+        ),
+        constructor_evaluator_identity=WorkflowCpnProfileComponentIdentity(
+            "cpn.constructor_evaluator_identity"
+        ),
+        enabled_binding_enumerator_identity=WorkflowCpnProfileComponentIdentity(
+            CPN_TRANSITION_ENABLER_IDENTITY
+        ),
+        enabled_binding_ordering_identity=WorkflowCpnProfileComponentIdentity(
+            CPN_ENABLEMENT_ORDERING_IDENTITY
+        ),
+        binding_selector_identity=WorkflowCpnProfileComponentIdentity(
+            CPN_BINDING_SELECTOR_IDENTITY
+        ),
+        external_output_validator_identity=WorkflowCpnProfileComponentIdentity(
+            "cpn.external_output_validator_identity"
+        ),
+        transition_firer_identity=WorkflowCpnProfileComponentIdentity(
+            CPN_TRANSITION_FIRER_IDENTITY
+        ),
+        contract_version="0.2.0a1",
+    )
+)
+"""Exact immutable CPN execution profile installed for Workflow EEA-2."""
+
+
+__all__: tuple[str, ...] = ("WORKFLOW_CPN_EXECUTION_PROFILE_V1",)
