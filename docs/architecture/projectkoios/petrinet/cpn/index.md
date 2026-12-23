@@ -8,6 +8,8 @@ The package contains immutable flat definitions, closed color and token values, 
 
 The principal canonical classes are:
 
+- [`BindingState`](binding/state/BindingState/), the canonical serialized state
+  of one exact transition binding;
 - [`CpnDefinition`](CpnDefinition/);
 - [`CpnMarking`](CpnMarking/);
 - [`CpnTransitionEnabler`](CpnTransitionEnabler/);
@@ -22,6 +24,7 @@ Canonical classes use actual `Cpn*` declarations. Owner-scoped lexical keys use 
 
 - `projectkoios.petrinet.cpn.definitions.CpnDefinition`;
 - `projectkoios.petrinet.cpn.binding.variable.name.CpnBindingVariableName`;
+- `projectkoios.petrinet.cpn.binding.state.BindingState`;
 - `projectkoios.petrinet.cpn.enablement.result.identity.CpnEnablementResultContentIdentity`;
 - `projectkoios.petrinet.cpn.transition.enabler.service.CpnTransitionEnabler`;
 - `projectkoios.petrinet.cpn.binding.selector.service.CpnBindingSelector`; and

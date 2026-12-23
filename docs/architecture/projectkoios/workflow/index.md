@@ -56,3 +56,11 @@ Workflow does not own domain request semantics, scientific acceptance,
 calculator formats, extraction correctness, owner payloads, provider-specific
 resources, credentials, or publication decisions. Passing Workflow tests is
 software-verification evidence only.
+
+The current tree includes the EEA-1 effectful execution foundation under
+[`projectkoios.workflow.execution.effectful`](execution/effectful/). It owns
+semantic keys, compact generic history using standard Mothership record
+serialization, and nominal ports; it does not yet schedule effectful work or
+invoke an owner. The
+[`projectkoios.workflow.execution` architecture](execution/) records the
+separation from pure execution and the exact current evidence boundary.

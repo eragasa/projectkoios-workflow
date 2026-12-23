@@ -44,9 +44,9 @@ The architecture establishes:
 | --- | --- | --- |
 | Workflow run identity | caller under the existing SDK contract | supplied once at run admission |
 | CPN scheduling and occurrence position | Workflow | the admitted marking and verified Workflow history prefix |
-| occurrence identity derivation | Workflow | one closed pure identity factory |
+| occurrence identity derivation | Workflow | the selected binding key's pure semantic operation |
 | permission to begin an effectful attempt | application and operation owner | an explicit opaque authorization reference admitted by the owner host |
-| attempt ordinal and identity derivation | Workflow | one closed pure identity factory after authorization |
+| attempt ordinal and identity derivation | Workflow | the request commitment's pure semantic operation after authorization |
 | generic run-history semantics and fold | Workflow | one nominal repository selected for the run |
 | concrete generic history storage | application composition | exactly one repository adapter for the run stream |
 | owner start key, attempt journal, effect-entry evidence, and owner observations | operation owner | exactly one owner host and its durable journal |
@@ -57,12 +57,11 @@ invent, alias, rewrite, or regenerate them. The operation owner may correlate
 them with its stable start key and journal but may not substitute owner-local
 values for the Workflow identities.
 
-## Deterministic identity producer
+## Deterministic key ownership
 
-A future runtime slice defines one closed, pure
-`WorkflowEffectfulRuntimeIdentityFactory`. It is not a registry, allocator,
-repository, service locator, or extension point. Its outputs are nominal
-Workflow identity values.
+The runtime key values own deterministic derivation from their exact semantic
+preimages. There is no registry, allocator, factory service, service locator,
+or extension point. The outputs remain nominal Workflow identity values.
 
 ### Occurrence identity
 
@@ -113,8 +112,8 @@ contiguous and never reused. A higher ordinal is admitted only when a separately
 reviewed operation-owner policy and a new explicit application authorization
 permit another attempt. Neither `REJECTED_BEFORE_EFFECT` nor
 `KNOWN_NOT_APPLIED` creates that permission. The Workflow engine never
-increments an attempt ordinal automatically and restart never asks the identity
-factory for a replacement attempt.
+increments an attempt ordinal automatically and restart never derives a
+replacement attempt from retained history.
 
 The authorization reference is correlation evidence only. Workflow does not
 interpret credentials, capabilities, human decisions, provider access, or owner
@@ -203,19 +202,22 @@ error are not settlement values.
 
 ## Repository and loader boundaries
 
-A future `WorkflowEffectfulRunRepository` is a nominal abstract base class, not
-a `typing.Protocol`. Its semantic operations are bounded load and
-compare-and-append. Repository outcomes keep `ABSENT`, `LOADED`, `APPENDED`,
-`IDEMPOTENT`, `CONFLICT`, `INCOMPATIBLE`, `CORRUPT`, `INDETERMINATE`, and
-`ERROR` distinct from Workflow run or owner outcomes.
+`RunHistoryRepository` is a nominal abstract base class, not a
+`typing.Protocol`. Its semantic operations are bounded load and
+compare-and-append. `HistoryLoadStatus` contains `ABSENT`, `LOADED`,
+`INCOMPATIBLE`, `CORRUPT`, `INDETERMINATE`, and `ERROR`.
+`HistoryAppendStatus` separately contains `APPENDED`, `IDEMPOTENT`, `CONFLICT`,
+`INCOMPATIBLE`, `CORRUPT`, `INDETERMINATE`, and `ERROR`. Neither status family
+is a Workflow run or owner outcome.
 
 The repository validates one complete predecessor chain and cannot return a
 trusted suffix without the verified prefix. Indeterminate append is resolved by
 exact identity readback. Conflict requires reload and complete prefix
 verification. Neither result authorizes effect invocation.
 
-Owner-retained intent and outcome records are loaded through one nominal owner
-loader selected with the owner host. The loader returns the exact retained SDK
+Owner-retained intent and outcome records are loaded through one nominal
+`OwnerRecordLoader` selected with the owner host. The loader returns the exact
+retained SDK
 record plus an opaque owner reference. Loading is side-effect-free with respect
 to the owner effect. It is not reconciliation, repair, redispatch, cancellation,
 or owner-state inference by Workflow.
@@ -306,8 +308,8 @@ The identity/history implementation checkpoint must prove:
 
 This architecture does not:
 
-- implement records, factories, repositories, codecs, schedulers, engines, or
-  owner adapters;
+- itself implement records, repositories, schedulers, engines, or owner
+  adapters;
 - choose SQLite or any other concrete generic-history backend;
 - move the References attempt journal into Workflow or Bootstrap;
 - create a queue, lease, worker fleet, dispatcher registry, or second scheduler;

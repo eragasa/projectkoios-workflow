@@ -72,6 +72,12 @@ classDiagram
         +execute(firing_input)
     }
     class CpnBinding
+    class BindingState {
+        +CpnTransitionName transition_name
+        +tuple variables
+        +from_binding(binding)
+        +to_binding()
+    }
     class CpnFiringAudit
     class CpnFiringResult
 
@@ -81,6 +87,7 @@ classDiagram
     CpnSemanticsVersion <|-- CpnTransitionFirerVersion
     CpnDefinition --> CpnMarking : constrains
     CpnTransitionEnabler --> CpnBinding : enumerates
+    CpnBinding --> BindingState : canonical state
     CpnBindingSelector --> CpnBinding : selects
     CpnTransitionFirer --> CpnFiringResult : returns
     CpnFiringResult --> CpnFiringAudit : owns
