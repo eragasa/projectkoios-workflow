@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
@@ -16,6 +17,7 @@ from projectkoios.petrinet.cpn.selection.result.identity import (
 )
 from projectkoios.petrinet.cpn.transition.name import CpnTransitionName
 from projectkoios.serialization.enums import StrWireEnum
+from projectkoios.serialization.mapping_json import TypedJsonMappingSerializer
 from projectkoios.serialization.records import BaseTypedRecord
 from projectkoios.serialization.typed_values import SerializableValue
 from projectkoios.workflow.sdk.identities import (
@@ -46,6 +48,9 @@ from .keys import (
 
 _MAX_TRANSITIONS: int = 100_000
 _MAX_HISTORY_EVENTS: int = 1_000_000
+_SUCCESS_ADMISSION_PREFIX: str = (
+    "projectkoios.workflow.effectful-success-admission:1:"
+)
 
 
 class EventKind(StrWireEnum):
@@ -75,12 +80,18 @@ class RunAdmitted(BaseTypedRecord):
 
     Parameters
     ----------
-    run_identity, execution_plan_closure_identity, execution_plan_identity
-        Exact admitted run and execution-plan identities.
+    run_identity
+        Exact admitted Workflow run identity.
+    execution_plan_closure_identity
+        Exact admitted execution-plan closure identity.
+    execution_plan_identity
+        Exact admitted execution-plan identity.
     canonical_cpn_definition_identity
         Exact canonical CPN definition identity.
-    initial_marking, initial_marking_revision
-        Exact initial marking state and zero revision.
+    initial_marking
+        Exact initial marking state.
+    initial_marking_revision
+        Exact zero initial marking revision.
     repository_reference
         Sole generic history repository authority.
     terminal_place_names
@@ -236,6 +247,7 @@ class RunAdmitted(BaseTypedRecord):
         if type(terminal_place_names) is not tuple:
             raise TypeError("terminal_place_names must be a tuple")
         decoded_terminal_places: list[CpnPlaceName] = []
+        item: SerializableValue
         for item in terminal_place_names:
             if not isinstance(item, Mapping):
                 raise TypeError("terminal place names must be mappings")
@@ -272,14 +284,22 @@ class RoutingCommitted(BaseTypedRecord):
 
     Parameters
     ----------
-    selection_result_identity, firing_result_identity
-        Exact canonical CPN selection and firing content identities.
-    transition_name, binding_key
-        Exact transition name and selected binding key.
-    predecessor_marking_identifier, predecessor_marking_revision
-        Exact predecessor marking identity and revision.
-    successor_marking, successor_marking_revision
-        Exact successor marking state and contiguous revision.
+    selection_result_identity
+        Exact canonical CPN selection content identity.
+    firing_result_identity
+        Exact canonical CPN firing content identity.
+    transition_name
+        Exact selected transition name.
+    binding_key
+        Exact selected binding key.
+    predecessor_marking_identifier
+        Exact predecessor marking identity.
+    predecessor_marking_revision
+        Exact predecessor marking revision.
+    successor_marking
+        Exact successor marking state.
+    successor_marking_revision
+        Exact contiguous successor revision.
     """
 
     selection_result_identity: CpnSelectionResultContentIdentity
@@ -436,10 +456,16 @@ class OccurrenceSelected(BaseTypedRecord):
     ----------
     occurrence_identity
         Deterministic Workflow occurrence identity.
-    implementation_binding_content_identity, transition_name, binding_key
-        Exact compiler binding identity, transition name, and binding key.
-    predecessor_marking_identifier, predecessor_marking_revision
-        Exact selected predecessor marking position.
+    implementation_binding_content_identity
+        Exact compiler binding content identity.
+    transition_name
+        Exact selected transition name.
+    binding_key
+        Exact selected binding key.
+    predecessor_marking_identifier
+        Exact selected predecessor marking identity.
+    predecessor_marking_revision
+        Exact selected predecessor marking revision.
     occurrence_ordinal
         Zero-based occurrence ordinal in the run history.
     """
@@ -595,14 +621,22 @@ class IntentLinked(BaseTypedRecord):
 
     Parameters
     ----------
-    occurrence_identity, attempt_identity
-        Exact Workflow occurrence and attempt identities.
-    implementation_binding_content_identity, attempt_ordinal
-        Exact compiler binding identity and attempt ordinal.
-    authorization_reference, request_commitment
-        Opaque authorization reference and acyclic request commitment.
-    intent_content_identity, owner_intent_reference
-        Exact retained SDK intent identity and opaque owner record reference.
+    occurrence_identity
+        Exact Workflow occurrence identity.
+    attempt_identity
+        Exact Workflow attempt identity.
+    implementation_binding_content_identity
+        Exact compiler binding content identity.
+    attempt_ordinal
+        Exact attempt ordinal.
+    authorization_reference
+        Opaque authorization reference.
+    request_commitment
+        Acyclic request commitment.
+    intent_content_identity
+        Exact retained SDK intent content identity.
+    owner_intent_reference
+        Opaque owner intent-record reference.
     """
 
     occurrence_identity: WorkflowOccurrenceIdentity
@@ -769,10 +803,14 @@ class OutcomeLinked(BaseTypedRecord):
 
     Parameters
     ----------
-    occurrence_identity, attempt_identity
-        Exact Workflow occurrence and attempt identities.
-    intent_content_identity, outcome_content_identity
-        Exact retained SDK intent and outcome identities.
+    occurrence_identity
+        Exact Workflow occurrence identity.
+    attempt_identity
+        Exact Workflow attempt identity.
+    intent_content_identity
+        Exact retained SDK intent content identity.
+    outcome_content_identity
+        Exact retained SDK outcome content identity.
     owner_outcome_reference
         Opaque immutable owner outcome reference.
     outcome_kind
@@ -914,14 +952,24 @@ class SuccessCommitted(BaseTypedRecord):
 
     Parameters
     ----------
-    occurrence_identity, attempt_identity, outcome_content_identity
-        Exact successful-attempt correlation identities.
-    success_admission_identity, firing_result_identity
-        Exact generic success-admission and CPN firing identities.
-    predecessor_marking_identifier, predecessor_marking_revision
-        Exact predecessor marking position.
-    successor_marking, successor_marking_revision
-        Exact successor marking state and contiguous revision.
+    occurrence_identity
+        Exact successful occurrence identity.
+    attempt_identity
+        Exact successful attempt identity.
+    outcome_content_identity
+        Exact successful owner outcome content identity.
+    success_admission_identity
+        Exact generic success-admission identity.
+    firing_result_identity
+        Exact canonical CPN firing identity.
+    predecessor_marking_identifier
+        Exact predecessor marking identity.
+    predecessor_marking_revision
+        Exact predecessor marking revision.
+    successor_marking
+        Exact successor marking state.
+    successor_marking_revision
+        Exact contiguous successor revision.
     """
 
     occurrence_identity: WorkflowOccurrenceIdentity
@@ -978,6 +1026,84 @@ class SuccessCommitted(BaseTypedRecord):
             != self.predecessor_marking_revision + 1
         ):
             raise ValueError("successor marking revision must increment by one")
+
+    @classmethod
+    def derive_admission_identity(
+        cls,
+        *,
+        implementation_binding_content_identity: str,
+        occurrence_identity: WorkflowOccurrenceIdentity,
+        attempt_identity: WorkflowAttemptIdentity,
+        outcome_content_identity: str,
+    ) -> str:
+        """Derive the exact identity of one admitted successful result.
+
+        Parameters
+        ----------
+        implementation_binding_content_identity
+            Exact compiler binding content identity.
+        occurrence_identity
+            Exact retained Workflow occurrence identity.
+        attempt_identity
+            Exact retained Workflow attempt identity.
+        outcome_content_identity
+            Exact validated SDK outcome content identity.
+
+        Returns
+        -------
+        str
+            Versioned deterministic success-admission identity.
+
+        Raises
+        ------
+        TypeError
+            A lexical or nominal preimage component has the wrong type.
+        ValueError
+            A lexical preimage component is empty or unbounded.
+        """
+        if type(implementation_binding_content_identity) is not str:
+            raise TypeError(
+                "implementation_binding_content_identity must be a built-in str"
+            )
+        if (
+            not implementation_binding_content_identity
+            or len(implementation_binding_content_identity) > 4_096
+        ):
+            raise ValueError(
+                "implementation binding identity must be nonempty and bounded"
+            )
+        if type(occurrence_identity) is not WorkflowOccurrenceIdentity:
+            raise TypeError(
+                "occurrence_identity must be WorkflowOccurrenceIdentity"
+            )
+        if type(attempt_identity) is not WorkflowAttemptIdentity:
+            raise TypeError("attempt_identity must be WorkflowAttemptIdentity")
+        if type(outcome_content_identity) is not str:
+            raise TypeError("outcome_content_identity must be a built-in str")
+        if (
+            not outcome_content_identity
+            or len(outcome_content_identity) > 4_096
+        ):
+            raise ValueError(
+                "outcome_content_identity must be nonempty and bounded"
+            )
+        # The admitted identity binds success to the exact compiler route and
+        # retained attempt without copying owner payload material into history.
+        serializer: TypedJsonMappingSerializer = TypedJsonMappingSerializer()
+        digest: str = hashlib.sha256(
+            serializer.serialize(
+                record={
+                    "implementation_binding_content_identity": (
+                        implementation_binding_content_identity
+                    ),
+                    "occurrence_identity": occurrence_identity.value,
+                    "attempt_identity": attempt_identity.value,
+                    "outcome_content_identity": outcome_content_identity,
+                    "history_contract_version": HISTORY_CONTRACT_VERSION,
+                }
+            )
+        ).hexdigest()
+        return _SUCCESS_ADMISSION_PREFIX + digest
 
     def _mapping(self) -> Mapping[str, SerializableValue]:
         """Return the canonical success-commit mapping.
@@ -1109,10 +1235,14 @@ class RunSettled(BaseTypedRecord):
     ----------
     settlement_kind
         Closed terminal classification.
-    marking_identifier, marking_revision
-        Exact terminal marking identity and revision.
-    transition_count, maximum_transition_count
-        Reconstructed committed count and admitted maximum.
+    marking_identifier
+        Exact terminal marking identity.
+    marking_revision
+        Exact terminal marking revision.
+    transition_count
+        Reconstructed committed transition count.
+    maximum_transition_count
+        Admitted maximum transition count.
     failure_reference
         Optional compact scheduling-failure reference.
     """
@@ -1276,10 +1406,14 @@ class HistoryEvent(BaseTypedRecord):
     ----------
     history_key
         Exact owning history stream key.
-    sequence, predecessor
-        Contiguous sequence and predecessor event key.
-    kind, body
-        Closed event kind and exact matching semantic body.
+    sequence
+        Contiguous event sequence.
+    predecessor
+        Exact predecessor event key.
+    kind
+        Closed event kind.
+    body
+        Exact semantic body matching the event kind.
     contract_version
         Exact pre-durability history contract version.
 
@@ -1506,6 +1640,8 @@ class RunHistory(BaseTypedRecord):
             An event belongs to another stream or breaks contiguous linkage.
         """
         predecessor: EventKey | None = None
+        sequence: int
+        event: HistoryEvent
         for sequence, event in enumerate(self.events):
             if event.history_key != self.history_key:
                 raise ValueError("event belongs to another history stream")
@@ -1551,6 +1687,8 @@ class RunHistory(BaseTypedRecord):
         pending_intent: IntentLinked | None = None
         pending_outcome: OutcomeLinked | None = None
         attempt_counts: dict[WorkflowOccurrenceIdentity, int] = {}
+        index: int
+        event: HistoryEvent
 
         for index, event in enumerate(self.events[1:], start=1):
             body: EventBody = event.body
@@ -1706,7 +1844,8 @@ class RunHistory(BaseTypedRecord):
                         "success event body must be SuccessCommitted"
                     )
                 if (
-                    pending_intent is None
+                    pending_occurrence is None
+                    or pending_intent is None
                     or pending_outcome is None
                     or pending_outcome.outcome_kind
                     is not EffectfulTaskMethodOutcomeKind.SUCCEEDED
@@ -1720,6 +1859,26 @@ class RunHistory(BaseTypedRecord):
                     != pending_outcome.outcome_content_identity
                 ):
                     raise ValueError("success commit correlation differs")
+                success_binding_identity: str = (
+                    pending_occurrence.implementation_binding_content_identity
+                )
+                expected_success_admission_identity: str = (
+                    SuccessCommitted.derive_admission_identity(
+                        implementation_binding_content_identity=(
+                            success_binding_identity
+                        ),
+                        occurrence_identity=body.occurrence_identity,
+                        attempt_identity=body.attempt_identity,
+                        outcome_content_identity=body.outcome_content_identity,
+                    )
+                )
+                if (
+                    body.success_admission_identity
+                    != expected_success_admission_identity
+                ):
+                    raise ValueError(
+                        "success admission identity differs from its preimage"
+                    )
                 if (
                     body.predecessor_marking_identifier != marking_identity
                     or body.predecessor_marking_revision != marking_revision
@@ -1823,6 +1982,7 @@ class RunHistory(BaseTypedRecord):
         if type(events) is not tuple:
             raise TypeError("events must be a tuple")
         decoded_events: list[HistoryEvent] = []
+        item: SerializableValue
         for item in events:
             if not isinstance(item, Mapping):
                 raise TypeError("effectful history event must be a mapping")

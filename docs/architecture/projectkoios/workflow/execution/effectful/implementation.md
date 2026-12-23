@@ -2,10 +2,10 @@
 
 ## Responsibility
 
-The package contains exactly six modules: `__init__.py`, `keys.py`,
-`history.py`, `plan.py`, `ports.py`, and `scheduler.py`. It deliberately
-contains no identity factory service, persistence adapter, run engine, or owner
-implementation. The shared private CPN scheduling kernel lives once at
+The package contains EEA-1 key/history/port foundations, the EEA-2 plan and
+scheduler, and the EEA-3 `engine.py` and `replay.py` modules. It deliberately
+contains no identity factory service, persistence adapter, owner implementation,
+queue, or lease. The shared private CPN scheduling kernel lives once at
 `projectkoios.workflow.execution._scheduling`.
 
 All durable records inherit Mothership `BaseTypedRecord`, call the parent
@@ -24,8 +24,9 @@ membership in the admitted plan to reject reconstructed substitutions. The
 
 `RunHistory` validates predecessor linkage, event ordering, marking revisions,
 occurrence/attempt derivation, success correlation, transition counts, and
-settlement. The fold carries only validation state and performs no scheduling
-or owner I/O.
+settlement. The fold carries only structural validation state. The success
+record now derives a versioned admission identity that independently binds the
+compiler binding, occurrence, attempt, and exact owner outcome content.
 
 `HistoryEvent` and `RunHistory` use the inherited final Mothership
 `to_json()`/`from_json()` boundary directly. Concrete repository or transport
@@ -34,9 +35,15 @@ Workflow does not duplicate the core codec or impose a universal wire policy.
 
 `WorkflowEffectfulScheduler` delegates canonical enablement and selection to
 `WorkflowSequentialSchedulingKernel`, then classifies settled, routing,
-effectful Task, and structured failure decisions. The pure scheduler and the
-retained pure CPN replay path delegate to the same kernel; only that kernel
-imports the CPN enabler and selector.
+effectful Task, and structured failure decisions. `WorkflowEffectfulReplay`
+repeats those observations and canonical CPN firings over retained evidence.
+`WorkflowEffectfulEngine` loads and replays first, commits at most one live
+transition, and permits host `start` only after this call receives the direct
+new-append acknowledgement for intent linkage. Idempotence or exact readback
+returns waiting without owner entry. The pure scheduler and retained pure CPN
+replay path continue to
+delegate to the shared kernel; only that kernel imports the CPN enabler and
+selector.
 
 ## Evidence mapping
 
@@ -48,7 +55,12 @@ imports the CPN enabler and selector.
 - `test__WorkflowEffectfulPlan.py`: exact admission and route partitioning.
 - `test__WorkflowEffectfulScheduler.py`: deterministic Task, routing, and empty
   selection classification without mutation.
-- `test__EffectfulExecutionEea2.py`: package, kernel ownership, and policy
-  architecture checks.
+- `test__effectful_execution_eea3.py`: artifact-owned verification of all five
+  exact owner outcomes, literal success admission, restart fences, crash
+  partitions, replay, routing, settlement, transition limits, and repository
+  readback.
+- `test__EffectfulExecutionEea3.py`: engine/replay architecture, public exports,
+  and rationale-comment policy checks.
 
-This implementation is prerelease EEA-2 evidence and authorizes no effect.
+This implementation is prerelease EEA-3 evidence. Its tests use a non-effecting
+host and authorize no owner effect, EEA-4 integration, release, or deployment.

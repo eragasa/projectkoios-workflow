@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+from projectkoios.workflow.execution.effectful.engine import (
+    WorkflowEffectfulEngine,
+    WorkflowEffectfulRunResult,
+    WorkflowEffectfulRunResultKind,
+)
 from projectkoios.workflow.execution.effectful.history import (
     EventKind,
     HistoryEvent,
@@ -38,6 +43,10 @@ from projectkoios.workflow.execution.effectful.ports import (
     RetainedOutcome,
     RunHistoryRepository,
     TaskMethodHost,
+)
+from projectkoios.workflow.execution.effectful.replay import (
+    WorkflowEffectfulReplay,
+    WorkflowEffectfulReplayState,
 )
 from projectkoios.workflow.execution.effectful.scheduler import (
     WorkflowEffectfulRoutingDecision,
@@ -79,7 +88,12 @@ __all__: tuple[str, ...] = (
     "SettlementKind",
     "SuccessCommitted",
     "TaskMethodHost",
+    "WorkflowEffectfulEngine",
     "WorkflowEffectfulPlan",
+    "WorkflowEffectfulReplay",
+    "WorkflowEffectfulReplayState",
+    "WorkflowEffectfulRunResult",
+    "WorkflowEffectfulRunResultKind",
     "WorkflowEffectfulRoutingDecision",
     "WorkflowEffectfulScheduler",
     "WorkflowEffectfulSchedulingDecision",
