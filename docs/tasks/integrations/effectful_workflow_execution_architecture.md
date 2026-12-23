@@ -2,12 +2,13 @@
 
 ## Status and authority
 
-**Status: accepted Workflow-owner architecture; implementation through EEA-2 is represented by the current checkpoint candidate.**
+**Status: accepted Workflow-owner architecture; implementation through EEA-3 is represented by the current checkpoint candidate.**
 
 | Item | Exact value |
 | --- | --- |
 | Architecture base | `8126e7b4a96df00e0a4d1e8144e9b68ee5fc5309` |
 | Integrated EEA-1 baseline | merge `b0416f5acc6da80fe283bbaaf1d804349464bb40` |
+| Integrated EEA-2 baseline | merge `11b8b77dceced8f336c01ee8979b6fe82dd55019` |
 | Runtime identity/history prerequisite | [Effectful runtime identity and history architecture](effectful_runtime_identity_and_history_architecture.md) |
 | Compiler/runtime acceptance | merge `d89fb49da4f670e2c8b5d6d25a00d9bafa881ac8` |
 | Pure Workflow execution | merge `8ec19745d4c2cb3ab56f918d98590bbc78ab4b99` |
@@ -17,12 +18,14 @@
 
 This record defines the Workflow-owned engine boundary required to execute a
 compiler-emitted effectful root plan while preserving operation-owner authority.
-The current checkpoint implements EEA-2 plan admission and one-observation
-scheduling only. The compiler retains an exact routing inventory, admission
-validates the complete installed execution profile, and the shared kernel owns
-Workflow-wide one-observation enablement, selection, common outcome, and route
-classification policy. This record authorizes no owner invocation, synthetic effect, EEA-3
-engine, commit, push, pull request, merge, release, deployment, or adoption.
+The current checkpoint candidate implements the EEA-3 bounded engine and pure
+retained replay over the integrated EEA-2 plan and scheduler. The compiler
+retains an exact routing inventory, admission validates the complete installed
+execution profile, and the shared kernel owns Workflow-wide one-observation
+enablement, selection, common outcome, and route classification policy. The
+engine tests use a non-effecting in-memory host. This record authorizes no real
+or synthetic owner effect, EEA-4 integration, commit, push, pull request, merge,
+release, deployment, or adoption.
 
 ## Objective
 
@@ -209,8 +212,10 @@ One effectful occurrence proceeds in this order:
    construct and validate the exact SDK intent.
 8. Call owner `prepare`, which durably retains the exact intent before effect
    entry.
-9. Append `EFFECTFUL_INTENT_LINKED` and resolve any indeterminate acknowledgement
-   by exact readback. No owner entry occurs until this link is committed.
+9. Append `EFFECTFUL_INTENT_LINKED`. Only a direct `APPENDED` acknowledgement
+   from this call grants owner entry. `IDEMPOTENT` or exact readback proves
+   retention but returns waiting because it does not prove which coordinator
+   created the fence.
 10. Call owner `start` once through the sole host boundary. The owner admits
     authority, enters or observes the operation, classifies its state,
     constructs one existing SDK outcome, calls Workflow's pure validator or
@@ -240,7 +245,7 @@ explicit and every indeterminate acknowledgement stops progress until resolved.
 | during input materialization or intent construction | no owner preparation or entry occurred; fail closed or retry only the pure materialization and commitment step under the same retained occurrence |
 | after owner `prepare` but before intent-link acknowledgement | resolve the generic append by exact readback; do not call `start` |
 | after committed intent link but before or during owner `start` | never call `start` again automatically; load retained evidence or stop for owner reconciliation |
-| after owner retained an outcome but before generic outcome link | load the exact retained outcome, revalidate, and append the link without owner invocation |
+| after owner retained an outcome but before generic outcome link | return `WAITING_FOR_OWNER_EVIDENCE`; EEA-3 has no outcome discovery, reconciliation, or evidence-injection seam and cannot load an outcome until generic history retains its exact owner reference |
 | after linked non-success | report the retained outcome; do not advance, redispatch, or create another attempt automatically |
 | after linked success but before success commit | reload retained success, re-admit, refire deterministically, and append the successor commit without owner invocation |
 | after success commit | reconstruct the successor marking and continue |
@@ -251,6 +256,12 @@ A restart never generates a new occurrence or attempt identity for already
 retained work. It never infers owner non-entry from the absence of a generic
 outcome. It never treats process death, timeout, repository conflict, or lease
 expiry as `KNOWN_NOT_APPLIED`.
+
+Workflow makes no automatic recovery claim for owner evidence lacking a generic
+outcome reference. Supplying or linking such evidence belongs to separately
+authorized future owner integration or reconciliation. Once generic history
+retains an exact outcome reference, replay may load and validate that referenced
+record without invoking the owner.
 
 ## Replay
 
@@ -353,7 +364,8 @@ possible owner entry.
 
 ## Implementation checkpoints
 
-Implementation remains separately authorized and ordered:
+Delivery remains ordered, and every protected repository or effect action
+requires its own authorization:
 
 ### EEA-1 — identities, generic history records, and nominal ports
 
@@ -412,7 +424,7 @@ Every implementation checkpoint must include:
 
 This architecture does not:
 
-- implement the effectful engine or any checkpoint;
+- provide a concrete repository, worker fleet, or operation-owner adapter;
 - invoke the References or another owner effect;
 - define canonical References selection or admission;
 - implement Bootstrap configuration, UI, process lifecycle, or status transport;

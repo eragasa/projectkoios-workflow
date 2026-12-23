@@ -3,10 +3,11 @@
 ## Responsibility
 
 `projectkoios.workflow.execution.effectful` owns the EEA-1 identity/history
-foundation and EEA-2 effectful-only plan and scheduling semantics. It provides
-deterministic keys, compact append-only history, standard Mothership record
-serialization, exact plan admission, one-observation route classification, and
-nominal ports for later application and owner composition.
+foundation, EEA-2 effectful-only plan and scheduling semantics, and the EEA-3
+bounded engine/replay checkpoint. It provides deterministic keys, compact
+append-only history, standard Mothership record serialization, exact plan
+admission, canonical CPN observation and firing, pure retained replay, and a
+possible-entry host fence.
 
 The package keeps selection, compiler binding, occurrence, request commitment,
 attempt, event, owner record, and repository authority as separate concepts.
@@ -17,8 +18,10 @@ operation owner.
 Generic history retains compact identities, input witnesses, outcome kinds, and
 opaque references. It excludes owner payload bytes, credentials, provider
 resources, filesystem paths, capabilities, mutable plans, and owner journals.
-History validation is pure retained-record replay; it does not schedule, refire,
-query, reconcile, or invoke an owner.
+`RunHistory` structural validation remains I/O-free. `WorkflowEffectfulReplay`
+adds plan-aware pure validation, deterministic scheduling/refiring, and exact
+query-only owner-record loading; it never prepares, starts, reconciles, or
+mutates an owner.
 
 ## Module boundaries
 
@@ -30,10 +33,15 @@ query, reconcile, or invoke an owner.
   boundaries.
 - [`scheduler`](scheduler/) classifies shared-kernel observations without firing
   or owner entry.
+- [`replay`](replay/) validates retained plan, owner-link, firing, and settlement
+  evidence without owner invocation or mutation.
+- [`engine`](engine/) coordinates one bounded live transition behind the intent
+  linkage and restart fences.
 
 ## Exclusions
 
-EEA-2 contains no concrete repository, worker, queue, lease, run engine, owner
-adapter, retry loop, CPN advancement, or effect implementation. Pure execution
+EEA-3 contains no concrete repository, worker fleet, queue, lease, owner
+adapter, reconciliation loop, cancellation system, or effect implementation.
+It does not integrate a References owner or synthetic effect. Pure execution
 remains in `projectkoios.workflow.execution.pure` and keeps its public plan,
 scheduler, executor, and replay boundaries.

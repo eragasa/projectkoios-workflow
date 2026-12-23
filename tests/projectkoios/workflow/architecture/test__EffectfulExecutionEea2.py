@@ -74,16 +74,16 @@ class TestEffectfulExecutionEea2:
     def test__modules__concise_semantic_package(
         self, *, repository_root: Path
     ) -> None:
-        """Keep the effectful package in six concise semantic modules.
+        """Retain the six EEA-2 semantic modules in later checkpoints.
 
         Parameters
         ----------
         repository_root
             Active checkout root used to read maintained source.
 
-        The literal filename set and forbidden naming tokens define acceptance.
-        Passing establishes only source organization, not API quality or runtime
-        behavior.
+        The literal baseline filename subset and forbidden naming tokens define
+        acceptance while allowing separately reviewed later modules. Passing
+        establishes only source organization, not API quality or behavior.
         """
         package: Path = self._package(repository_root=repository_root)
         paths: tuple[Path, ...] = tuple(package.glob("*.py"))
@@ -91,14 +91,14 @@ class TestEffectfulExecutionEea2:
             path.read_text(encoding="utf-8") for path in paths
         )
 
-        assert {path.name for path in paths} == {
+        assert {
             "__init__.py",
             "history.py",
             "keys.py",
             "plan.py",
             "ports.py",
             "scheduler.py",
-        }
+        } <= {path.name for path in paths}
         assert "Experimental" not in source
         assert "_effectful_workflow" not in source
 

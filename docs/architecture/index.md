@@ -13,10 +13,12 @@ The executable process formalism is an immutable compiled colored Petri net
 (CPN). The canonical CPN package owns definitions, markings, bindings,
 selection, and firing semantics. Workflow compilation owns accepted-plan
 closure. Pure execution remains pure-only. The private execution scheduling
-kernel is the sole Workflow importer of CPN enablement and selection. The EEA-2
+kernel is the sole Workflow importer of CPN enablement and selection. The EEA-3
 effectful boundary owns deterministic identities, compact generic history,
-exact effectful-only plan admission, one-observation classification, and nominal
-ports without implementing a run engine or owner entry.
+exact effectful-only plan admission, one-observation classification, pure
+retained replay, and a bounded one-transition engine. Owner entry remains
+behind the nominal host fence and no concrete owner adapter or effect is
+implemented.
 
 ## Documentation contract
 

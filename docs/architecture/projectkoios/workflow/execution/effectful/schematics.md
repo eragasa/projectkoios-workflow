@@ -2,8 +2,9 @@
 
 ## Responsibility
 
-This document shows the immutable identity/history boundaries from EEA-1 and
-the effectful-only plan and scheduling boundaries added by EEA-2.
+This document shows the immutable identity/history boundaries from EEA-1, the
+effectful-only plan and scheduling boundaries from EEA-2, and the bounded
+replay/engine checkpoint added by EEA-3.
 
 ```mermaid
 flowchart TD
@@ -23,6 +24,8 @@ flowchart TD
     HIST[RunHistory]
     REPO[RunHistoryRepository port]
     HOST[TaskMethodHost port]
+    REPLAY[WorkflowEffectfulReplay]
+    ENGINE[WorkflowEffectfulEngine]
     OWNER[Owner journal and effect]
 
     PLAN --> KERNEL
@@ -40,12 +43,18 @@ flowchart TD
     OCC --> HIST
     ATT --> HIST
     HIST -. load and compare-and-append .-> REPO
-    HIST -. compact intent/outcome references .-> HOST
+    HIST --> REPLAY
+    PLAN --> REPLAY
+    REPLAY --> ENGINE
+    SCHED --> ENGINE
+    ENGINE -. prepare and possible start .-> HOST
     HOST --> OWNER
 ```
 
-`WorkflowEffectfulScheduler` observes but does not fire. `TaskMethodHost` is the
-sole possible-entry seam, but EEA-2 still supplies no engine or concrete host.
+`WorkflowEffectfulScheduler` observes but does not fire. EEA-3 replay refires
+only retained evidence, while the engine may advance one bounded transition.
+`TaskMethodHost` remains the sole possible-entry seam and no concrete owner host
+is supplied.
 
 ```mermaid
 stateDiagram-v2

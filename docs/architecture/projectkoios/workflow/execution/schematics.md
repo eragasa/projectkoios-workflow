@@ -13,7 +13,7 @@ flowchart LR
     CPN[Canonical CPN marking]
     KERNEL[execution._scheduling]
     PURE[execution.pure]
-    EFFECT[execution.effectful]
+    EFFECT[effectful plan scheduler replay engine]
     APP[Application-composed repository and materializer]
     OWNER[Owner-controlled host and journal]
 
@@ -29,9 +29,10 @@ flowchart LR
     PURE -.-|never invokes| OWNER
 ```
 
-The shared kernel only observes enablement and selection. Pure execution may
-fire its admitted routes; EEA-2 effectful execution stops at classification and
-never invokes the dotted owner boundary.
+The shared kernel only observes enablement and selection. Pure execution fires
+its admitted routes. EEA-3 effectful replay deterministically refires retained
+evidence, and its bounded engine may cross the dotted host boundary only after
+a committed intent link. No concrete owner is supplied.
 
 ```mermaid
 flowchart TD
@@ -40,12 +41,17 @@ flowchart TD
     S{Route-specific classification}
     P[Pure scheduler and firer]
     E[Effectful scheduler decision]
+    R[Effectful replay]
+    B[Bounded effectful engine]
 
     M --> K
     K --> S
     S -->|PURE| P
     S -->|EFFECTFUL| E
-    E -.-|no EEA-2 advancement| M
+    E --> R
+    E --> B
+    R -->|validate retained firing| M
+    B -->|commit at most one transition| M
 ```
 
 No state beside the canonical marking may become an alternative scheduler.

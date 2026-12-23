@@ -9,6 +9,7 @@ not schedule a CPN, invoke an owner, or establish persistence durability.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import cast
 
 import pytest
@@ -198,6 +199,8 @@ class TestRunHistory:
         The history is assembled directly from records; no scheduler, owner,
         repository, or replay engine is invoked.
         """
+        admitted: RunAdmitted
+        state: BindingState
         admitted, state = self._admission()
         history_key: HistoryKey = HistoryKey.from_run(run=admitted.run_identity)
         binding: BindingKey = BindingKey.from_state(state=state)
@@ -283,7 +286,14 @@ class TestRunHistory:
                 occurrence_identity=occurrence,
                 attempt_identity=attempt,
                 outcome_content_identity="outcome-1",
-                success_admission_identity="success-admission-1",
+                success_admission_identity=(
+                    SuccessCommitted.derive_admission_identity(
+                        implementation_binding_content_identity="binding-1",
+                        occurrence_identity=occurrence,
+                        attempt_identity=attempt,
+                        outcome_content_identity="outcome-1",
+                    )
+                ),
                 firing_result_identity=CpnFiringResultContentIdentity("4" * 64),
                 predecessor_marking_identifier=admitted.initial_marking.marking.identifier,
                 predecessor_marking_revision=0,
@@ -350,6 +360,41 @@ class TestRunHistory:
         assert b'"run_identity"' in encoded
         assert b'"repository_reference"' in encoded
         assert b'"maximum_transition_count"' in encoded
+
+    def test__success_admission__rejects_identity_preimage_substitution(
+        self,
+    ) -> None:
+        """Reject success admission detached from its exact retained chain.
+
+        A valid prefix through the linked successful outcome is retained. The
+        replacement success changes only its admission identity to a literal
+        forged value, and reconstruction must reject that independent preimage
+        mismatch before accepting a successor marking.
+        """
+        history: RunHistory = self._successful_history()
+        success: SuccessCommitted = cast(
+            SuccessCommitted, history.events[4].body
+        )
+        events: list[HistoryEvent] = list(history.events[:4])
+        self._event(
+            history_key=history.history_key,
+            events=events,
+            kind=EventKind.EFFECTFUL_SUCCESS_COMMITTED,
+            body=replace(
+                success,
+                success_admission_identity="forged-success-admission",
+            ),
+        )
+
+        with pytest.raises(
+            ValueError,
+            match="success admission identity differs from its preimage",
+        ):
+            RunHistory(
+                history_key=history.history_key,
+                repository_reference=history.repository_reference,
+                events=tuple(events),
+            )
 
     def test__transition_limit__rejects_new_occurrence_after_exact_limit(
         self,
@@ -439,6 +484,8 @@ class TestRunHistory:
         Acceptance requires the reconstructed history to reject the gap. This
         does not authorize or simulate any replacement dispatch.
         """
+        admitted: RunAdmitted
+        state: BindingState
         admitted, state = self._admission()
         history_key: HistoryKey = HistoryKey.from_run(run=admitted.run_identity)
         binding: BindingKey = BindingKey.from_state(state=state)
@@ -522,6 +569,8 @@ class TestRunHistory:
         test records authorization references but does not evaluate owner policy
         or authorize automatic redispatch.
         """
+        admitted: RunAdmitted
+        state: BindingState
         admitted, state = self._admission()
         history_key: HistoryKey = HistoryKey.from_run(run=admitted.run_identity)
         binding: BindingKey = BindingKey.from_state(state=state)
@@ -559,6 +608,8 @@ class TestRunHistory:
             EffectfulTaskMethodOutcomeKind.KNOWN_NOT_APPLIED,
             EffectfulTaskMethodOutcomeKind.REJECTED_BEFORE_EFFECT,
         )
+        ordinal: int
+        kind: EffectfulTaskMethodOutcomeKind
         for ordinal, kind in enumerate(kinds):
             authorization: AuthorizationReference = AuthorizationReference(
                 value=f"authorization-{ordinal}"
@@ -636,7 +687,10 @@ class TestRunHistory:
         failure reference to remain available under their own record types.
         This does not classify a live scheduler or repository failure.
         """
-        admitted, _ = self._admission()
+        admitted: RunAdmitted
+        unused_state: BindingState
+        admitted, unused_state = self._admission()
+        del unused_state
         routing: RoutingCommitted = RoutingCommitted(
             selection_result_identity=CpnSelectionResultContentIdentity(
                 "5" * 64
