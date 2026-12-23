@@ -4,19 +4,21 @@
 
 `projectkoios.workflow.execution` owns Workflow-library execution semantics over
 compiler-produced plans and canonical CPN state. It separates pure execution
-from the effectful execution foundation rather than combining both routes in a
-single service object or second scheduler.
+from the effectful execution boundary rather than combining route-specific run
+engines.
 
-The existing `pure` package owns pure-only scheduling, firing, replay, and
-composite execution. The `effectful` package owns deterministic effectful keys,
-generic append-only history validation using inherited Mothership
-serialization, and nominal ports. A
-CPN marking remains the sole source of scheduling truth; this package does not
-introduce a queue, fired-transition set, lease, or worker fleet.
+The existing `pure` package owns pure-only plan, scheduling, firing, and replay.
+The `effectful` package owns deterministic keys, generic history validation,
+exact effectful-only plan admission, scheduling classification, and nominal
+ports. Both route wrappers delegate canonical enablement and selection to the
+single private `_scheduling` kernel. A CPN marking remains the sole scheduling
+truth; no queue, fired-transition set, lease, or worker fleet is introduced.
 
 ## Owned concepts
 
 - pure plan execution and replay boundaries;
+- one private canonical CPN scheduling observation kernel;
+- exact effectful-only compiler-plan admission and route classification;
 - deterministic effectful occurrence and attempt correlation;
 - generic Workflow history semantics;
 - validation of owner-retained intent and outcome correlation; and

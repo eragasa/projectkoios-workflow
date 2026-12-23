@@ -6,23 +6,41 @@ from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import final
 
-from projectkoios.petrinet.cpn.binding.selector.service import (
-    CpnBindingSelector,
-)
 from projectkoios.petrinet.cpn.firing.input import CpnFiringInput
-from projectkoios.petrinet.cpn.firing.result.record import CpnFiringOutcomeKind
+from projectkoios.petrinet.cpn.firing.result.record import (
+    CpnFiringOutcomeKind,
+    CpnFiringResult,
+)
 from projectkoios.petrinet.cpn.markings import CpnBinding, CpnMarking
-from projectkoios.petrinet.cpn.selection.result.record import (
-    CpnSelectionOutcomeKind,
-)
-from projectkoios.petrinet.cpn.transition.enabler.service import (
-    CpnTransitionEnabler,
-)
 from projectkoios.workflow.core.identities import (
     WorkflowOperationIdentity,
     WorkflowRunIdentity,
     WorkflowStateIdentity,
     stable_identity,
+)
+from projectkoios.workflow.execution._scheduling import (
+    WorkflowSequentialSchedulingKernel,
+    WorkflowSequentialSchedulingObservation,
+    WorkflowSequentialSchedulingRouteKind,
+    WorkflowSequentialSchedulingSelected,
+)
+from projectkoios.workflow.runtime.development.effects import (
+    DevelopmentEffectPort,
+)
+from projectkoios.workflow.runtime.development.engine import (
+    DevelopmentCpnEngine,
+)
+from projectkoios.workflow.runtime.development.net import (
+    DeterministicDevelopmentTaskNet,
+)
+from projectkoios.workflow.runtime.development.records import (
+    DevelopmentEffectKind,
+    DevelopmentEffectOutcome,
+    DevelopmentEffectRequest,
+    DevelopmentEffectResult,
+    DevelopmentFiringRecord,
+    DevelopmentRunState,
+    MothershipTaskReference,
 )
 from projectkoios.workflow.runtime.records import (
     WorkflowOccurrenceIdentity,
@@ -36,19 +54,6 @@ from projectkoios.workflow.runtime.repository import (
     WorkflowHistoryLoadStatus,
     WorkflowRuntimeHistory,
     WorkflowRuntimeRepository,
-)
-
-from .effects import DevelopmentEffectPort
-from .engine import DevelopmentCpnEngine
-from .net import DeterministicDevelopmentTaskNet
-from .records import (
-    DevelopmentEffectKind,
-    DevelopmentEffectOutcome,
-    DevelopmentEffectRequest,
-    DevelopmentEffectResult,
-    DevelopmentFiringRecord,
-    DevelopmentRunState,
-    MothershipTaskReference,
 )
 
 _DEVELOPMENT_STATE_SCHEMA = "projectkoios.workflow.development-task-run-state:1"
@@ -653,19 +658,49 @@ class DevelopmentRunCoordinator:
         marking: CpnMarking,
         expected_transition: str,
     ) -> tuple[CpnMarking, DevelopmentFiringRecord]:
-        """Fire the sole deterministic binding and return retained evidence."""
-        enablement = CpnTransitionEnabler().execute(
-            self._net.definition,
-            marking,
-        )
-        selection = CpnBindingSelector().execute(
-            self._net.definition,
-            enablement,
+        """Fire the sole expected deterministic development binding.
+
+        Parameters
+        ----------
+        marking
+            Exact immutable marking observed through the shared kernel.
+        expected_transition
+            Literal development transition expected for this state step.
+
+        Returns
+        -------
+        tuple[CpnMarking, DevelopmentFiringRecord]
+            Successor marking and compact retained firing evidence.
+
+        Raises
+        ------
+        RuntimeError
+            Shared selection, SNAKES parity, or transition firing differs from
+            the expected deterministic development step.
+
+        Notes
+        -----
+        Canonical enablement, selection, and route classification come from the
+        shared Workflow kernel. SNAKES remains the separately checked firing
+        engine and no alternate scheduling truth is introduced.
+        """
+        observation: WorkflowSequentialSchedulingObservation = (
+            WorkflowSequentialSchedulingKernel().execute(
+                definition=self._net.definition,
+                marking=marking,
+                routing_transition_names=tuple(
+                    item.name for item in self._net.definition.transitions
+                ),
+                pure_task_transition_names=(),
+                effectful_task_transition_names=(),
+                child_workflow_transition_names=(),
+            )
         )
         if (
-            selection.outcome is not CpnSelectionOutcomeKind.SELECTED
-            or selection.selected_binding is None
-            or selection.selected_binding.transition_name.value
+            type(observation) is not WorkflowSequentialSchedulingSelected
+            or observation.route_kind
+            is not WorkflowSequentialSchedulingRouteKind.ROUTING
+            or observation.selected_binding.transition_name.value
             != expected_transition
         ):
             raise RuntimeError("unexpected deterministic development binding")
@@ -673,29 +708,29 @@ class DevelopmentRunCoordinator:
             definition=self._net.definition,
             marking=marking,
         )
-        if selection.selected_binding not in enabled:
+        if observation.selected_binding not in enabled:
             raise RuntimeError("SNAKES did not enable the selected binding")
-        firing_input = CpnFiringInput(
+        firing_input: CpnFiringInput = CpnFiringInput(
             definition=self._net.definition,
-            transition_name=(selection.selected_binding.transition_name),
+            transition_name=observation.selected_binding.transition_name,
             predecessor_marking=marking,
-            enablement_result=enablement,
-            selection_result=selection,
-            selected_binding=selection.selected_binding,
+            enablement_result=observation.enablement_result,
+            selection_result=observation.selection_result,
+            selected_binding=observation.selected_binding,
             directive_identity=None,
             external_output_binding=CpnBinding(
-                transition_name=(selection.selected_binding.transition_name),
+                transition_name=observation.selected_binding.transition_name,
                 variables=(),
             ),
         )
-        result = self._engine.fire(firing_input=firing_input)
+        result: CpnFiringResult = self._engine.fire(firing_input=firing_input)
         if (
             result.outcome is not CpnFiringOutcomeKind.SUCCESS
             or result.successor_marking is None
         ):
             raise RuntimeError("development firing failed")
-        firing = DevelopmentFiringRecord(
-            transition_name=(selection.selected_binding.transition_name),
+        firing: DevelopmentFiringRecord = DevelopmentFiringRecord(
+            transition_name=observation.selected_binding.transition_name,
             predecessor_marking_identifier=marking.identifier,
             successor_marking=result.successor_marking,
         )

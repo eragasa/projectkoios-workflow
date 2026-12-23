@@ -12,10 +12,11 @@ an external effect.
 The executable process formalism is an immutable compiled colored Petri net
 (CPN). The canonical CPN package owns definitions, markings, bindings,
 selection, and firing semantics. Workflow compilation owns accepted-plan
-closure. Pure execution remains pure-only. The EEA-1 effectful execution
-foundation owns deterministic identities, compact generic history using
-Mothership record serialization, and nominal ports without implementing live
-scheduling or owner entry.
+closure. Pure execution remains pure-only. The private execution scheduling
+kernel is the sole Workflow importer of CPN enablement and selection. The EEA-2
+effectful boundary owns deterministic identities, compact generic history,
+exact effectful-only plan admission, one-observation classification, and nominal
+ports without implementing a run engine or owner entry.
 
 ## Documentation contract
 

@@ -2,11 +2,12 @@
 
 ## Status and authority
 
-**Status: documentation-only Workflow-owner architecture candidate.**
+**Status: accepted Workflow-owner architecture; implementation through EEA-2 is represented by the current checkpoint candidate.**
 
 | Item | Exact value |
 | --- | --- |
-| Workflow base | `8126e7b4a96df00e0a4d1e8144e9b68ee5fc5309` |
+| Architecture base | `8126e7b4a96df00e0a4d1e8144e9b68ee5fc5309` |
+| Integrated EEA-1 baseline | merge `b0416f5acc6da80fe283bbaaf1d804349464bb40` |
 | Runtime identity/history prerequisite | [Effectful runtime identity and history architecture](effectful_runtime_identity_and_history_architecture.md) |
 | Compiler/runtime acceptance | merge `d89fb49da4f670e2c8b5d6d25a00d9bafa881ac8` |
 | Pure Workflow execution | merge `8ec19745d4c2cb3ab56f918d98590bbc78ab4b99` |
@@ -16,8 +17,12 @@
 
 This record defines the Workflow-owned engine boundary required to execute a
 compiler-emitted effectful root plan while preserving operation-owner authority.
-It authorizes no implementation, dependency update, owner invocation, synthetic
-effect, commit, push, pull request, merge, release, deployment, or adoption.
+The current checkpoint implements EEA-2 plan admission and one-observation
+scheduling only. The compiler retains an exact routing inventory, admission
+validates the complete installed execution profile, and the shared kernel owns
+Workflow-wide one-observation enablement, selection, common outcome, and route
+classification policy. This record authorizes no owner invocation, synthetic effect, EEA-3
+engine, commit, push, pull request, merge, release, deployment, or adoption.
 
 ## Objective
 
@@ -77,8 +82,11 @@ Admission requires:
 4. at least one compiler-emitted effectful method binding;
 5. no pure Task implementation bindings in the first slice;
 6. no child plan bindings in the first slice;
-7. no substituted, duplicate, unreachable, or manually reconstructed binding;
-8. exact transition-name and task-path membership for every effectful binding;
+7. exact agreement with compiler-retained source Task-route identities and pure
+   and effectful binding identity inventories, rejecting route relabeling or
+   implementation substitution;
+8. no duplicate or unreachable binding and exact transition-name and task-path
+   membership for every effectful binding;
 9. bounded and canonically ordered terminal places; and
 10. one private architecture contract version.
 

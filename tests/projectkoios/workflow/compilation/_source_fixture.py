@@ -1,4 +1,13 @@
-"""Shared immutable source-model fixtures for compilation tests."""
+"""Immutable source-model builders owned by Workflow compiler tests.
+
+The module supplies statically typed synthetic Tasks, Workflows, implementation
+selections, and compiler descriptors shared by compilation and EEA-2 scheduler
+software-verification owners. Values are process-lifetime immutable test inputs;
+they manage no fixture lifecycle, perform no I/O or owner effect, and establish
+no deployment, release, scientific, or external-owner acceptance claim.
+"""
+
+from __future__ import annotations
 
 from typing import TypedDict
 
@@ -33,6 +42,7 @@ from projectkoios.workflow.compilation.compiler_descriptor import (
     WorkflowCompilerDescriptor,
 )
 from projectkoios.workflow.compilation.cpn_execution_profile import (
+    WORKFLOW_CPN_EXECUTION_PROFILE_V1,
     WorkflowCpnExecutionProfile,
 )
 from projectkoios.workflow.compilation.implementation_selections import (
@@ -75,7 +85,6 @@ from projectkoios.workflow.sdk.task.effectful import (
 from projectkoios.workflow.sdk.task.source import Task, Workflow
 from projectkoios.workflow.sdk.workflow.identities import (
     WorkflowCompilerIdentity,
-    WorkflowCpnProfileComponentIdentity,
 )
 
 _VERSION = "0.2.0a1"
@@ -275,6 +284,87 @@ def workflow_with_task(*, task: Task | None = None) -> Workflow:
     )
 
 
+def effectful_workflow() -> Workflow:
+    """Return one root Workflow whose sole method route is effectful.
+
+    Returns
+    -------
+    Workflow
+        Immutable source with one compiler-visible effectful method.
+
+    Notes
+    -----
+    The EEA-2 plan and scheduler owners consume each fresh value as synthetic
+    process-local setup. It performs no owner invocation or external effect.
+    """
+    return Workflow(
+        **_metadata(task_id="effectful-workflow"),
+        fragment=_fragment(name="effectful-workflow", routed=True),
+        constructor_boundary=_constructor(),
+        method_boundaries=(
+            _method_boundary(route_kind=TaskMethodRouteKind.EFFECTFUL),
+        ),
+        tasks={},
+        connections=(),
+        exports=(),
+    )
+
+
+def effectful_child_workflow_root() -> Workflow:
+    """Return an effectful root that delegates to one child Workflow.
+
+    Returns
+    -------
+    Workflow
+        Immutable source whose root has effectful and child-plan bindings.
+
+    Notes
+    -----
+    The EEA-2 plan owner consumes each fresh value as a negative admission
+    partition. It creates no child run and proves no child execution behavior.
+    """
+    child: Workflow = Workflow(
+        **_metadata(task_id="child-workflow"),
+        fragment=_fragment(name="child-workflow", routed=True),
+        constructor_boundary=_constructor(),
+        method_boundaries=(_method_boundary(),),
+        tasks={},
+    )
+    return Workflow(
+        **_metadata(task_id="effectful-root-workflow"),
+        fragment=_fragment(name="effectful-root-workflow", routed=True),
+        constructor_boundary=_constructor(),
+        method_boundaries=(
+            _method_boundary(route_kind=TaskMethodRouteKind.EFFECTFUL),
+        ),
+        tasks={"child": child},
+        connections=(
+            TaskConnection(
+                source=TaskInputReference(
+                    task_name=None,
+                    port_name=_REQUEST_PORT,
+                ),
+                target=TaskInputReference(
+                    task_name="child",
+                    port_name=_REQUEST_PORT,
+                ),
+            ),
+        ),
+        exports=(
+            TaskExport(
+                source=TaskExitReference(
+                    task_name="child",
+                    port_name=_RESULT_PORT,
+                ),
+                target=TaskExitReference(
+                    task_name=None,
+                    port_name=_RESULT_PORT,
+                ),
+            ),
+        ),
+    )
+
+
 def child_workflow_root() -> Workflow:
     """Return a root Workflow with one separately compiled child Workflow."""
     child = Workflow(
@@ -317,39 +407,155 @@ def child_workflow_root() -> Workflow:
     )
 
 
+def effectful_routing_workflow(
+    *,
+    route_requires_external_output: bool = False,
+) -> Workflow:
+    """Return one internal route followed by one effectful Task method.
+
+    Parameters
+    ----------
+    route_requires_external_output
+        Whether the internal route declares one owner-supplied output variable.
+
+    Returns
+    -------
+    Workflow
+        Immutable source with an unbound route before an effectful method.
+
+    Notes
+    -----
+    The EEA-2 plan and scheduler owners use each fresh value for route
+    provenance and classification only. No transition is fired.
+    """
+    intermediate: CpnPlaceName = CpnPlaceName(value="intermediate")
+    route: CpnTransitionName = CpnTransitionName(value="route")
+    run: CpnTransitionName = CpnTransitionName(value="run")
+    variable: CpnBindingVariableName = CpnBindingVariableName(value="control")
+    external_variable: CpnBindingVariableName = CpnBindingVariableName(
+        value="owner-output"
+    )
+    value: CpnValueExpression = CpnValueExpression(
+        kind=CpnValueExpressionKind.VARIABLE,
+        variable_name=variable,
+    )
+    definition: CpnDefinition = CpnDefinition(
+        name=CpnDefinitionName(value="effectful-routing-workflow"),
+        colors=(
+            CpnColorDefinition(
+                name=_CONTROL,
+                allowed_value_kinds=(CpnValueKind.NONE,),
+            ),
+        ),
+        places=tuple(
+            CpnPlaceDefinition(
+                name=place,
+                allowed_color_names=(_CONTROL,),
+            )
+            for place in (_READY, _REQUEST, intermediate, _RESULT)
+        ),
+        transitions=tuple(
+            CpnTransitionDefinition(
+                name=transition,
+                input_variable_names=(variable,),
+                external_output_variable_names=(
+                    (external_variable,)
+                    if route_requires_external_output and transition == route
+                    else ()
+                ),
+                guard=CpnGuardExpression(operator=CpnGuardOperator.TRUE),
+            )
+            for transition in (route, run)
+        ),
+        arcs=(
+            CpnArcDefinition(
+                name=CpnArcName(value="consume-request"),
+                place_name=_REQUEST,
+                transition_name=route,
+                input_inscription=CpnInputInscription(
+                    mode=CpnInputMode.CONSUME,
+                    patterns=(
+                        CpnTokenPattern(
+                            variable_name=variable,
+                            allowed_color_names=(_CONTROL,),
+                        ),
+                    ),
+                ),
+            ),
+            CpnArcDefinition(
+                name=CpnArcName(value="produce-intermediate"),
+                place_name=intermediate,
+                transition_name=route,
+                output_inscription=CpnOutputInscription(
+                    templates=(
+                        CpnTokenTemplate(
+                            color_name=_CONTROL,
+                            value_expression=value,
+                        ),
+                    )
+                ),
+            ),
+            CpnArcDefinition(
+                name=CpnArcName(value="consume-intermediate"),
+                place_name=intermediate,
+                transition_name=run,
+                input_inscription=CpnInputInscription(
+                    mode=CpnInputMode.CONSUME,
+                    patterns=(
+                        CpnTokenPattern(
+                            variable_name=variable,
+                            allowed_color_names=(_CONTROL,),
+                        ),
+                    ),
+                ),
+            ),
+            CpnArcDefinition(
+                name=CpnArcName(value="produce-result"),
+                place_name=_RESULT,
+                transition_name=run,
+                output_inscription=CpnOutputInscription(
+                    templates=(
+                        CpnTokenTemplate(
+                            color_name=_CONTROL,
+                            value_expression=value,
+                        ),
+                    )
+                ),
+            ),
+        ),
+        transition_priority=(route, run),
+    )
+    ports: tuple[CpnFragmentPort, ...] = _ports()
+    return Workflow(
+        **_metadata(task_id="effectful-routing-workflow"),
+        fragment=CpnFragment(
+            definition=definition,
+            entry_ports=(ports[1],),
+            exit_ports=(ports[0], ports[2]),
+            contract_version=_VERSION,
+        ),
+        constructor_boundary=_constructor(),
+        method_boundaries=(
+            _method_boundary(route_kind=TaskMethodRouteKind.EFFECTFUL),
+        ),
+        tasks={},
+    )
+
+
 def profile() -> WorkflowCpnExecutionProfile:
-    """Return a complete deterministic CPN execution profile."""
-    names = (
-        "value_model_identity",
-        "control_record_representation_identity",
-        "expression_grammar_identity",
-        "payload_reference_representation_identity",
-        "definition_representation_identity",
-        "definition_decoder_identity",
-        "marking_representation_identity",
-        "transition_binding_representation_identity",
-        "directive_representation_identity",
-        "result_representation_identity",
-        "definition_validator_identity",
-        "marking_validator_identity",
-        "control_record_schema_validator_identity",
-        "expression_evaluator_identity",
-        "constructor_evaluator_identity",
-        "enabled_binding_enumerator_identity",
-        "enabled_binding_ordering_identity",
-        "binding_selector_identity",
-        "external_output_validator_identity",
-        "transition_firer_identity",
-    )
-    values = {
-        name: WorkflowCpnProfileComponentIdentity(f"cpn.{name}")
-        for name in names
-    }
-    return WorkflowCpnExecutionProfile(
-        semantic_version="1.0.0",
-        contract_version=_VERSION,
-        **values,
-    )
+    """Return the exact installed Workflow CPN execution profile.
+
+    Returns
+    -------
+    WorkflowCpnExecutionProfile
+        Immutable owner-produced profile shared by compilation and execution.
+
+    Notes
+    -----
+    Compilation and EEA-2 owners borrow the process-lifetime constant. The
+    helper manages no lifecycle and is not an independent profile oracle.
+    """
+    return WORKFLOW_CPN_EXECUTION_PROFILE_V1
 
 
 def compiler_descriptor() -> WorkflowCompilerDescriptor:
@@ -366,32 +572,52 @@ def effectful_implementation_selection(
     *,
     task: Task,
 ) -> WorkflowEffectfulTaskMethodImplementationSelection:
-    """Select one exact empty-contract effectful implementation."""
-    descriptor = EffectfulTaskMethodImplementationDescriptor(
-        operation_name="test.effectful-operation",
-        implementation_revision="test.effectful-operation.v1",
-        input_contracts=(),
-        output_contracts=(),
-        error_contracts=(),
-        evidence_contracts=(),
-        bounds=EffectfulTaskMethodImplementationBounds(
-            maximum_input_count=0,
-            maximum_output_count=0,
-            maximum_error_count=0,
-            maximum_evidence_count=0,
-            maximum_input_bytes=0,
-            maximum_output_bytes=0,
-            maximum_error_bytes=0,
-            maximum_evidence_bytes=0,
-            maximum_total_bytes=0,
-            maximum_reason_count=0,
-        ),
+    """Select one exact empty-contract effectful implementation.
+
+    Parameters
+    ----------
+    task
+        Exact synthetic Task whose first method receives the selection.
+
+    Returns
+    -------
+    WorkflowEffectfulTaskMethodImplementationSelection
+        Immutable descriptor and manifest selection used by compiler fixtures.
+
+    Notes
+    -----
+    The synthetic descriptor grants no owner execution authority and carries no
+    live host, payload, credential, or external resource.
+    """
+    descriptor: EffectfulTaskMethodImplementationDescriptor = (
+        EffectfulTaskMethodImplementationDescriptor(
+            operation_name="test.effectful-operation",
+            implementation_revision="test.effectful-operation.v1",
+            input_contracts=(),
+            output_contracts=(),
+            error_contracts=(),
+            evidence_contracts=(),
+            bounds=EffectfulTaskMethodImplementationBounds(
+                maximum_input_count=0,
+                maximum_output_count=0,
+                maximum_error_count=0,
+                maximum_evidence_count=0,
+                maximum_input_bytes=0,
+                maximum_output_bytes=0,
+                maximum_error_bytes=0,
+                maximum_evidence_bytes=0,
+                maximum_total_bytes=0,
+                maximum_reason_count=0,
+            ),
+        )
     )
-    manifest = EffectfulTaskMethodImplementationManifest(
-        package_name="test-effectful-integration",
-        package_version="1.0.0",
-        distribution_sha256="3" * 64,
-        descriptors=(descriptor,),
+    manifest: EffectfulTaskMethodImplementationManifest = (
+        EffectfulTaskMethodImplementationManifest(
+            package_name="test-effectful-integration",
+            package_version="1.0.0",
+            distribution_sha256="3" * 64,
+            descriptors=(descriptor,),
+        )
     )
     return WorkflowEffectfulTaskMethodImplementationSelection(
         task_identity=task.identity,

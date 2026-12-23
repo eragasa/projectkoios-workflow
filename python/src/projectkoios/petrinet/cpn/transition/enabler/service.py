@@ -12,27 +12,36 @@ from __future__ import annotations
 from itertools import product
 from projectkoios.serialization.typed_values import SerializableValue
 
-from ...content.digest import content_digest
-from ...content.state import represented_state as _represented_state
-from ...enablement.failure import (
+from projectkoios.petrinet.cpn.content.digest import content_digest
+from projectkoios.petrinet.cpn.content.state import (
+    represented_state as _represented_state,
+)
+from projectkoios.petrinet.cpn.enablement.failure import (
     CpnEnablementFailure as _CpnEnablementFailure,
     CpnEnablementFailureCode as _CpnEnablementFailureCode,
 )
-from ...enablement.result.identity import (
+from projectkoios.petrinet.cpn.enablement.result.identity import (
     CpnEnablementResultContentIdentity as _CpnEnablementResultContentIdentity,
 )
-from ...enablement.result.record import (
+from projectkoios.petrinet.cpn.enablement.result.record import (
     CpnEnablementResult as _CpnEnablementResult,
 )
-from ...expression.evaluator.version import (
+from projectkoios.petrinet.cpn.expression.evaluator.version import (
     CpnExpressionEvaluatorVersion as _CpnExpressionEvaluatorVersion,
 )
-from ...ordering.policy.version import (
+from projectkoios.petrinet.cpn.ordering.policy.version import (
     CpnOrderingPolicyVersion as _CpnOrderingPolicyVersion,
 )
-from .version import CpnTransitionEnablerVersion as _CpnTransitionEnablerVersion
+from projectkoios.petrinet.cpn.semantics.installed import (
+    CPN_ENABLEMENT_ORDERING_IDENTITY,
+    CPN_EXPRESSION_EVALUATOR_IDENTITY,
+    CPN_TRANSITION_ENABLER_IDENTITY,
+)
+from projectkoios.petrinet.cpn.transition.enabler.version import (
+    CpnTransitionEnablerVersion as _CpnTransitionEnablerVersion,
+)
 
-from ...definitions import CpnDefinition as _CpnDefinition
+from projectkoios.petrinet.cpn.definitions import CpnDefinition as _CpnDefinition
 from projectkoios.petrinet.cpn.expression.evaluator.service import (
     CpnExpressionEvaluator as _CpnExpressionEvaluator,
 )
@@ -45,26 +54,26 @@ from projectkoios.petrinet.cpn.markings import (
     CpnBindingVariable as _CpnBindingVariable,
     CpnMarking as _CpnMarking,
 )
-from ...validation import (
+from projectkoios.petrinet.cpn.validation import (
     CpnDefinitionValidator as _CpnDefinitionValidator,
     CpnMarkingValidator as _CpnMarkingValidator,
     CpnValidationIssue as _CpnValidationIssue,
 )
-from ...values import (
+from projectkoios.petrinet.cpn.values import (
     CpnToken as _CpnToken,
     CpnValue as _CpnValue,
     CpnValueKind as _CpnValueKind,
 )
 
 
-_EXPRESSION_EVALUATOR_VERSION = _CpnExpressionEvaluatorVersion(
-    "colored-petri-net-expression-evaluator-v1"
+_EXPRESSION_EVALUATOR_VERSION: _CpnExpressionEvaluatorVersion = (
+    _CpnExpressionEvaluatorVersion(value=CPN_EXPRESSION_EVALUATOR_IDENTITY)
 )
-_ORDERING_POLICY_VERSION = _CpnOrderingPolicyVersion(
-    "colored-petri-net-enablement-order-v1"
+_ORDERING_POLICY_VERSION: _CpnOrderingPolicyVersion = _CpnOrderingPolicyVersion(
+    value=CPN_ENABLEMENT_ORDERING_IDENTITY
 )
-_TRANSITION_ENABLER_VERSION = _CpnTransitionEnablerVersion(
-    "colored-petri-net-transition-enabler-v1"
+_TRANSITION_ENABLER_VERSION: _CpnTransitionEnablerVersion = (
+    _CpnTransitionEnablerVersion(value=CPN_TRANSITION_ENABLER_IDENTITY)
 )
 
 

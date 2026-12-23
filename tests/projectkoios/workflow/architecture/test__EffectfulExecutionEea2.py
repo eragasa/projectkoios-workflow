@@ -1,8 +1,9 @@
-"""Verify structural boundaries for effectful execution checkpoint EEA-1.
+"""Verify structural boundaries through effectful execution checkpoint EEA-2.
 
-The owner is the EEA-1 package architecture artifact. These ordinary structural
-software tests inspect maintained source and public nominal types. They do not
-prove runtime scheduling, owner effects, persistence, deployment, or adoption.
+The owner is the current effectful execution package and shared scheduling
+architecture. These ordinary structural tests inspect maintained source and
+public nominal types. They do not prove engine execution, owner effects,
+persistence, deployment, or adoption.
 """
 
 from __future__ import annotations
@@ -27,11 +28,16 @@ from projectkoios.workflow.execution.effectful import (
     RunSettled,
     SuccessCommitted,
     TaskMethodHost,
+    WorkflowEffectfulPlan,
+    WorkflowEffectfulRoutingDecision,
+    WorkflowEffectfulSchedulingFailed,
+    WorkflowEffectfulSettledDecision,
+    WorkflowEffectfulTaskDecision,
 )
 
 
-class TestEffectfulExecutionEea1:
-    """Own structural tests for the bounded EEA-1 implementation package.
+class TestEffectfulExecutionEea2:
+    """Own structural tests for the bounded EEA-1 and EEA-2 implementation.
 
     The active checkout is supplied by the repository fixture. Literal module
     names, forbidden dependency tokens, and parsed syntax nodes form the
@@ -49,7 +55,7 @@ class TestEffectfulExecutionEea1:
         Returns
         -------
         Path
-            Repository-relative EEA-1 package path.
+            Repository-relative current effectful package path.
 
         Notes
         -----
@@ -66,9 +72,9 @@ class TestEffectfulExecutionEea1:
         )
 
     def test__modules__concise_semantic_package(
-        self, repository_root: Path
+        self, *, repository_root: Path
     ) -> None:
-        """Keep the checkpoint in four concise semantic modules.
+        """Keep the effectful package in six concise semantic modules.
 
         Parameters
         ----------
@@ -89,15 +95,17 @@ class TestEffectfulExecutionEea1:
             "__init__.py",
             "history.py",
             "keys.py",
+            "plan.py",
             "ports.py",
+            "scheduler.py",
         }
         assert "Experimental" not in source
         assert "_effectful_workflow" not in source
 
-    def test__dependencies__exclude_scheduler_persistence_and_pure_executor(
-        self, repository_root: Path
+    def test__dependencies__exclude_persistence_effects_and_pure_executor(
+        self, *, repository_root: Path
     ) -> None:
-        """Exclude implementation concerns deferred beyond EEA-1.
+        """Exclude implementation concerns deferred beyond EEA-2.
 
         Parameters
         ----------
@@ -105,7 +113,7 @@ class TestEffectfulExecutionEea1:
             Active checkout root used to read maintained source.
 
         Forbidden import and persistence tokens are checked literally across the
-        package. Acceptance does not prove the future scheduler or persistence
+        package. Acceptance does not prove the future engine or persistence
         design; it only bounds this checkpoint.
         """
         package: Path = self._package(repository_root=repository_root)
@@ -119,7 +127,7 @@ class TestEffectfulExecutionEea1:
         assert "WorkflowPure" not in source
 
     def test__ports__nominal_abcs_not_protocols(
-        self, repository_root: Path
+        self, *, repository_root: Path
     ) -> None:
         """Require nominal runtime-enforced port classes.
 
@@ -144,7 +152,7 @@ class TestEffectfulExecutionEea1:
         assert any(base.__name__ == "ABC" for base in TaskMethodHost.__mro__)
 
     def test__records__use_core_serialization_and_semantic_fields(
-        self, repository_root: Path
+        self, *, repository_root: Path
     ) -> None:
         """Keep record names and JSON at the standard Mothership boundary.
 
@@ -254,9 +262,81 @@ class TestEffectfulExecutionEea1:
             "history_event",
             "failure_reference",
         )
+        assert tuple(item.name for item in fields(WorkflowEffectfulPlan)) == (
+            "execution_plan_closure",
+            "terminal_place_names",
+            "contract_version",
+            "effectful_binding_index",
+        )
+        assert tuple(
+            item.name for item in fields(WorkflowEffectfulSettledDecision)
+        ) == ("enablement_result", "selection_result")
+        assert tuple(
+            item.name for item in fields(WorkflowEffectfulRoutingDecision)
+        ) == (
+            "enablement_result",
+            "selection_result",
+            "selected_binding",
+        )
+        assert tuple(
+            item.name for item in fields(WorkflowEffectfulTaskDecision)
+        ) == (
+            "enablement_result",
+            "selection_result",
+            "selected_binding",
+            "implementation_binding",
+        )
+        assert tuple(
+            item.name for item in fields(WorkflowEffectfulSchedulingFailed)
+        ) == ("code", "enablement_result", "selection_result")
+
+    def test__scheduler__one_kernel_owns_enablement_and_selection(
+        self, *, repository_root: Path
+    ) -> None:
+        """Require one canonical importer and common route classification.
+
+        Parameters
+        ----------
+        repository_root
+            Active checkout root used to inspect maintained execution source.
+
+        The exact importer paths are independent structural oracles. Pure and
+        effectful wrappers plus development coordination must delegate to the
+        same kernel without importing the CPN enabler or selector themselves.
+        """
+        workflow: Path = (
+            repository_root / "src" / "python" / "projectkoios" / "workflow"
+        )
+        execution: Path = workflow / "execution"
+        importers: set[str] = set()
+        for path in workflow.rglob("*.py"):
+            source: str = path.read_text(encoding="utf-8")
+            if (
+                "transition.enabler.service" in source
+                or "binding.selector.service" in source
+            ):
+                importers.add(path.relative_to(workflow).as_posix())
+
+        assert importers == {"execution/_scheduling.py"}
+        for wrapper in (
+            execution / "pure" / "scheduler.py",
+            execution / "effectful" / "scheduler.py",
+            workflow / "runtime" / "development" / "coordinator.py",
+        ):
+            wrapper_source: str = wrapper.read_text(encoding="utf-8")
+            assert "WorkflowSequentialSchedulingKernel" in wrapper_source
+            assert "CpnTransitionEnabler" not in wrapper_source
+            assert "CpnBindingSelector" not in wrapper_source
+
+        effectful_scheduler: str = (
+            execution / "effectful" / "scheduler.py"
+        ).read_text(encoding="utf-8")
+        assert "CpnTransitionFirer" not in effectful_scheduler
+        assert "TaskMethodHost" not in effectful_scheduler
+        assert "RunHistoryRepository" not in effectful_scheduler
 
     def test__policy__future_docs_keyword_only_and_core_serialization(
-        self, repository_root: Path
+        self, *, repository_root: Path
     ) -> None:
         """Enforce bounded-family syntax rules omitted by type checking.
 
@@ -266,7 +346,7 @@ class TestEffectfulExecutionEea1:
             Active checkout root used to parse maintained production modules.
 
         Every module must import future annotations, every defined class and
-        method must be documented, new dataclasses must be keyword-only, and
+        method must be documented, EEA dataclasses must be keyword-only, and
         methods must be keyword-only except the inherited ``from_mapping``
         protocol. Serialization remains on inherited core record methods.
         """
@@ -281,7 +361,16 @@ class TestEffectfulExecutionEea1:
             / "binding"
             / "state.py"
         )
-        paths: tuple[Path, ...] = (*package.glob("*.py"), state)
+        kernel: Path = (
+            repository_root
+            / "src"
+            / "python"
+            / "projectkoios"
+            / "workflow"
+            / "execution"
+            / "_scheduling.py"
+        )
+        paths: tuple[Path, ...] = (*package.glob("*.py"), kernel, state)
         for path in paths:
             tree: ast.Module = ast.parse(path.read_text(encoding="utf-8"))
             future_annotations: bool = any(
@@ -409,7 +498,7 @@ class TestEffectfulExecutionEea1:
                 ], (test_path, call.lineno)
 
     def test__ownership__no_dangling_helpers_static_methods_or_empty_services(
-        self, repository_root: Path
+        self, *, repository_root: Path
     ) -> None:
         """Enforce the Python policy's function and constructor ownership rules.
 
@@ -418,12 +507,22 @@ class TestEffectfulExecutionEea1:
         repository_root
             Active checkout root used to parse maintained production modules.
 
-        Each EEA-1 module must contain no module-level functions, static
-        methods, or explicit empty constructors. The AST oracle is structural
-        and does not judge whether every remaining method has ideal cohesion.
+        Each EEA module and the shared kernel must contain no module-level
+        functions, static methods, or explicit empty constructors. The AST
+        oracle is structural and does not judge whether every remaining method
+        has ideal cohesion.
         """
         package: Path = self._package(repository_root=repository_root)
-        for path in package.glob("*.py"):
+        kernel: Path = (
+            repository_root
+            / "src"
+            / "python"
+            / "projectkoios"
+            / "workflow"
+            / "execution"
+            / "_scheduling.py"
+        )
+        for path in (*package.glob("*.py"), kernel):
             tree: ast.Module = ast.parse(path.read_text(encoding="utf-8"))
             module_functions: list[str] = [
                 node.name

@@ -1,26 +1,24 @@
-"""One-step deterministic scheduling for pure Workflow execution."""
+"""One-step deterministic scheduling for pure Workflow execution.
+
+The public scheduler preserves the established pure decision surface while
+mapping common observations from the private shared kernel. It performs no CPN
+firing, effectful dispatch, owner invocation, persistence, or replay mutation.
+"""
 
 from __future__ import annotations
 
-from projectkoios.petrinet.cpn.binding.selector.service import (
-    CpnBindingSelector,
-)
-from projectkoios.petrinet.cpn.enablement.result.record import (
-    CpnEnablementResult,
-)
-from projectkoios.petrinet.cpn.markings import CpnBinding
-from projectkoios.petrinet.cpn.selection.result.record import (
-    CpnSelectionOutcomeKind,
-    CpnSelectionResult,
-)
-from projectkoios.petrinet.cpn.transition.enabler.service import (
-    CpnTransitionEnabler,
-)
 from projectkoios.workflow.compilation.execution_plan_bindings import (
     WorkflowTaskImplementationBinding,
 )
-
-from .records import (
+from projectkoios.workflow.execution._scheduling import (
+    WorkflowSequentialSchedulingFailed,
+    WorkflowSequentialSchedulingKernel,
+    WorkflowSequentialSchedulingObservation,
+    WorkflowSequentialSchedulingRouteKind,
+    WorkflowSequentialSchedulingSelected,
+    WorkflowSequentialSchedulingSettled,
+)
+from projectkoios.workflow.execution.pure.records import (
     WorkflowPureExecutionState,
     WorkflowPurePlan,
     WorkflowPureRoutingDecision,
@@ -32,7 +30,15 @@ from .records import (
 
 
 class SequentialCpnScheduler:
-    """Observe and classify exactly one enabled CPN binding."""
+    """Map one shared scheduling observation to a pure public decision.
+
+    Notes
+    -----
+    The CPN marking remains the sole scheduling truth. Enablement, selection,
+    empty/failure handling, and compiler-route classification are delegated to
+    `WorkflowSequentialSchedulingKernel`; this class owns only pure-plan
+    binding resolution and pure decision records.
+    """
 
     __slots__: tuple[str, ...] = ()
 
@@ -70,6 +76,8 @@ class SequentialCpnScheduler:
         ------
         TypeError
             A public argument uses an invalid nominal type.
+        RuntimeError
+            The private shared kernel returns an unsupported observation type.
 
         Notes
         -----
@@ -79,61 +87,67 @@ class SequentialCpnScheduler:
             raise TypeError("plan must be WorkflowPurePlan")
         if type(state) is not WorkflowPureExecutionState:
             raise TypeError("state must be WorkflowPureExecutionState")
-        enablement: CpnEnablementResult = CpnTransitionEnabler().execute(
-            definition=plan.definition,
-            marking=state.marking,
-        )
-        if not enablement.is_success:
-            if enablement.failure is None:
-                return WorkflowPureSchedulingFailed(
-                    code="enablement:missing_failure",
-                    enablement_result=enablement,
-                )
-            return WorkflowPureSchedulingFailed(
-                code=f"enablement:{enablement.failure.code.value}",
-                enablement_result=enablement,
+        observation: WorkflowSequentialSchedulingObservation = (
+            WorkflowSequentialSchedulingKernel().execute(
+                definition=plan.definition,
+                marking=state.marking,
+                routing_transition_names=(
+                    plan.execution_plan.routing_transition_names
+                ),
+                pure_task_transition_names=tuple(
+                    item.transition_name
+                    for item in plan.execution_plan.task_implementation_bindings
+                ),
+                effectful_task_transition_names=(),
+                child_workflow_transition_names=(),
             )
-        selection: CpnSelectionResult = CpnBindingSelector().execute(
-            definition=plan.definition,
-            enablement=enablement,
-            directive=None,
         )
-        if selection.outcome is CpnSelectionOutcomeKind.EMPTY:
+        if type(observation) is WorkflowSequentialSchedulingFailed:
+            return WorkflowPureSchedulingFailed(
+                code=observation.code,
+                enablement_result=observation.enablement_result,
+                selection_result=observation.selection_result,
+            )
+        if type(observation) is WorkflowSequentialSchedulingSettled:
             return WorkflowPureSettledDecision(
-                enablement_result=enablement,
-                selection_result=selection,
+                enablement_result=observation.enablement_result,
+                selection_result=observation.selection_result,
             )
-        if selection.outcome is not CpnSelectionOutcomeKind.SELECTED:
-            suffix: str = (
-                "unknown"
-                if selection.failure_code is None
-                else selection.failure_code.value
+        if type(observation) is not WorkflowSequentialSchedulingSelected:
+            raise RuntimeError(
+                "shared scheduling kernel returned an unsupported observation"
             )
+        if (
+            observation.route_kind
+            is WorkflowSequentialSchedulingRouteKind.ROUTING
+        ):
+            return WorkflowPureRoutingDecision(
+                enablement_result=observation.enablement_result,
+                selection_result=observation.selection_result,
+                selected_binding=observation.selected_binding,
+            )
+        if (
+            observation.route_kind
+            is not WorkflowSequentialSchedulingRouteKind.PURE_TASK
+        ):
             return WorkflowPureSchedulingFailed(
-                code=f"selection:{selection.outcome.value}:{suffix}",
-                enablement_result=enablement,
-                selection_result=selection,
-            )
-        selected: CpnBinding | None = selection.selected_binding
-        if selected is None:
-            return WorkflowPureSchedulingFailed(
-                code="selection:selected_binding_missing",
-                enablement_result=enablement,
-                selection_result=selection,
+                code=f"route:unsupported:{observation.route_kind.value}",
+                enablement_result=observation.enablement_result,
+                selection_result=observation.selection_result,
             )
         implementation: WorkflowTaskImplementationBinding | None = (
-            plan.task_binding(binding=selected)
+            plan.task_binding(binding=observation.selected_binding)
         )
         if implementation is None:
-            return WorkflowPureRoutingDecision(
-                enablement_result=enablement,
-                selection_result=selection,
-                selected_binding=selected,
+            return WorkflowPureSchedulingFailed(
+                code="route:pure_binding_missing",
+                enablement_result=observation.enablement_result,
+                selection_result=observation.selection_result,
             )
         return WorkflowPureTaskDecision(
-            enablement_result=enablement,
-            selection_result=selection,
-            selected_binding=selected,
+            enablement_result=observation.enablement_result,
+            selection_result=observation.selection_result,
+            selected_binding=observation.selected_binding,
             implementation_binding=implementation,
         )
 

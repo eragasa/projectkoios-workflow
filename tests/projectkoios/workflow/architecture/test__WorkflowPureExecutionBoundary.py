@@ -48,12 +48,12 @@ class TestWorkflowPureExecutionBoundary:
             for path in root.glob("*.py")
         )
 
-    def test__scheduler__is_the_only_cpn_observation_import_owner(
+    def test__scheduler__delegates_to_the_single_cpn_observation_owner(
         self,
         *,
         repository_root: Path,
     ) -> None:
-        """Restrict CPN enabler and selector imports to the scheduler.
+        """Restrict CPN enabler and selector imports to the shared kernel.
 
         Parameters
         ----------
@@ -63,8 +63,8 @@ class TestWorkflowPureExecutionBoundary:
         Notes
         -----
         The exact independent oracle maps both current CPN service modules to
-        `scheduler.py`. Indirect runtime behavior is outside this structural
-        test's claim.
+        the EEA-2 private kernel. The public pure scheduler must delegate there
+        while preserving its existing route-specific decision boundary.
         """
         scheduling_modules: frozenset[str] = frozenset(
             {
@@ -75,10 +75,20 @@ class TestWorkflowPureExecutionBoundary:
         owners: dict[str, set[str]] = {
             module: set() for module in scheduling_modules
         }
-        root: Path = self._pure_root(repository_root=repository_root)
+        execution_root: Path = (
+            repository_root
+            / "src"
+            / "python"
+            / "projectkoios"
+            / "workflow"
+            / "execution"
+        )
         path: Path
         node: ast.AST
-        for path in root.glob("*.py"):
+        for path in (
+            execution_root / "_scheduling.py",
+            *self._pure_root(repository_root=repository_root).glob("*.py"),
+        ):
             tree: ast.Module = ast.parse(
                 path.read_text(encoding="utf-8"),
                 filename=str(path),
@@ -88,8 +98,12 @@ class TestWorkflowPureExecutionBoundary:
                     owners[node.module].add(path.name)
 
         assert owners == {
-            module: {"scheduler.py"} for module in scheduling_modules
+            module: {"_scheduling.py"} for module in scheduling_modules
         }
+        scheduler_source: str = (
+            self._pure_root(repository_root=repository_root) / "scheduler.py"
+        ).read_text(encoding="utf-8")
+        assert "WorkflowSequentialSchedulingKernel" in scheduler_source
 
     def test__compiler_contract__does_not_construct_plans_or_bindings(
         self,

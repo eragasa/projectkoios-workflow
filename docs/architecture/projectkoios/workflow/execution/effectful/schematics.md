@@ -2,11 +2,15 @@
 
 ## Responsibility
 
-This document shows the immutable authority and data boundaries implemented by
-EEA-1.
+This document shows the immutable identity/history boundaries from EEA-1 and
+the effectful-only plan and scheduling boundaries added by EEA-2.
 
 ```mermaid
 flowchart TD
+    PLAN[WorkflowEffectfulPlan]
+    MARK[Current CPN marking]
+    KERNEL[Shared scheduling kernel]
+    SCHED[WorkflowEffectfulScheduler]
     RUN[Workflow run identity]
     HK[HistoryKey]
     BS[Canonical BindingState]
@@ -21,6 +25,9 @@ flowchart TD
     HOST[TaskMethodHost port]
     OWNER[Owner journal and effect]
 
+    PLAN --> KERNEL
+    MARK --> KERNEL
+    KERNEL --> SCHED
     RUN --> HK
     BS --> BK
     RUN --> OCC
@@ -37,8 +44,8 @@ flowchart TD
     HOST --> OWNER
 ```
 
-`TaskMethodHost` is the sole possible-entry seam, but EEA-1 only defines and validates
-the port. No concrete host is supplied.
+`WorkflowEffectfulScheduler` observes but does not fire. `TaskMethodHost` is the
+sole possible-entry seam, but EEA-2 still supplies no engine or concrete host.
 
 ```mermaid
 stateDiagram-v2
