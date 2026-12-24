@@ -20,7 +20,10 @@ from projectkoios.workflow.compilation.execution_plan_bindings import (
 from projectkoios.workflow.runtime.effectful_task_methods import (
     validate_effectful_task_method_outcome,
 )
-from projectkoios.workflow.sdk.identities import WorkflowOccurrenceIdentity
+from projectkoios.workflow.sdk.identities import (
+    WorkflowAttemptIdentity,
+    WorkflowOccurrenceIdentity,
+)
 from projectkoios.workflow.sdk.lifecycle.effectful import (
     EffectfulTaskMethodIntent,
     EffectfulTaskMethodOutcome,
@@ -32,6 +35,7 @@ from projectkoios.workflow.sdk.payloads import (
 from projectkoios.workflow.sdk.task.effectful import (
     EffectfulTaskMethodImplementationBounds,
 )
+from projectkoios.workflow.sdk.workflow.identities import WorkflowRunIdentity
 
 from .history import EventKind, HistoryEvent, RunAdmitted, RunHistory
 from .keys import (
@@ -439,6 +443,460 @@ class RetainedOutcome(BaseTypedRecord):
             owner_reference=OwnerReference.from_dict(owner_reference),
             outcome=EffectfulTaskMethodOutcome.from_dict(outcome),
         )
+
+
+class TaskMethodPreparationDisposition(StrWireEnum):
+    """Closed owner-supplied dispositions after durable preparation."""
+
+    NEWLY_REGISTERED_PRISTINE = "NEWLY_REGISTERED_PRISTINE"
+    EXISTING_OR_DUPLICATE = "EXISTING_OR_DUPLICATE"
+    PRIOR_START_CLAIM = "PRIOR_START_CLAIM"
+    PRIOR_EFFECT_ENTRY = "PRIOR_EFFECT_ENTRY"
+    PRIOR_OUTCOME = "PRIOR_OUTCOME"
+    INDETERMINATE = "INDETERMINATE"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TaskMethodPreparationResult(BaseTypedRecord):
+    """Carry one retained intent and its durable owner disposition.
+
+    Parameters
+    ----------
+    retained_intent
+        Exact owner-retained intent and opaque owner reference.
+    disposition
+        Closed owner-supplied start-eligibility disposition.
+    """
+
+    retained_intent: RetainedIntent
+    disposition: TaskMethodPreparationDisposition
+
+    def __post_init__(self) -> None:
+        """Validate the exact nominal preparation fields."""
+        super().__post_init__()
+
+    def _mapping(self) -> Mapping[str, SerializableValue]:
+        """Return the canonical preparation-result mapping.
+
+        Returns
+        -------
+        Mapping[str, SerializableValue]
+            Exact retained intent and closed owner disposition.
+        """
+        return {
+            "retained_intent": self.retained_intent,
+            "disposition": self.disposition.to_wire(),
+        }
+
+    @classmethod
+    def from_mapping(
+        cls, values: Mapping[str, SerializableValue]
+    ) -> TaskMethodPreparationResult:
+        """Construct one preparation result from a closed mapping.
+
+        Parameters
+        ----------
+        values
+            Mapping containing the retained intent and owner disposition.
+
+        Returns
+        -------
+        TaskMethodPreparationResult
+            Reconstructed closed preparation result.
+
+        Raises
+        ------
+        TypeError
+            A represented field has the wrong type.
+        ValueError
+            The field set or disposition is invalid.
+        """
+        if set(values) != {"retained_intent", "disposition"}:
+            raise ValueError(
+                "preparation result fields differ from the contract"
+            )
+        retained_intent: SerializableValue = values["retained_intent"]
+        disposition: SerializableValue = values["disposition"]
+        if not isinstance(retained_intent, Mapping):
+            raise TypeError("retained_intent must be a mapping")
+        if type(disposition) is not str:
+            raise TypeError("disposition must be a built-in str")
+        return cls(
+            retained_intent=RetainedIntent.from_dict(retained_intent),
+            disposition=TaskMethodPreparationDisposition.from_wire(disposition),
+        )
+
+
+class StartAuthorizationAdmissionKind(StrWireEnum):
+    """Closed final application start-authorization outcomes."""
+
+    ADMITTED = "ADMITTED"
+    NOT_ADMITTED_OR_STALE = "NOT_ADMITTED_OR_STALE"
+    INDETERMINATE = "INDETERMINATE"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class StartAuthorizationAdmissionResult(BaseTypedRecord):
+    """Return one final non-effecting authorization admission decision.
+
+    Parameters
+    ----------
+    admission_kind
+        Closed final authorization result family.
+    run_identity
+        Exact Workflow run identity evaluated by the application adapter.
+    implementation_binding_content_identity
+        Exact plan-owned implementation-binding content identity.
+    occurrence_identity
+        Exact retained Workflow occurrence identity.
+    attempt_identity
+        Exact derived Workflow attempt identity.
+    intent_content_identity
+        Exact retained SDK intent content identity.
+    owner_intent_reference
+        Exact opaque owner reference for the retained intent.
+    authorization_reference
+        Exact correlation-only authorization reference.
+    """
+
+    admission_kind: StartAuthorizationAdmissionKind
+    run_identity: WorkflowRunIdentity
+    implementation_binding_content_identity: str
+    occurrence_identity: WorkflowOccurrenceIdentity
+    attempt_identity: WorkflowAttemptIdentity
+    intent_content_identity: str
+    owner_intent_reference: OwnerReference
+    authorization_reference: AuthorizationReference
+
+    def __post_init__(self) -> None:
+        """Validate bounded lexical correlation fields.
+
+        Raises
+        ------
+        TypeError
+            A lexical field has the wrong exact type.
+        ValueError
+            A lexical field is empty or outside its bound.
+        """
+        super().__post_init__()
+        if type(self.implementation_binding_content_identity) is not str:
+            raise TypeError(
+                "implementation_binding_content_identity must be a built-in str"
+            )
+        if (
+            not self.implementation_binding_content_identity
+            or len(self.implementation_binding_content_identity) > 4_096
+        ):
+            raise ValueError(
+                "implementation_binding_content_identity must be nonempty "
+                "and bounded"
+            )
+        if type(self.intent_content_identity) is not str:
+            raise TypeError("intent_content_identity must be a built-in str")
+        if (
+            not self.intent_content_identity
+            or len(self.intent_content_identity) > 4_096
+        ):
+            raise ValueError(
+                "intent_content_identity must be nonempty and bounded"
+            )
+
+    def _mapping(self) -> Mapping[str, SerializableValue]:
+        """Return the canonical authorization-admission mapping.
+
+        Returns
+        -------
+        Mapping[str, SerializableValue]
+            Closed decision and exact bounded correlation identities.
+        """
+        return {
+            "admission_kind": self.admission_kind.to_wire(),
+            "run_identity": self.run_identity.value,
+            "implementation_binding_content_identity": (
+                self.implementation_binding_content_identity
+            ),
+            "occurrence_identity": self.occurrence_identity,
+            "attempt_identity": self.attempt_identity,
+            "intent_content_identity": self.intent_content_identity,
+            "owner_intent_reference": self.owner_intent_reference,
+            "authorization_reference": self.authorization_reference,
+        }
+
+    @classmethod
+    def from_mapping(
+        cls, values: Mapping[str, SerializableValue]
+    ) -> StartAuthorizationAdmissionResult:
+        """Construct one final authorization result from a closed mapping.
+
+        Parameters
+        ----------
+        values
+            Mapping containing the result family and exact correlations.
+
+        Returns
+        -------
+        StartAuthorizationAdmissionResult
+            Reconstructed final authorization admission result.
+
+        Raises
+        ------
+        TypeError
+            A represented field has the wrong type.
+        ValueError
+            The field set or represented result is invalid.
+        """
+        expected: set[str] = {
+            "admission_kind",
+            "run_identity",
+            "implementation_binding_content_identity",
+            "occurrence_identity",
+            "attempt_identity",
+            "intent_content_identity",
+            "owner_intent_reference",
+            "authorization_reference",
+        }
+        if set(values) != expected:
+            raise ValueError(
+                "authorization admission fields differ from the contract"
+            )
+        admission_kind: SerializableValue = values["admission_kind"]
+        run_identity: SerializableValue = values["run_identity"]
+        implementation_binding_content_identity: SerializableValue = values[
+            "implementation_binding_content_identity"
+        ]
+        occurrence_identity: SerializableValue = values["occurrence_identity"]
+        attempt_identity: SerializableValue = values["attempt_identity"]
+        intent_content_identity: SerializableValue = values[
+            "intent_content_identity"
+        ]
+        owner_intent_reference: SerializableValue = values[
+            "owner_intent_reference"
+        ]
+        authorization_reference: SerializableValue = values[
+            "authorization_reference"
+        ]
+        if type(admission_kind) is not str:
+            raise TypeError("admission_kind must be a built-in str")
+        if type(run_identity) is not str:
+            raise TypeError("run_identity must be a built-in str")
+        if type(implementation_binding_content_identity) is not str:
+            raise TypeError(
+                "implementation_binding_content_identity must be a built-in str"
+            )
+        if not isinstance(occurrence_identity, Mapping):
+            raise TypeError("occurrence_identity must be a mapping")
+        if not isinstance(attempt_identity, Mapping):
+            raise TypeError("attempt_identity must be a mapping")
+        if type(intent_content_identity) is not str:
+            raise TypeError("intent_content_identity must be a built-in str")
+        if not isinstance(owner_intent_reference, Mapping):
+            raise TypeError("owner_intent_reference must be a mapping")
+        if not isinstance(authorization_reference, Mapping):
+            raise TypeError("authorization_reference must be a mapping")
+        return cls(
+            admission_kind=StartAuthorizationAdmissionKind.from_wire(
+                admission_kind
+            ),
+            run_identity=WorkflowRunIdentity(run_identity),
+            implementation_binding_content_identity=(
+                implementation_binding_content_identity
+            ),
+            occurrence_identity=WorkflowOccurrenceIdentity.from_dict(
+                occurrence_identity
+            ),
+            attempt_identity=WorkflowAttemptIdentity.from_dict(
+                attempt_identity
+            ),
+            intent_content_identity=intent_content_identity,
+            owner_intent_reference=OwnerReference.from_dict(
+                owner_intent_reference
+            ),
+            authorization_reference=AuthorizationReference.from_dict(
+                authorization_reference
+            ),
+        )
+
+
+class StartAuthorizationAdmitter(ABC):
+    """Nominal final non-effecting application authorization boundary."""
+
+    __slots__: tuple[str, ...] = ()
+
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        """Reject subclasses that replace the final admission operation.
+
+        Parameters
+        ----------
+        **kwargs
+            Standard class-construction keyword arguments.
+
+        Raises
+        ------
+        TypeError
+            A subclass replaces the final public operation.
+        """
+        super().__init_subclass__(**kwargs)
+        if cls.admit is not StartAuthorizationAdmitter.admit:
+            raise TypeError(
+                "StartAuthorizationAdmitter.admit is non-overridable"
+            )
+
+    def admit(
+        self,
+        *,
+        execution_plan: WorkflowExecutionPlan,
+        run_identity: WorkflowRunIdentity,
+        implementation_binding: (
+            WorkflowEffectfulTaskMethodImplementationBinding
+        ),
+        occurrence_identity: WorkflowOccurrenceIdentity,
+        attempt_identity: WorkflowAttemptIdentity,
+        retained_intent: RetainedIntent,
+        authorization_reference: AuthorizationReference,
+    ) -> StartAuthorizationAdmissionResult:
+        """Evaluate current application grants immediately before start.
+
+        Parameters
+        ----------
+        execution_plan
+            Exact admitted compiler plan owning the implementation binding.
+        run_identity
+            Exact Workflow run identity.
+        implementation_binding
+            Exact plan-owned compiler binding.
+        occurrence_identity
+            Exact retained occurrence identity.
+        attempt_identity
+            Exact derived attempt identity.
+        retained_intent
+            Exact owner-retained intent proposed for possible entry.
+        authorization_reference
+            Opaque correlation-only authorization reference.
+
+        Returns
+        -------
+        StartAuthorizationAdmissionResult
+            Closed current-grant result with exact correlation fields.
+
+        Raises
+        ------
+        TypeError
+            An argument or adapter result has the wrong exact type.
+        ValueError
+            Plan ownership or result correlation is invalid.
+        """
+        if type(execution_plan) is not WorkflowExecutionPlan:
+            raise TypeError("execution_plan must be WorkflowExecutionPlan")
+        if type(run_identity) is not WorkflowRunIdentity:
+            raise TypeError("run_identity must be WorkflowRunIdentity")
+        if type(implementation_binding) is not (
+            WorkflowEffectfulTaskMethodImplementationBinding
+        ):
+            raise TypeError(
+                "implementation_binding must be "
+                "WorkflowEffectfulTaskMethodImplementationBinding"
+            )
+        if type(occurrence_identity) is not WorkflowOccurrenceIdentity:
+            raise TypeError(
+                "occurrence_identity must be WorkflowOccurrenceIdentity"
+            )
+        if type(attempt_identity) is not WorkflowAttemptIdentity:
+            raise TypeError("attempt_identity must be WorkflowAttemptIdentity")
+        if type(retained_intent) is not RetainedIntent:
+            raise TypeError("retained_intent must be RetainedIntent")
+        if type(authorization_reference) is not AuthorizationReference:
+            raise TypeError(
+                "authorization_reference must be AuthorizationReference"
+            )
+        if not any(
+            candidate is implementation_binding
+            for candidate in execution_plan.effectful_task_method_bindings
+        ):
+            raise ValueError(
+                "implementation_binding is not the plan-owned binding"
+            )
+        intent: EffectfulTaskMethodIntent = retained_intent.intent
+        if intent.binding_content_identity != (
+            implementation_binding.content_identity
+        ):
+            raise ValueError("retained intent names another binding")
+        if intent.occurrence_identifier != occurrence_identity.value:
+            raise ValueError("retained intent names another occurrence")
+        if intent.attempt_identifier != attempt_identity.value:
+            raise ValueError("retained intent names another attempt")
+        result: StartAuthorizationAdmissionResult = self._admit(
+            execution_plan=execution_plan,
+            run_identity=run_identity,
+            implementation_binding=implementation_binding,
+            occurrence_identity=occurrence_identity,
+            attempt_identity=attempt_identity,
+            retained_intent=retained_intent,
+            authorization_reference=authorization_reference,
+        )
+        if type(result) is not StartAuthorizationAdmissionResult:
+            raise TypeError(
+                "authorization result must be StartAuthorizationAdmissionResult"
+            )
+        if result.run_identity != run_identity:
+            raise ValueError("authorization result names another run")
+        if result.implementation_binding_content_identity != (
+            implementation_binding.content_identity
+        ):
+            raise ValueError("authorization result names another binding")
+        if result.occurrence_identity != occurrence_identity:
+            raise ValueError("authorization result names another occurrence")
+        if result.attempt_identity != attempt_identity:
+            raise ValueError("authorization result names another attempt")
+        if result.intent_content_identity != intent.content_identity:
+            raise ValueError("authorization result names another intent")
+        if result.owner_intent_reference != retained_intent.owner_reference:
+            raise ValueError(
+                "authorization result names another owner intent reference"
+            )
+        if result.authorization_reference != authorization_reference:
+            raise ValueError(
+                "authorization result names another authorization reference"
+            )
+        return result
+
+    @abstractmethod
+    def _admit(
+        self,
+        *,
+        execution_plan: WorkflowExecutionPlan,
+        run_identity: WorkflowRunIdentity,
+        implementation_binding: (
+            WorkflowEffectfulTaskMethodImplementationBinding
+        ),
+        occurrence_identity: WorkflowOccurrenceIdentity,
+        attempt_identity: WorkflowAttemptIdentity,
+        retained_intent: RetainedIntent,
+        authorization_reference: AuthorizationReference,
+    ) -> StartAuthorizationAdmissionResult:
+        """Return the application-owned current-grant admission result.
+
+        Parameters
+        ----------
+        execution_plan
+            Exact admitted compiler plan.
+        run_identity
+            Exact Workflow run identity.
+        implementation_binding
+            Exact plan-owned compiler binding.
+        occurrence_identity
+            Exact retained occurrence identity.
+        attempt_identity
+            Exact derived attempt identity.
+        retained_intent
+            Exact owner-retained intent proposed for possible entry.
+        authorization_reference
+            Opaque correlation-only authorization reference.
+
+        Returns
+        -------
+        StartAuthorizationAdmissionResult
+            Candidate result validated by the final public boundary.
+        """
 
 
 class RunHistoryRepository(ABC):
@@ -1009,8 +1467,8 @@ class TaskMethodHost(ABC):
         *,
         intent: EffectfulTaskMethodIntent,
         authorization_reference: AuthorizationReference,
-    ) -> RetainedIntent:
-        """Durably retain an exact intent before owner effect entry.
+    ) -> TaskMethodPreparationResult:
+        """Durably retain an exact intent and classify start eligibility.
 
         Parameters
         ----------
@@ -1021,8 +1479,8 @@ class TaskMethodHost(ABC):
 
         Returns
         -------
-        RetainedIntent
-            Exact retained intent and compact owner reference.
+        TaskMethodPreparationResult
+            Exact retained intent and closed durable owner disposition.
 
         Raises
         ------
@@ -1057,14 +1515,16 @@ class TaskMethodHost(ABC):
             )
         # Preparation may persist owner state, so generic binding and loader
         # invariants must fail closed before crossing that owner boundary.
-        retained: RetainedIntent = self._prepare(
+        result: TaskMethodPreparationResult = self._prepare(
             intent=intent, authorization_reference=authorization_reference
         )
-        if type(retained) is not RetainedIntent:
-            raise TypeError("retained intent must be RetainedIntent")
-        if retained.intent != intent:
+        if type(result) is not TaskMethodPreparationResult:
+            raise TypeError(
+                "preparation result must be TaskMethodPreparationResult"
+            )
+        if result.retained_intent.intent != intent:
             raise ValueError("retained intent differs from request")
-        return retained
+        return result
 
     def start(
         self,
@@ -1142,8 +1602,8 @@ class TaskMethodHost(ABC):
         *,
         intent: EffectfulTaskMethodIntent,
         authorization_reference: AuthorizationReference,
-    ) -> RetainedIntent:
-        """Persist one exact intent in the operation-owner journal.
+    ) -> TaskMethodPreparationResult:
+        """Persist one exact intent and return its durable disposition.
 
         Parameters
         ----------
@@ -1154,8 +1614,8 @@ class TaskMethodHost(ABC):
 
         Returns
         -------
-        RetainedIntent
-            Candidate retained intent validated by the public boundary.
+        TaskMethodPreparationResult
+            Candidate preparation result validated by the public boundary.
         """
 
     @abstractmethod

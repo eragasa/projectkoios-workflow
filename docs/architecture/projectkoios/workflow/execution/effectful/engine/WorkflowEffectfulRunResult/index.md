@@ -8,9 +8,12 @@ settlement and progress from linked owner outcomes, waiting, repository
 conflict, repository indeterminacy, incompatibility, and technical error.
 
 A paused result carries the exact non-success SDK outcome kind and compact owner
-reference without renaming that outcome. A failed technical result carries a
-failure reference and stable code but no owner-state claim. A progressed result
-names only routing or effectful-success history commitment.
+reference without renaming that outcome. A pre-start waiting result may carry
+the exact `TaskMethodPreparationDisposition` and
+`StartAuthorizationAdmissionKind` observed by the current call. Those fields
+explain why no public start occurred; they are not durable grants or owner
+outcomes.
 
 The result is not generic history, owner evidence, a deployment status, or an
-authorization token. Durable truth remains in `RunHistory` and the owner journal.
+authorization token. Durable truth remains in `RunHistory`, current application
+grants, and the owner journal.

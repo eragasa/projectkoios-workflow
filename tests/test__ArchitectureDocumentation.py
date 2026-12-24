@@ -59,6 +59,18 @@ class TestArchitectureDocumentation:
         "projectkoios/workflow/execution/effectful/ports/OwnerRecordLoader",
         "projectkoios/workflow/execution/effectful/ports/RunHistoryRepository",
         "projectkoios/workflow/execution/effectful/ports/TaskMethodHost",
+        (
+            "projectkoios/workflow/execution/effectful/ports/"
+            "TaskMethodPreparationResult"
+        ),
+        (
+            "projectkoios/workflow/execution/effectful/ports/"
+            "StartAuthorizationAdmitter"
+        ),
+        (
+            "projectkoios/workflow/execution/effectful/engine/"
+            "WorkflowEffectfulOutcomeAdmission"
+        ),
         "projectkoios/workflow/execution/effectful/scheduler",
         (
             "projectkoios/workflow/execution/effectful/scheduler/"
@@ -73,6 +85,9 @@ class TestArchitectureDocumentation:
         "InputMaterializer",
         "OwnerRecordLoader",
         "TaskMethodHost",
+        "TaskMethodPreparationResult",
+        "StartAuthorizationAdmitter",
+        "WorkflowEffectfulOutcomeAdmission",
         "WorkflowEffectfulPlan",
         "WorkflowEffectfulScheduler",
         "WorkflowSequentialSchedulingKernel",

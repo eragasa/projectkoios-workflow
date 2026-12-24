@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from projectkoios.workflow.execution.effectful.engine import (
     WorkflowEffectfulEngine,
+    WorkflowEffectfulOutcomeAdmission,
+    WorkflowEffectfulOutcomeAdmissionResult,
     WorkflowEffectfulRunResult,
     WorkflowEffectfulRunResultKind,
 )
@@ -42,7 +44,12 @@ from projectkoios.workflow.execution.effectful.ports import (
     RetainedIntent,
     RetainedOutcome,
     RunHistoryRepository,
+    StartAuthorizationAdmissionKind,
+    StartAuthorizationAdmissionResult,
+    StartAuthorizationAdmitter,
     TaskMethodHost,
+    TaskMethodPreparationDisposition,
+    TaskMethodPreparationResult,
 )
 from projectkoios.workflow.execution.effectful.replay import (
     WorkflowEffectfulReplay,
@@ -86,9 +93,16 @@ __all__: tuple[str, ...] = (
     "RunHistoryRepository",
     "RunSettled",
     "SettlementKind",
+    "StartAuthorizationAdmissionKind",
+    "StartAuthorizationAdmissionResult",
+    "StartAuthorizationAdmitter",
     "SuccessCommitted",
     "TaskMethodHost",
+    "TaskMethodPreparationDisposition",
+    "TaskMethodPreparationResult",
     "WorkflowEffectfulEngine",
+    "WorkflowEffectfulOutcomeAdmission",
+    "WorkflowEffectfulOutcomeAdmissionResult",
     "WorkflowEffectfulPlan",
     "WorkflowEffectfulReplay",
     "WorkflowEffectfulReplayState",

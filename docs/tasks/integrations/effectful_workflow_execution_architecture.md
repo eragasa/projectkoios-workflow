@@ -2,7 +2,7 @@
 
 ## Status and authority
 
-**Status: accepted Workflow-owner architecture; implementation through EEA-3 is represented by the current checkpoint candidate.**
+**Status: accepted Workflow-owner architecture; the current checkpoint implements EEA-3 execution/replay plus the Workflow-owned EEA-4 preparation, final-authorization, and retained-outcome admission slice.**
 
 | Item | Exact value |
 | --- | --- |
@@ -18,14 +18,16 @@
 
 This record defines the Workflow-owned engine boundary required to execute a
 compiler-emitted effectful root plan while preserving operation-owner authority.
-The current checkpoint candidate implements the EEA-3 bounded engine and pure
-retained replay over the integrated EEA-2 plan and scheduler. The compiler
-retains an exact routing inventory, admission validates the complete installed
-execution profile, and the shared kernel owns Workflow-wide one-observation
-enablement, selection, common outcome, and route classification policy. The
-engine tests use a non-effecting in-memory host. This record authorizes no real
-or synthetic owner effect, EEA-4 integration, commit, push, pull request, merge,
-release, deployment, or adoption.
+The current checkpoint implements the EEA-3 bounded engine and pure retained
+replay over the integrated EEA-2 plan and scheduler, plus the Workflow-owned
+EEA-4 contracts required before a concrete owner can be composed. Those
+contracts add nominal owner preparation disposition, an immediately evaluated
+non-effecting application-authorization port, the three-part public-start
+fence, and public complete-event admission for already-retained owner outcomes.
+The engine tests use a non-effecting in-memory host and authorization adapter.
+This record authorizes no References integration, owner call, discovery,
+reconciliation, cancellation, real or synthetic effect, commit, push, pull
+request, merge, release, deployment, or adoption.
 
 ## Objective
 
@@ -162,8 +164,11 @@ record lookup. It is the sole host invocation boundary.
 
 The conceptual operations are:
 
-- `prepare`: durably retain the exact Workflow intent and owner request
-  correlation before owner entry and return an opaque owner intent reference;
+- `prepare`: durably retain or observe the exact Workflow intent and owner
+  request correlation before owner entry and return the exact retained intent
+  plus one closed owner disposition: newly registered pristine, duplicate or
+  existing, prior start claim, prior effect entry, prior outcome, or
+  indeterminate;
 - `start(retained_intent=...)`: perform at most one owner-controlled entry for
   the retained attempt intent,
   classify owner state under owner semantics, validate through the existing
@@ -181,12 +186,23 @@ until the owner/application supplies retained reconciled evidence.
 ### Attempt authorization
 
 Every live `start` receives one explicit opaque attempt-authorization reference
-that was included in attempt identity production. Workflow validates only its
-identity and correlation. The owner host validates actual authority, scope,
-request, staged source, credentials, provider access, and expiry.
+that was included in attempt identity production. The reference is
+correlation-only and never grants permission.
 
-A UI action, CPN marking, successful compile, available payload, type match, or
-new attempt identity is not authority.
+Immediately before possible public start, Workflow calls one nominal
+`StartAuthorizationAdmitter`. A concrete application adapter evaluates current
+application and effect grants and returns exactly `ADMITTED`,
+`NOT_ADMITTED_OR_STALE`, or `INDETERMINATE`, correlated to the exact run,
+plan-owned binding, occurrence, attempt, retained intent, owner reference, and
+authorization reference. Only `ADMITTED` continues. Exceptions, changed
+parameters, missing or expired grants, denial, deferral, and ambiguity fail
+closed with zero public starts. The result is not reusable on restart.
+
+The owner host independently validates actual owner authority, scope, request,
+staged source, credentials, provider access, expiry, and durable state at actual
+entry. A UI action, CPN marking, successful compile, available payload, type
+match, preparation result, application admission, or new attempt identity is not
+owner authority.
 
 ## Live execution sequence
 
@@ -210,26 +226,36 @@ One effectful occurrence proceeds in this order:
    attempt identity, retain exact ordered witnesses, compute the acyclic
    pre-intent request commitment, derive the exact attempt identity, and then
    construct and validate the exact SDK intent.
-8. Call owner `prepare`, which durably retains the exact intent before effect
-   entry.
-9. Append `EFFECTFUL_INTENT_LINKED`. Only a direct `APPENDED` acknowledgement
-   from this call grants owner entry. `IDEMPOTENT` or exact readback proves
-   retention but returns waiting because it does not prove which coordinator
+8. Call owner `prepare`, which durably retains or observes the exact intent and
+   returns the exact retained intent plus a closed durable owner disposition.
+9. Append `EFFECTFUL_INTENT_LINKED`. `IDEMPOTENT` or exact readback proves
+   retention but returns waiting because it does not identify which coordinator
    created the fence.
-10. Call owner `start` once through the sole host boundary. The owner admits
-    authority, enters or observes the operation, classifies its state,
-    constructs one existing SDK outcome, calls Workflow's pure validator or
-    success admission before append, and retains immutable owner evidence.
-11. Revalidate the returned retained binding, intent, occurrence, attempt,
-    outcome, and owner-reference correlation in Workflow.
-12. Append `EFFECTFUL_OUTCOME_LINKED` and resolve any indeterminate
-    acknowledgement by exact readback.
-13. For `SUCCEEDED`, admit the declared result, fire the selected CPN
+10. Continue toward entry only when this call received direct `APPENDED` and the
+    owner disposition is `NEWLY_REGISTERED_PRISTINE`. Every duplicate, prior
+    claim, prior entry, prior outcome, or indeterminate disposition returns
+    waiting with zero public starts.
+11. Immediately evaluate the exact current application authorization through
+    `StartAuthorizationAdmitter`. Only the exactly correlated `ADMITTED` result
+    continues; stale, denied, missing, substituted, exceptional, or
+    indeterminate results return waiting with zero public starts.
+12. Call owner `start` once through the sole host boundary. The owner rechecks
+    durable state and owner authority, enters or observes the operation,
+    classifies its state, constructs one existing SDK outcome, and retains
+    immutable owner evidence.
+13. Revalidate the returned retained binding, intent, occurrence, attempt,
+    outcome, and owner-reference correlation in Workflow. A separately
+    authorized integration may also supply already-retained exact evidence to
+    `WorkflowEffectfulOutcomeAdmission`, whose validation is pure and owner-free.
+14. Construct the complete `EFFECTFUL_OUTCOME_LINKED` `HistoryEvent` in Workflow,
+    append it through the generic repository, and resolve non-new or uncertain
+    acknowledgement only by exact-head readback.
+15. For `SUCCEEDED`, admit the declared result, fire the selected CPN
     transition, and append `EFFECTFUL_SUCCESS_COMMITTED` with the successor
     marking.
-14. For every non-success owner outcome, leave the marking unchanged and return
+16. For every non-success owner outcome, leave the marking unchanged and return
     a paused result carrying the exact retained outcome identity and reference.
-15. Repeat scheduling only after routing or a committed success.
+17. Repeat scheduling only after routing or a committed success.
 
 There is no transaction spanning owner preparation, generic history, owner
 entry, owner evidence, payload authority, and CPN state. Each boundary is made
@@ -243,9 +269,10 @@ explicit and every indeterminate acknowledgement stops progress until resolved.
 | after run or routing commit | verify and reconstruct the marking, then schedule normally |
 | after occurrence selection but before attempt authorization | reuse the retained occurrence; do not derive a second occurrence |
 | during input materialization or intent construction | no owner preparation or entry occurred; fail closed or retry only the pure materialization and commitment step under the same retained occurrence |
-| after owner `prepare` but before intent-link acknowledgement | resolve the generic append by exact readback; do not call `start` |
-| after committed intent link but before or during owner `start` | never call `start` again automatically; load retained evidence or stop for owner reconciliation |
-| after owner retained an outcome but before generic outcome link | return `WAITING_FOR_OWNER_EVIDENCE`; EEA-3 has no outcome discovery, reconciliation, or evidence-injection seam and cannot load an outcome until generic history retains its exact owner reference |
+| after owner `prepare` but before intent-link acknowledgement | resolve the generic append by exact readback; preparation disposition alone never permits `start` |
+| after direct intent link but before or during final authorization admission | do not reuse the preparation or prior grant result; restart treats the retained intent as an invocation fence and never calls `start` automatically |
+| after final admission but before or during owner `start` | never reuse the admission result or call `start` again automatically; load retained evidence or stop for separately authorized owner reconciliation |
+| after owner retained an outcome but before generic outcome link | return `WAITING_FOR_OWNER_EVIDENCE`; Workflow does not discover or classify the outcome, but a separately authorized integration may supply the exact retained records to the public pure-validation and complete-event admission service |
 | after linked non-success | report the retained outcome; do not advance, redispatch, or create another attempt automatically |
 | after linked success but before success commit | reload retained success, re-admit, refire deterministically, and append the successor commit without owner invocation |
 | after success commit | reconstruct the successor marking and continue |
@@ -388,11 +415,18 @@ advancement, restart, and replay against a fake host that cannot execute a
 protected owner effect. Test crash partitions and every outcome. This checkpoint
 does not authorize the References host or synthetic owner effect.
 
-### EEA-4 — separately authorized joined owner pilot
+### EEA-4 — serial owner-integration admission program
 
-Only after cross-owner architecture and implementation reviews, canonical owner
-selection/admission, prospective synthetic-effect authorization, and exact
-compatibility checks may Bootstrap compose the References synthetic pilot.
+The first Workflow-owned slice adds nominal preparation disposition, final
+application-authorization admission, the three-part pre-start fence, and public
+complete-event admission for already-retained outcomes. It uses owner-free fakes
+and authorizes no owner call or effect.
+
+Later serial slices remain separately authorized: References canonical source
+and owner adapters; Bootstrap configuration, repository, authorization adapter,
+and composition; joined pre-effect conformance; and only then a prospective
+request for one exact synthetic effect. No earlier slice implies authorization
+for a later one.
 
 ## Validation requirements
 
