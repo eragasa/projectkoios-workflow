@@ -9,9 +9,11 @@ requires trusted history and either `ROUTING_COMMITTED` or
 outcome identity, reference, and unchanged SDK outcome kind.
 
 Waiting retains one occurrence and a stable reason without claiming an owner
-outcome. Conflict, indeterminacy, incompatibility, and technical-error variants
-require compact failure evidence and prohibit settlement, progress, occurrence,
-or owner-outcome fields.
+outcome. Preparation and authorization observation fields are permitted only on
+waiting variants and only with the expected nominal enum types. Conflict,
+indeterminacy, incompatibility, and technical-error variants require compact
+failure evidence and prohibit settlement, progress, occurrence, owner-outcome,
+preparation, and authorization fields.
 
 ```mermaid
 classDiagram
@@ -21,6 +23,8 @@ classDiagram
       +run_history
       +settlement_kind
       +outcome_kind
+      +preparation_disposition
+      +start_authorization_admission_kind
       +failure_reference
       +code
     }

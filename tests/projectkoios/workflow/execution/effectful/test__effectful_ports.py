@@ -44,9 +44,17 @@ from projectkoios.workflow.execution.effectful import (
     RunAdmitted,
     RunHistory,
     RunHistoryRepository,
+    StartAuthorizationAdmissionKind,
+    StartAuthorizationAdmissionResult,
+    StartAuthorizationAdmitter,
     TaskMethodHost,
+    TaskMethodPreparationDisposition,
+    TaskMethodPreparationResult,
 )
-from projectkoios.workflow.sdk.identities import WorkflowOccurrenceIdentity
+from projectkoios.workflow.sdk.identities import (
+    WorkflowAttemptIdentity,
+    WorkflowOccurrenceIdentity,
+)
 from projectkoios.workflow.sdk.lifecycle.effectful import (
     EffectfulTaskMethodIntent,
     EffectfulTaskMethodOutcome,
@@ -511,6 +519,274 @@ class TestEffectfulPorts:
 
         assert materializer.calls == 0
 
+    @pytest.mark.parametrize(
+        ("substitution", "expected_message"),
+        (
+            pytest.param("run", "another run", id="substituted-run"),
+            pytest.param(
+                "binding", "another binding", id="substituted-binding"
+            ),
+            pytest.param(
+                "occurrence",
+                "another occurrence",
+                id="substituted-occurrence",
+            ),
+            pytest.param(
+                "attempt", "another attempt", id="substituted-attempt"
+            ),
+            pytest.param("intent", "another intent", id="substituted-intent"),
+            pytest.param(
+                "owner_reference",
+                "another owner intent reference",
+                id="substituted-owner-intent-reference",
+            ),
+            pytest.param(
+                "authorization_reference",
+                "another authorization reference",
+                id="substituted-authorization-reference",
+            ),
+        ),
+    )
+    def test__authorization_admitter__rejects_substituted_result(
+        self,
+        *,
+        substitution: str,
+        expected_message: str,
+    ) -> None:
+        """Reject every substituted final-authorization correlation field.
+
+        Parameters
+        ----------
+        substitution
+            Exact result field replaced by the local fake adapter.
+        expected_message
+            Literal public-boundary error fragment for that field.
+
+        Each case changes one field from an otherwise exact result. The literal
+        error family is the independent oracle. This proves Workflow
+        correlation enforcement only, not application grant evaluation.
+        """
+        binding: WorkflowEffectfulTaskMethodImplementationBinding = (
+            self._binding()
+        )
+        execution_plan: WorkflowExecutionPlan = object.__new__(
+            WorkflowExecutionPlan
+        )
+        object.__setattr__(
+            execution_plan, "effectful_task_method_bindings", (binding,)
+        )
+        run_identity: WorkflowRunIdentity = WorkflowRunIdentity("run-admit")
+        occurrence_identity: WorkflowOccurrenceIdentity = (
+            WorkflowOccurrenceIdentity("occurrence-admit")
+        )
+        attempt_identity: WorkflowAttemptIdentity = WorkflowAttemptIdentity(
+            "attempt-admit"
+        )
+        authorization_reference: AuthorizationReference = (
+            AuthorizationReference(value="authorization-admit")
+        )
+        retained_intent: RetainedIntent = RetainedIntent(
+            owner_reference=OwnerReference(value="owner-intent-admit"),
+            intent=EffectfulTaskMethodIntent(
+                binding_content_identity=binding.content_identity,
+                occurrence_identifier=occurrence_identity.value,
+                attempt_identifier=attempt_identity.value,
+                attempt_ordinal=0,
+                inputs=(),
+            ),
+        )
+
+        class Admitter(StartAuthorizationAdmitter):
+            """Return one deliberately substituted result."""
+
+            def _admit(
+                self,
+                *,
+                execution_plan: WorkflowExecutionPlan,
+                run_identity: WorkflowRunIdentity,
+                implementation_binding: (
+                    WorkflowEffectfulTaskMethodImplementationBinding
+                ),
+                occurrence_identity: WorkflowOccurrenceIdentity,
+                attempt_identity: WorkflowAttemptIdentity,
+                retained_intent: RetainedIntent,
+                authorization_reference: AuthorizationReference,
+            ) -> StartAuthorizationAdmissionResult:
+                """Return a result with one selected correlation replacement.
+
+                Parameters
+                ----------
+                execution_plan
+                    Exact admitted test plan.
+                run_identity
+                    Exact Workflow run identity.
+                implementation_binding
+                    Exact plan-owned compiler binding.
+                occurrence_identity
+                    Exact retained occurrence identity.
+                attempt_identity
+                    Exact expected attempt identity.
+                retained_intent
+                    Exact fake owner-retained intent.
+                authorization_reference
+                    Exact correlation-only authorization reference.
+
+                Returns
+                -------
+                StartAuthorizationAdmissionResult
+                    Deliberately mismatched result for rejection.
+                """
+                del execution_plan
+                result: StartAuthorizationAdmissionResult = (
+                    StartAuthorizationAdmissionResult(
+                        admission_kind=(
+                            StartAuthorizationAdmissionKind.ADMITTED
+                        ),
+                        run_identity=run_identity,
+                        implementation_binding_content_identity=(
+                            implementation_binding.content_identity
+                        ),
+                        occurrence_identity=occurrence_identity,
+                        attempt_identity=attempt_identity,
+                        intent_content_identity=(
+                            retained_intent.intent.content_identity
+                        ),
+                        owner_intent_reference=(
+                            retained_intent.owner_reference
+                        ),
+                        authorization_reference=authorization_reference,
+                    )
+                )
+                if substitution == "run":
+                    return replace(
+                        result,
+                        run_identity=WorkflowRunIdentity("substituted-run"),
+                    )
+                if substitution == "binding":
+                    return replace(
+                        result,
+                        implementation_binding_content_identity=(
+                            "substituted-binding"
+                        ),
+                    )
+                if substitution == "occurrence":
+                    return replace(
+                        result,
+                        occurrence_identity=WorkflowOccurrenceIdentity(
+                            "substituted-occurrence"
+                        ),
+                    )
+                if substitution == "attempt":
+                    return replace(
+                        result,
+                        attempt_identity=WorkflowAttemptIdentity(
+                            "substituted-attempt"
+                        ),
+                    )
+                if substitution == "intent":
+                    return replace(
+                        result,
+                        intent_content_identity="substituted-intent",
+                    )
+                if substitution == "owner_reference":
+                    return replace(
+                        result,
+                        owner_intent_reference=OwnerReference(
+                            value="substituted-owner-intent-reference"
+                        ),
+                    )
+                return replace(
+                    result,
+                    authorization_reference=AuthorizationReference(
+                        value="substituted-authorization-reference"
+                    ),
+                )
+
+        with pytest.raises(ValueError, match=expected_message):
+            Admitter().admit(
+                execution_plan=execution_plan,
+                run_identity=run_identity,
+                implementation_binding=binding,
+                occurrence_identity=occurrence_identity,
+                attempt_identity=attempt_identity,
+                retained_intent=retained_intent,
+                authorization_reference=authorization_reference,
+            )
+
+    def test__preparation_result__round_trips_closed_disposition(self) -> None:
+        """Preserve exact retained intent and owner disposition serialization.
+
+        A literal preparation result is serialized and reconstructed through
+        Mothership typed-record behavior. Exact equality is the oracle. This
+        test does not claim that an owner journal derived the disposition.
+        """
+        intent: EffectfulTaskMethodIntent = EffectfulTaskMethodIntent(
+            binding_content_identity="binding-preparation",
+            occurrence_identifier="occurrence-preparation",
+            attempt_identifier="attempt-preparation",
+            attempt_ordinal=0,
+            inputs=(),
+        )
+        result: TaskMethodPreparationResult = TaskMethodPreparationResult(
+            retained_intent=RetainedIntent(
+                owner_reference=OwnerReference(
+                    value="owner-intent-preparation"
+                ),
+                intent=intent,
+            ),
+            disposition=(TaskMethodPreparationDisposition.PRIOR_START_CLAIM),
+        )
+
+        reconstructed: TaskMethodPreparationResult = (
+            TaskMethodPreparationResult.from_json(result.to_json())
+        )
+
+        assert reconstructed == result
+        assert reconstructed.disposition is (
+            TaskMethodPreparationDisposition.PRIOR_START_CLAIM
+        )
+
+    def test__authorization_result__round_trips_all_correlations(
+        self,
+    ) -> None:
+        """Preserve a final authorization result through the JSON boundary.
+
+        Exact equality after inherited Mothership ``to_json`` and ``from_json``
+        is the oracle. The literal result represents only a typed correlation
+        record; it does not claim that any application grant was evaluated.
+        """
+        result: StartAuthorizationAdmissionResult = (
+            StartAuthorizationAdmissionResult(
+                admission_kind=StartAuthorizationAdmissionKind.ADMITTED,
+                run_identity=WorkflowRunIdentity("run-authorization-json"),
+                implementation_binding_content_identity=(
+                    "binding-authorization-json"
+                ),
+                occurrence_identity=WorkflowOccurrenceIdentity(
+                    "occurrence-authorization-json"
+                ),
+                attempt_identity=WorkflowAttemptIdentity(
+                    "attempt-authorization-json"
+                ),
+                intent_content_identity="intent-authorization-json",
+                owner_intent_reference=OwnerReference(
+                    value="owner-intent-authorization-json"
+                ),
+                authorization_reference=AuthorizationReference(
+                    value="authorization-json"
+                ),
+            )
+        )
+
+        reconstructed: StartAuthorizationAdmissionResult = (
+            StartAuthorizationAdmissionResult.from_json(result.to_json())
+        )
+
+        assert reconstructed == result
+        assert reconstructed.admission_kind is (
+            StartAuthorizationAdmissionKind.ADMITTED
+        )
+
     def test__task_host__rejects_foreign_binding_before_owner_entry(
         self,
     ) -> None:
@@ -582,7 +858,7 @@ class TestEffectfulPorts:
                 *,
                 intent: EffectfulTaskMethodIntent,
                 authorization_reference: AuthorizationReference,
-            ) -> RetainedIntent:
+            ) -> TaskMethodPreparationResult:
                 """Remain unreachable because this test begins after prepare."""
                 del intent, authorization_reference
                 raise AssertionError("prepare must remain unused")
@@ -619,7 +895,7 @@ class TestEffectfulPorts:
     def test__nominality__abstract_boundaries_are_non_overridable(self) -> None:
         """Expose runtime-enforced ABCs with final public operations.
 
-        The four public port classes must remain abstract. Local subclasses that
+        The five public port classes must remain abstract. Local subclasses that
         replace a final public operation are declared inside expected failure
         contexts. Acceptance is structural and does not demonstrate a valid
         concrete adapter implementation.
@@ -627,6 +903,7 @@ class TestEffectfulPorts:
         assert inspect.isabstract(RunHistoryRepository)
         assert inspect.isabstract(InputMaterializer)
         assert inspect.isabstract(OwnerRecordLoader)
+        assert inspect.isabstract(StartAuthorizationAdmitter)
         assert inspect.isabstract(TaskMethodHost)
 
         with pytest.raises(TypeError, match="non-overridable"):
@@ -686,6 +963,34 @@ class TestEffectfulPorts:
                     """Remain unreachable because class creation must fail."""
                     del kwargs
                     raise AssertionError
+
+        with pytest.raises(TypeError, match="non-overridable"):
+
+            class InvalidAdmitter(StartAuthorizationAdmitter):
+                """Attempt to replace the final authorization operation."""
+
+                def admit(self) -> None:  # type: ignore[override]
+                    """Illegally replace the final public method."""
+                    return None
+
+        class AdmitMixin:
+            """Supply an inherited method that would precede the final port."""
+
+            def admit(self) -> None:
+                """Illegally shadow the final authorization operation."""
+                return None
+
+        with pytest.raises(TypeError, match="non-overridable"):
+            type(
+                "InvalidMixedAdmitter",
+                (AdmitMixin, StartAuthorizationAdmitter),
+                {
+                    "__doc__": (
+                        "Attempt to bypass the final method through MRO "
+                        "ordering."
+                    )
+                },
+            )
 
         with pytest.raises(TypeError, match="non-overridable"):
 

@@ -2,59 +2,50 @@
 
 ## Responsibility
 
-This document shows the immutable identity/history boundaries from EEA-1, the
-effectful-only plan and scheduling boundaries from EEA-2, and the bounded
-replay/engine checkpoint added by EEA-3.
+This document shows immutable runtime identity and history, exact compiler-plan
+coverage, the EEA-4 pre-start fence, and owner-free retained-outcome admission.
 
 ```mermaid
 flowchart TD
     PLAN[WorkflowEffectfulPlan]
     MARK[Current CPN marking]
-    KERNEL[Shared scheduling kernel]
-    SCHED[WorkflowEffectfulScheduler]
+    SCHED[Shared scheduling kernel]
     RUN[Workflow run identity]
-    HK[HistoryKey]
-    BS[Canonical BindingState]
-    BK[BindingKey]
     OCC[Occurrence identity]
-    MAT[InputMaterializer port]
-    WIT[Ordered InputWitness tuple]
     COM[RequestCommitment]
     ATT[Attempt identity]
     HIST[RunHistory]
-    REPO[RunHistoryRepository port]
-    HOST[TaskMethodHost port]
-    REPLAY[WorkflowEffectfulReplay]
-    ENGINE[WorkflowEffectfulEngine]
+    REPO[RunHistoryRepository]
+    PREP[TaskMethodHost prepare]
+    DISP[Preparation disposition]
+    AUTH[StartAuthorizationAdmitter]
+    START[TaskMethodHost start]
+    ADMIT[WorkflowEffectfulOutcomeAdmission]
     OWNER[Owner journal and effect]
 
-    PLAN --> KERNEL
-    MARK --> KERNEL
-    KERNEL --> SCHED
-    RUN --> HK
-    BS --> BK
+    PLAN --> SCHED
+    MARK --> SCHED
     RUN --> OCC
-    BK --> OCC
-    MAT --> WIT
     OCC --> COM
-    WIT --> COM
     COM --> ATT
-    HK --> HIST
     OCC --> HIST
     ATT --> HIST
-    HIST -. load and compare-and-append .-> REPO
-    HIST --> REPLAY
-    PLAN --> REPLAY
-    REPLAY --> ENGINE
-    SCHED --> ENGINE
-    ENGINE -. prepare and possible start .-> HOST
-    HOST --> OWNER
+    HIST -. compare-and-append .-> REPO
+    PREP --> DISP
+    DISP --> AUTH
+    AUTH --> START
+    START --> OWNER
+    OWNER -. already retained evidence .-> ADMIT
+    PLAN --> ADMIT
+    HIST --> ADMIT
+    ADMIT --> REPO
 ```
 
-`WorkflowEffectfulScheduler` observes but does not fire. EEA-3 replay refires
-only retained evidence, while the engine may advance one bounded transition.
-`TaskMethodHost` remains the sole possible-entry seam and no concrete owner host
-is supplied.
+The arrows from preparation through authorization to start are conditional. The
+engine continues only for direct intent-link `APPENDED`, owner disposition
+`NEWLY_REGISTERED_PRISTINE`, and current application result `ADMITTED`.
+`AuthorizationReference` remains correlation-only, and owner entry still owns
+its final durable-state and authority checks.
 
 ```mermaid
 stateDiagram-v2
@@ -64,7 +55,8 @@ stateDiagram-v2
     Admitted --> OccurrenceSelected
     RoutingCommitted --> OccurrenceSelected
     OccurrenceSelected --> IntentLinked
-    IntentLinked --> OutcomeLinked
+    IntentLinked --> Waiting: duplicate, prior claim or entry, stale grant, uncertainty, restart
+    IntentLinked --> OutcomeLinked: one freshly fenced public start or admitted external evidence
     OutcomeLinked --> IntentLinked: separately authorized non-success attempt
     OutcomeLinked --> SuccessCommitted: SUCCEEDED only
     SuccessCommitted --> RoutingCommitted
@@ -75,5 +67,6 @@ stateDiagram-v2
     Settled --> [*]
 ```
 
-At the exact committed transition limit, only settlement may follow. History
-cannot represent additional selected work after exhaustion.
+The state diagram describes representable generic history, not permission to
+invoke an owner or create another attempt. Separate owner and application
+policies govern those actions.

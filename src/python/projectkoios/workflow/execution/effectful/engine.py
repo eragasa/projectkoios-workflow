@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from projectkoios.petrinet.cpn.binding.state import BindingState
@@ -19,6 +20,8 @@ from projectkoios.petrinet.cpn.transition.firer.service import (
 )
 from projectkoios.petrinet.cpn.values import CpnToken
 from projectkoios.serialization.enums import StrWireEnum
+from projectkoios.serialization.records import BaseTypedRecord
+from projectkoios.serialization.typed_values import SerializableValue
 from projectkoios.workflow.compilation.execution_plan_bindings import (
     WorkflowEffectfulTaskMethodImplementationBinding,
 )
@@ -57,7 +60,12 @@ from projectkoios.workflow.execution.effectful.ports import (
     RetainedIntent,
     RetainedOutcome,
     RunHistoryRepository,
+    StartAuthorizationAdmissionKind,
+    StartAuthorizationAdmissionResult,
+    StartAuthorizationAdmitter,
     TaskMethodHost,
+    TaskMethodPreparationDisposition,
+    TaskMethodPreparationResult,
 )
 from projectkoios.workflow.execution.effectful.replay import (
     WorkflowEffectfulReplay,
@@ -74,6 +82,7 @@ from projectkoios.workflow.execution.effectful.scheduler import (
 from projectkoios.workflow.runtime.effectful_task_methods import (
     admit_effectful_task_method_success,
     construct_effectful_task_method_intent,
+    validate_effectful_task_method_outcome,
 )
 from projectkoios.workflow.sdk.identities import (
     WorkflowAttemptIdentity,
@@ -127,6 +136,10 @@ class WorkflowEffectfulRunResult:
         Opaque owner-retained outcome reference for ``PAUSED``.
     outcome_kind
         Exact linked non-success SDK outcome kind for ``PAUSED``.
+    preparation_disposition
+        Exact owner preparation disposition for a pre-start wait.
+    start_authorization_admission_kind
+        Exact final application authorization result for a pre-start wait.
     failure_reference
         Compact technical evidence correlation for failure families.
     code
@@ -142,6 +155,10 @@ class WorkflowEffectfulRunResult:
     outcome_content_identity: str | None = None
     owner_outcome_reference: OwnerReference | None = None
     outcome_kind: EffectfulTaskMethodOutcomeKind | None = None
+    preparation_disposition: TaskMethodPreparationDisposition | None = None
+    start_authorization_admission_kind: (
+        StartAuthorizationAdmissionKind | None
+    ) = None
     failure_reference: FailureReference | None = None
     code: str | None = None
 
@@ -208,6 +225,24 @@ class WorkflowEffectfulRunResult:
                 "outcome_kind must be EffectfulTaskMethodOutcomeKind or None"
             )
         if (
+            self.preparation_disposition is not None
+            and type(self.preparation_disposition)
+            is not TaskMethodPreparationDisposition
+        ):
+            raise TypeError(
+                "preparation_disposition must be "
+                "TaskMethodPreparationDisposition or None"
+            )
+        if (
+            self.start_authorization_admission_kind is not None
+            and type(self.start_authorization_admission_kind)
+            is not StartAuthorizationAdmissionKind
+        ):
+            raise TypeError(
+                "start_authorization_admission_kind must be "
+                "StartAuthorizationAdmissionKind or None"
+            )
+        if (
             self.failure_reference is not None
             and type(self.failure_reference) is not FailureReference
         ):
@@ -229,6 +264,10 @@ class WorkflowEffectfulRunResult:
             self.owner_outcome_reference,
             self.outcome_kind,
         )
+        pre_start_fields: tuple[object | None, ...] = (
+            self.preparation_disposition,
+            self.start_authorization_admission_kind,
+        )
         if self.kind is WorkflowEffectfulRunResultKind.PROGRESSED:
             if (
                 self.run_history is None
@@ -240,6 +279,7 @@ class WorkflowEffectfulRunResult:
                 or self.settlement_kind is not None
                 or self.occurrence_identity is not None
                 or any(item is not None for item in outcome_fields)
+                or any(item is not None for item in pre_start_fields)
                 or self.failure_reference is not None
                 or self.code is not None
             ):
@@ -252,6 +292,7 @@ class WorkflowEffectfulRunResult:
                 or self.committed_event_kind is not None
                 or self.occurrence_identity is not None
                 or any(item is not None for item in outcome_fields)
+                or any(item is not None for item in pre_start_fields)
                 or self.failure_reference is not None
                 or self.code is not None
             ):
@@ -265,6 +306,7 @@ class WorkflowEffectfulRunResult:
                 or self.outcome_kind is EffectfulTaskMethodOutcomeKind.SUCCEEDED
                 or self.committed_event_kind is not None
                 or self.settlement_kind is not None
+                or any(item is not None for item in pre_start_fields)
                 or self.failure_reference is not None
                 or self.code is not None
             ):
@@ -294,10 +336,615 @@ class WorkflowEffectfulRunResult:
             or self.settlement_kind is not None
             or self.occurrence_identity is not None
             or any(item is not None for item in outcome_fields)
+            or any(item is not None for item in pre_start_fields)
         ):
             raise ValueError(
                 "failed engine-result fields differ from the contract"
             )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class WorkflowEffectfulOutcomeAdmissionResult(BaseTypedRecord):
+    """Return one closed external owner-outcome history admission result.
+
+    Parameters
+    ----------
+    append_status
+        Exact direct repository append status or synthetic ``ERROR`` for an
+        adapter exception.
+    history_event
+        Complete Workflow-constructed outcome-link event proposed for append.
+    run_history
+        Exact trusted complete history when append or exact-head readback
+        proves the proposed event is retained.
+    failure_reference
+        Compact technical evidence correlation when no trusted history exists.
+    code
+        Stable Workflow technical code when no trusted history exists.
+    """
+
+    append_status: HistoryAppendStatus
+    history_event: HistoryEvent
+    run_history: RunHistory | None
+    failure_reference: FailureReference | None
+    code: str | None
+
+    def __post_init__(self) -> None:
+        """Validate the trusted-history and failure partitions.
+
+        Raises
+        ------
+        TypeError
+            A public field has the wrong exact nominal type.
+        ValueError
+            Fields do not form one closed admission-result partition.
+        """
+        super().__post_init__()
+        if self.history_event.kind is not EventKind.EFFECTFUL_OUTCOME_LINKED:
+            raise ValueError("history_event must link an effectful outcome")
+        if type(self.history_event.body) is not OutcomeLinked:
+            raise TypeError("history_event body must be OutcomeLinked")
+        if self.run_history is not None:
+            if self.run_history.events[-1] != self.history_event:
+                raise ValueError(
+                    "trusted history must end at the proposed history event"
+                )
+            if self.failure_reference is not None or self.code is not None:
+                raise ValueError(
+                    "trusted admission must not contain technical failure"
+                )
+            if self.append_status not in {
+                HistoryAppendStatus.APPENDED,
+                HistoryAppendStatus.IDEMPOTENT,
+                HistoryAppendStatus.CONFLICT,
+                HistoryAppendStatus.INDETERMINATE,
+            }:
+                raise ValueError(
+                    "trusted admission has an invalid append status"
+                )
+            return
+        if self.append_status is HistoryAppendStatus.APPENDED:
+            raise ValueError("APPENDED requires trusted retained history")
+        if self.failure_reference is None or self.code is None:
+            raise ValueError(
+                "unresolved admission requires failure reference and code"
+            )
+        if type(self.code) is not str:
+            raise TypeError("code must be a built-in str")
+        if not self.code or len(self.code) > 4_096:
+            raise ValueError("code must be nonempty and bounded")
+
+    def _mapping(self) -> Mapping[str, SerializableValue]:
+        """Return the canonical outcome-admission result mapping.
+
+        Returns
+        -------
+        Mapping[str, SerializableValue]
+            Exact append status, proposed event, trusted history, and failure.
+        """
+        return {
+            "append_status": self.append_status.to_wire(),
+            "history_event": self.history_event,
+            "run_history": self.run_history,
+            "failure_reference": self.failure_reference,
+            "code": self.code,
+        }
+
+    @classmethod
+    def from_mapping(
+        cls, values: Mapping[str, SerializableValue]
+    ) -> WorkflowEffectfulOutcomeAdmissionResult:
+        """Construct one outcome-admission result from a closed mapping.
+
+        Parameters
+        ----------
+        values
+            Mapping containing exact status, event, history, and failure fields.
+
+        Returns
+        -------
+        WorkflowEffectfulOutcomeAdmissionResult
+            Reconstructed closed admission result.
+
+        Raises
+        ------
+        TypeError
+            A represented field has the wrong type.
+        ValueError
+            The field set or represented result is invalid.
+        """
+        expected: set[str] = {
+            "append_status",
+            "history_event",
+            "run_history",
+            "failure_reference",
+            "code",
+        }
+        if set(values) != expected:
+            raise ValueError(
+                "outcome admission fields differ from the contract"
+            )
+        append_status: SerializableValue = values["append_status"]
+        history_event: SerializableValue = values["history_event"]
+        run_history: SerializableValue = values["run_history"]
+        failure_reference: SerializableValue = values["failure_reference"]
+        code: SerializableValue = values["code"]
+        if type(append_status) is not str:
+            raise TypeError("append_status must be a built-in str")
+        if not isinstance(history_event, Mapping):
+            raise TypeError("history_event must be a mapping")
+        if run_history is not None and not isinstance(run_history, Mapping):
+            raise TypeError("run_history must be a mapping or None")
+        if failure_reference is not None and not isinstance(
+            failure_reference, Mapping
+        ):
+            raise TypeError("failure_reference must be a mapping or None")
+        if code is not None and type(code) is not str:
+            raise TypeError("code must be a built-in str or None")
+        return cls(
+            append_status=HistoryAppendStatus.from_wire(append_status),
+            history_event=HistoryEvent.from_dict(history_event),
+            run_history=(
+                None
+                if run_history is None
+                else RunHistory.from_dict(run_history)
+            ),
+            failure_reference=(
+                None
+                if failure_reference is None
+                else FailureReference.from_dict(failure_reference)
+            ),
+            code=code,
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _HistoryAppendObservation:
+    """Carry one internal complete-event append and readback observation.
+
+    Attributes
+    ----------
+    append_status
+        Exact direct repository append status.
+    history_event
+        Complete Workflow-constructed event proposed for append.
+    run_history
+        Trusted resulting history only when exact retention is established.
+    failure_reference
+        Compact repository failure evidence when supplied.
+    code
+        Stable technical classification for unresolved retention.
+    """
+
+    append_status: HistoryAppendStatus
+    history_event: HistoryEvent
+    run_history: RunHistory | None
+    failure_reference: FailureReference | None
+    code: str | None
+
+
+class _HistoryEventAppender:
+    """Construct and append complete events under Workflow readback policy."""
+
+    _repository: RunHistoryRepository
+
+    __slots__: tuple[str, ...] = ("_repository",)
+
+    def __init__(self, *, repository: RunHistoryRepository) -> None:
+        """Configure the sole generic history repository.
+
+        Parameters
+        ----------
+        repository
+            Nominal generic run-history authority.
+
+        Raises
+        ------
+        TypeError
+            The repository is not the nominal runtime boundary.
+        """
+        if not isinstance(repository, RunHistoryRepository):
+            raise TypeError("repository must be RunHistoryRepository")
+        self._repository = repository
+
+    def append(
+        self,
+        *,
+        history_key: HistoryKey,
+        history: RunHistory | None,
+        kind: EventKind,
+        body: EventBody,
+    ) -> _HistoryAppendObservation:
+        """Construct, compare-and-append, and exactly read back one event.
+
+        Parameters
+        ----------
+        history_key
+            Exact target generic-history stream key.
+        history
+            Trusted complete prefix, or ``None`` for run admission.
+        kind
+            Exact closed event kind.
+        body
+            Exact body corresponding to ``kind``.
+
+        Returns
+        -------
+        _HistoryAppendObservation
+            Direct append or exact-head readback observation.
+
+        Raises
+        ------
+        RuntimeError
+            An admission append does not carry ``RunAdmitted``.
+        """
+        sequence: int = 0 if history is None else len(history.events)
+        predecessor: EventKey | None = (
+            None if history is None else history.head_key
+        )
+        event: HistoryEvent = HistoryEvent(
+            history_key=history_key,
+            sequence=sequence,
+            predecessor=predecessor,
+            kind=kind,
+            body=body,
+        )
+        # The retained-history bound must fail before compare-and-append. A
+        # post-commit RunHistory construction failure would leave unrepresented
+        # repository mutation behind the public operation.
+        if sequence >= _MAX_HISTORY_EVENTS:
+            return _HistoryAppendObservation(
+                append_status=HistoryAppendStatus.ERROR,
+                history_event=event,
+                run_history=None,
+                failure_reference=FailureReference(
+                    value="repository:history-event-limit"
+                ),
+                code="history_event_limit_reached",
+            )
+        result: HistoryAppendResult
+        try:
+            result = self._repository.compare_and_append(
+                history_key=history_key,
+                expected_head=predecessor,
+                event=event,
+            )
+        except Exception:
+            return _HistoryAppendObservation(
+                append_status=HistoryAppendStatus.ERROR,
+                history_event=event,
+                run_history=None,
+                failure_reference=FailureReference(
+                    value="repository:append-exception"
+                ),
+                code="repository_append_exception",
+            )
+        if result.append_status is HistoryAppendStatus.APPENDED:
+            events: tuple[HistoryEvent, ...] = (
+                (event,) if history is None else history.events + (event,)
+            )
+            repository_reference: RepositoryReference
+            if history is None:
+                if type(body) is not RunAdmitted:
+                    raise RuntimeError("admission append requires RunAdmitted")
+                repository_reference = body.repository_reference
+            else:
+                repository_reference = history.repository_reference
+            return _HistoryAppendObservation(
+                append_status=HistoryAppendStatus.APPENDED,
+                history_event=event,
+                run_history=RunHistory(
+                    history_key=history_key,
+                    repository_reference=repository_reference,
+                    events=events,
+                ),
+                failure_reference=None,
+                code=None,
+            )
+        if result.append_status in {
+            HistoryAppendStatus.IDEMPOTENT,
+            HistoryAppendStatus.CONFLICT,
+            HistoryAppendStatus.INDETERMINATE,
+        }:
+            readback: HistoryLoadResult
+            try:
+                readback = self._repository.load(
+                    history_key=history_key,
+                    maximum_event_count=_MAX_HISTORY_EVENTS,
+                )
+            except Exception:
+                readback = HistoryLoadResult(
+                    load_status=HistoryLoadStatus.ERROR,
+                    run_history=None,
+                    failure_reference=FailureReference(
+                        value="repository:readback-exception"
+                    ),
+                )
+            if readback.load_status is HistoryLoadStatus.LOADED:
+                retained: RunHistory | None = readback.run_history
+                expected_prefix: tuple[HistoryEvent, ...] = (
+                    () if history is None else history.events
+                )
+                if (
+                    retained is not None
+                    and len(retained.events) == sequence + 1
+                    and retained.events[:sequence] == expected_prefix
+                    and retained.events[sequence] == event
+                ):
+                    return _HistoryAppendObservation(
+                        append_status=result.append_status,
+                        history_event=event,
+                        run_history=retained,
+                        failure_reference=None,
+                        code=None,
+                    )
+            return _HistoryAppendObservation(
+                append_status=result.append_status,
+                history_event=event,
+                run_history=None,
+                failure_reference=(
+                    result.failure_reference
+                    if result.failure_reference is not None
+                    else FailureReference(value="repository:append-unresolved")
+                ),
+                code="repository_append_unresolved",
+            )
+        return _HistoryAppendObservation(
+            append_status=result.append_status,
+            history_event=event,
+            run_history=None,
+            failure_reference=(
+                result.failure_reference
+                if result.failure_reference is not None
+                else FailureReference(value="repository:append-failed")
+            ),
+            code="repository_append_failed",
+        )
+
+
+class WorkflowEffectfulOutcomeAdmission:
+    """Validate retained owner evidence and append one exact outcome link."""
+
+    _repository: RunHistoryRepository
+    _appender: _HistoryEventAppender
+
+    __slots__: tuple[str, ...] = ("_repository", "_appender")
+
+    def __init__(self, *, repository: RunHistoryRepository) -> None:
+        """Configure the sole generic run-history repository.
+
+        Parameters
+        ----------
+        repository
+            Nominal generic run-history authority.
+
+        Raises
+        ------
+        TypeError
+            The repository is not the nominal runtime boundary.
+        """
+        if not isinstance(repository, RunHistoryRepository):
+            raise TypeError("repository must be RunHistoryRepository")
+        self._repository = repository
+        self._appender = _HistoryEventAppender(repository=repository)
+
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        """Reject alternate external outcome-admission policy.
+
+        Parameters
+        ----------
+        **kwargs
+            Ignored subclass-construction arguments.
+
+        Raises
+        ------
+        TypeError
+            Always; owner-evidence admission ordering is closed.
+        """
+        del kwargs
+        raise TypeError("WorkflowEffectfulOutcomeAdmission is not subclassable")
+
+    def validate(
+        self,
+        *,
+        plan: WorkflowEffectfulPlan,
+        run_history: RunHistory,
+        implementation_binding: (
+            WorkflowEffectfulTaskMethodImplementationBinding
+        ),
+        retained_intent: RetainedIntent,
+        retained_outcome: RetainedOutcome,
+    ) -> OutcomeLinked:
+        """Purely validate retained owner evidence for one unmatched intent.
+
+        Parameters
+        ----------
+        plan
+            Exact admitted effectful execution plan.
+        run_history
+            Complete trusted history ending in one unmatched intent link.
+        implementation_binding
+            Exact plan-owned compiler binding for the pending occurrence.
+        retained_intent
+            Exact owner-retained intent named by generic history.
+        retained_outcome
+            Exact already-retained owner outcome to admit.
+
+        Returns
+        -------
+        OutcomeLinked
+            Exact generic outcome-link body ready for Workflow construction.
+
+        Raises
+        ------
+        TypeError
+            An argument or retained event body has the wrong exact type.
+        ValueError
+            Plan, history, binding, intent, or outcome correlation is invalid.
+        """
+        del self
+        if type(plan) is not WorkflowEffectfulPlan:
+            raise TypeError("plan must be WorkflowEffectfulPlan")
+        if type(run_history) is not RunHistory:
+            raise TypeError("run_history must be RunHistory")
+        if type(implementation_binding) is not (
+            WorkflowEffectfulTaskMethodImplementationBinding
+        ):
+            raise TypeError(
+                "implementation_binding must be "
+                "WorkflowEffectfulTaskMethodImplementationBinding"
+            )
+        if type(retained_intent) is not RetainedIntent:
+            raise TypeError("retained_intent must be RetainedIntent")
+        if type(retained_outcome) is not RetainedOutcome:
+            raise TypeError("retained_outcome must be RetainedOutcome")
+        admission: RunAdmitted = run_history.admission
+        if admission.execution_plan_closure_identity != (
+            plan.execution_plan_closure.identity
+        ):
+            raise ValueError("history names another execution-plan closure")
+        if admission.execution_plan_identity != plan.execution_plan.identity:
+            raise ValueError("history names another execution plan")
+        if admission.canonical_cpn_definition_identity != (
+            plan.execution_plan.compiled_cpn_definition.identity
+        ):
+            raise ValueError("history names another canonical CPN")
+        if not any(
+            candidate is implementation_binding
+            for candidate in plan.execution_plan.effectful_task_method_bindings
+        ):
+            raise ValueError(
+                "implementation_binding is not the plan-owned binding"
+            )
+        intent_event: HistoryEvent = run_history.events[-1]
+        if intent_event.kind is not EventKind.EFFECTFUL_INTENT_LINKED:
+            raise ValueError("history must end in one unmatched intent link")
+        if type(intent_event.body) is not IntentLinked:
+            raise TypeError("intent event body must be IntentLinked")
+        intent_link: IntentLinked = intent_event.body
+        if intent_link.implementation_binding_content_identity != (
+            implementation_binding.content_identity
+        ):
+            raise ValueError("intent link names another binding")
+        occurrence: OccurrenceSelected | None = None
+        event: HistoryEvent
+        for event in reversed(run_history.events[:-1]):
+            if event.kind is EventKind.EFFECTFUL_OCCURRENCE_SELECTED:
+                if type(event.body) is not OccurrenceSelected:
+                    raise TypeError(
+                        "occurrence event body must be OccurrenceSelected"
+                    )
+                candidate_occurrence: OccurrenceSelected = event.body
+                if candidate_occurrence.occurrence_identity == (
+                    intent_link.occurrence_identity
+                ):
+                    occurrence = candidate_occurrence
+                    break
+        if occurrence is None:
+            raise ValueError("intent link has no retained occurrence")
+        if occurrence.implementation_binding_content_identity != (
+            implementation_binding.content_identity
+        ):
+            raise ValueError("occurrence names another binding")
+        if occurrence.transition_name != implementation_binding.transition_name:
+            raise ValueError("occurrence transition differs from binding")
+        intent: EffectfulTaskMethodIntent = retained_intent.intent
+        if retained_intent.owner_reference != (
+            intent_link.owner_intent_reference
+        ):
+            raise ValueError("retained intent owner reference differs")
+        if intent.content_identity != intent_link.intent_content_identity:
+            raise ValueError("retained intent content identity differs")
+        if intent.binding_content_identity != (
+            implementation_binding.content_identity
+        ):
+            raise ValueError("retained intent names another binding")
+        if intent.occurrence_identifier != (
+            intent_link.occurrence_identity.value
+        ):
+            raise ValueError("retained intent names another occurrence")
+        if intent.attempt_identifier != intent_link.attempt_identity.value:
+            raise ValueError("retained intent names another attempt")
+        if intent.attempt_ordinal != intent_link.attempt_ordinal:
+            raise ValueError("retained intent names another attempt ordinal")
+        validate_effectful_task_method_outcome(
+            binding=implementation_binding,
+            intent=intent,
+            outcome=retained_outcome.outcome,
+        )
+        return OutcomeLinked(
+            occurrence_identity=intent_link.occurrence_identity,
+            attempt_identity=intent_link.attempt_identity,
+            intent_content_identity=intent.content_identity,
+            outcome_content_identity=(
+                retained_outcome.outcome.content_identity
+            ),
+            owner_outcome_reference=retained_outcome.owner_reference,
+            outcome_kind=retained_outcome.outcome.kind,
+        )
+
+    def admit(
+        self,
+        *,
+        plan: WorkflowEffectfulPlan,
+        run_history: RunHistory,
+        implementation_binding: (
+            WorkflowEffectfulTaskMethodImplementationBinding
+        ),
+        retained_intent: RetainedIntent,
+        retained_outcome: RetainedOutcome,
+    ) -> WorkflowEffectfulOutcomeAdmissionResult:
+        """Validate evidence and append one complete generic outcome event.
+
+        Parameters
+        ----------
+        plan
+            Exact admitted effectful execution plan.
+        run_history
+            Complete trusted history ending in one unmatched intent link.
+        implementation_binding
+            Exact plan-owned compiler binding for the pending occurrence.
+        retained_intent
+            Exact owner-retained intent named by generic history.
+        retained_outcome
+            Exact already-retained owner outcome to admit.
+
+        Returns
+        -------
+        WorkflowEffectfulOutcomeAdmissionResult
+            Closed append or exact-head readback result.
+
+        Raises
+        ------
+        TypeError
+            An input has the wrong exact nominal type.
+        ValueError
+            Evidence, plan, repository, or history correlation is invalid.
+        """
+        if run_history.repository_reference != (
+            self._repository.repository_reference
+        ):
+            raise ValueError("run history names another repository")
+        outcome_link: OutcomeLinked = self.validate(
+            plan=plan,
+            run_history=run_history,
+            implementation_binding=implementation_binding,
+            retained_intent=retained_intent,
+            retained_outcome=retained_outcome,
+        )
+        observation: _HistoryAppendObservation = self._appender.append(
+            history_key=run_history.history_key,
+            history=run_history,
+            kind=EventKind.EFFECTFUL_OUTCOME_LINKED,
+            body=outcome_link,
+        )
+        return WorkflowEffectfulOutcomeAdmissionResult(
+            append_status=observation.append_status,
+            history_event=observation.history_event,
+            run_history=observation.run_history,
+            failure_reference=observation.failure_reference,
+            code=observation.code,
+        )
 
 
 class WorkflowEffectfulEngine:
@@ -313,11 +960,13 @@ class WorkflowEffectfulEngine:
 
     _repository: RunHistoryRepository
     _input_materializer: InputMaterializer
+    _start_authorization_admitter: StartAuthorizationAdmitter
     _hosts: dict[str, TaskMethodHost]
 
     __slots__: tuple[str, ...] = (
         "_repository",
         "_input_materializer",
+        "_start_authorization_admitter",
         "_hosts",
     )
 
@@ -326,6 +975,7 @@ class WorkflowEffectfulEngine:
         *,
         repository: RunHistoryRepository,
         input_materializer: InputMaterializer,
+        start_authorization_admitter: StartAuthorizationAdmitter,
         task_method_hosts: tuple[TaskMethodHost, ...],
     ) -> None:
         """Configure one repository, materializer, and exact host inventory.
@@ -336,6 +986,8 @@ class WorkflowEffectfulEngine:
             Nominal generic run-history authority.
         input_materializer
             Nominal bounded pre-attempt input authority.
+        start_authorization_admitter
+            Final non-effecting application current-grant authority.
         task_method_hosts
             Exact compiler-binding hosts available to this engine.
 
@@ -350,6 +1002,13 @@ class WorkflowEffectfulEngine:
             raise TypeError("repository must be RunHistoryRepository")
         if not isinstance(input_materializer, InputMaterializer):
             raise TypeError("input_materializer must be InputMaterializer")
+        if not isinstance(
+            start_authorization_admitter, StartAuthorizationAdmitter
+        ):
+            raise TypeError(
+                "start_authorization_admitter must be "
+                "StartAuthorizationAdmitter"
+            )
         if type(task_method_hosts) is not tuple or any(
             not isinstance(item, TaskMethodHost) for item in task_method_hosts
         ):
@@ -376,6 +1035,7 @@ class WorkflowEffectfulEngine:
             hosts[binding.content_identity] = host
         self._repository = repository
         self._input_materializer = input_materializer
+        self._start_authorization_admitter = start_authorization_admitter
         self._hosts = hosts
 
     def __init_subclass__(cls, **kwargs: object) -> None:
@@ -916,6 +1576,7 @@ class WorkflowEffectfulEngine:
             authorization=authorization_reference,
         )
         intent: EffectfulTaskMethodIntent
+        preparation: TaskMethodPreparationResult
         try:
             intent = construct_effectful_task_method_intent(
                 binding=binding,
@@ -924,7 +1585,7 @@ class WorkflowEffectfulEngine:
                 attempt_ordinal=0,
                 inputs=inputs,
             )
-            retained_intent: RetainedIntent = host.prepare(
+            preparation = host.prepare(
                 intent=intent,
                 authorization_reference=authorization_reference,
             )
@@ -936,6 +1597,7 @@ class WorkflowEffectfulEngine:
                 failure_reference=FailureReference(value="owner:prepare-error"),
                 code="owner_prepare_error",
             )
+        retained_intent: RetainedIntent = preparation.retained_intent
         intent_link: IntentLinked = IntentLinked(
             occurrence_identity=occurrence.occurrence_identity,
             attempt_identity=attempt_identity,
@@ -971,10 +1633,75 @@ class WorkflowEffectfulEngine:
                 ),
                 run_history=history,
                 occurrence_identity=occurrence.occurrence_identity,
+                preparation_disposition=preparation.disposition,
                 code="intent_link_not_newly_appended",
             )
-        # This is the sole possible-entry call. The immediately preceding
-        # direct append is the durable intent fence required by EEA-3.
+        if preparation.disposition is not (
+            TaskMethodPreparationDisposition.NEWLY_REGISTERED_PRISTINE
+        ):
+            return WorkflowEffectfulRunResult(
+                run_identity=run_identity,
+                kind=(
+                    WorkflowEffectfulRunResultKind.WAITING_FOR_OWNER_EVIDENCE
+                ),
+                run_history=history,
+                occurrence_identity=occurrence.occurrence_identity,
+                preparation_disposition=preparation.disposition,
+                code="owner_preparation_not_newly_registered_pristine",
+            )
+        authorization_admission: StartAuthorizationAdmissionResult
+        try:
+            authorization_admission = self._start_authorization_admitter.admit(
+                execution_plan=plan.execution_plan,
+                run_identity=run_identity,
+                implementation_binding=binding,
+                occurrence_identity=occurrence.occurrence_identity,
+                attempt_identity=attempt_identity,
+                retained_intent=retained_intent,
+                authorization_reference=authorization_reference,
+            )
+        except Exception:
+            return WorkflowEffectfulRunResult(
+                run_identity=run_identity,
+                kind=(
+                    WorkflowEffectfulRunResultKind.WAITING_FOR_OWNER_EVIDENCE
+                ),
+                run_history=history,
+                occurrence_identity=occurrence.occurrence_identity,
+                preparation_disposition=preparation.disposition,
+                start_authorization_admission_kind=(
+                    StartAuthorizationAdmissionKind.INDETERMINATE
+                ),
+                code="start_authorization_admission_indeterminate",
+            )
+        # Only this fresh affirmative result can complete the application-side
+        # fence; retained or inferred authorization is never reusable.
+        if authorization_admission.admission_kind is not (
+            StartAuthorizationAdmissionKind.ADMITTED
+        ):
+            authorization_code: str = (
+                "start_authorization_not_admitted_or_stale"
+                if authorization_admission.admission_kind
+                is StartAuthorizationAdmissionKind.NOT_ADMITTED_OR_STALE
+                else "start_authorization_admission_indeterminate"
+            )
+            return WorkflowEffectfulRunResult(
+                run_identity=run_identity,
+                kind=(
+                    WorkflowEffectfulRunResultKind.WAITING_FOR_OWNER_EVIDENCE
+                ),
+                run_history=history,
+                occurrence_identity=occurrence.occurrence_identity,
+                preparation_disposition=preparation.disposition,
+                start_authorization_admission_kind=(
+                    authorization_admission.admission_kind
+                ),
+                code=authorization_code,
+            )
+        # This is the sole possible-entry call. Direct-new generic linkage,
+        # pristine owner registration, and an immediately evaluated final
+        # application admission are all necessary; owner authority is rechecked
+        # by the adapter at actual entry.
         try:
             retained_outcome: RetainedOutcome = host.start(
                 retained_intent=retained_intent,
@@ -988,6 +1715,10 @@ class WorkflowEffectfulEngine:
                 ),
                 run_history=history,
                 occurrence_identity=occurrence.occurrence_identity,
+                preparation_disposition=preparation.disposition,
+                start_authorization_admission_kind=(
+                    authorization_admission.admission_kind
+                ),
                 code="possible_owner_entry_interrupted",
             )
         outcome_link: OutcomeLinked = OutcomeLinked(
@@ -1381,131 +2112,57 @@ class WorkflowEffectfulEngine:
         RuntimeError
             An impossible admission append omits the admission body.
         """
-        sequence: int = 0 if history is None else len(history.events)
-        predecessor: EventKey | None = (
-            None if history is None else history.head_key
-        )
-        event: HistoryEvent = HistoryEvent(
+        observation: _HistoryAppendObservation = _HistoryEventAppender(
+            repository=self._repository
+        ).append(
             history_key=history_key,
-            sequence=sequence,
-            predecessor=predecessor,
+            history=history,
             kind=kind,
             body=body,
         )
-        result: HistoryAppendResult
-        try:
-            result = self._repository.compare_and_append(
-                history_key=history_key,
-                expected_head=predecessor,
-                event=event,
-            )
-        except Exception:
-            return (
-                None,
-                self._failure(
-                    run_identity=run_identity,
-                    kind=WorkflowEffectfulRunResultKind.TECHNICAL_ERROR,
-                    history=history,
-                    failure_reference=FailureReference(
-                        value="repository:append-exception"
-                    ),
-                    code="repository_append_exception",
-                ),
-                None,
-            )
-        if result.append_status is HistoryAppendStatus.APPENDED:
-            events: tuple[HistoryEvent, ...] = (
-                (event,) if history is None else history.events + (event,)
-            )
-            repository_reference: RepositoryReference
-            if history is None:
-                if type(body) is not RunAdmitted:
-                    raise RuntimeError("admission append requires RunAdmitted")
-                repository_reference = body.repository_reference
-            else:
-                repository_reference = history.repository_reference
-            return (
-                RunHistory(
-                    history_key=history_key,
-                    repository_reference=repository_reference,
-                    events=events,
-                ),
-                None,
-                HistoryAppendStatus.APPENDED,
-            )
-        if result.append_status in {
-            HistoryAppendStatus.IDEMPOTENT,
-            HistoryAppendStatus.CONFLICT,
-            HistoryAppendStatus.INDETERMINATE,
-        }:
+        if observation.run_history is not None:
             # Idempotence and lost acknowledgement prove no invocation right.
-            # Exact readback admits only the proposed event as the current head.
-            readback: HistoryLoadResult
-            try:
-                readback = self._repository.load(
-                    history_key=history_key,
-                    maximum_event_count=_MAX_HISTORY_EVENTS,
-                )
-            except Exception:
-                readback = HistoryLoadResult(
-                    load_status=HistoryLoadStatus.ERROR,
-                    run_history=None,
-                    failure_reference=FailureReference(
-                        value="repository:readback-exception"
-                    ),
-                )
-            if readback.load_status is HistoryLoadStatus.LOADED:
-                retained: RunHistory | None = readback.run_history
-                expected_prefix: tuple[HistoryEvent, ...] = (
-                    () if history is None else history.events
-                )
-                if (
-                    retained is not None
-                    and len(retained.events) == sequence + 1
-                    and retained.events[:sequence] == expected_prefix
-                    and retained.events[sequence] == event
-                ):
-                    return retained, None, result.append_status
+            # The exact append status remains visible to every caller even when
+            # exact-head readback proves the proposed event is retained.
+            return (
+                observation.run_history,
+                None,
+                observation.append_status,
+            )
+        if observation.append_status is HistoryAppendStatus.INDETERMINATE:
             failure_kind: WorkflowEffectfulRunResultKind = (
                 WorkflowEffectfulRunResultKind.REPOSITORY_INDETERMINATE
-                if result.append_status is HistoryAppendStatus.INDETERMINATE
-                else WorkflowEffectfulRunResultKind.HISTORY_CONFLICT
             )
-            failure_reference: FailureReference = (
-                result.failure_reference
-                if result.failure_reference is not None
-                else FailureReference(value="repository:append-unresolved")
-            )
-            return (
-                None,
-                self._failure(
-                    run_identity=run_identity,
-                    kind=failure_kind,
-                    history=history,
-                    failure_reference=failure_reference,
-                    code="repository_append_unresolved",
-                ),
-                None,
-            )
-        mapped_kind: WorkflowEffectfulRunResultKind = (
-            WorkflowEffectfulRunResultKind.INCOMPATIBLE
-            if result.append_status
-            in {HistoryAppendStatus.INCOMPATIBLE, HistoryAppendStatus.CORRUPT}
-            else WorkflowEffectfulRunResultKind.TECHNICAL_ERROR
-        )
-        mapped_reference: FailureReference = (
-            result.failure_reference
-            if result.failure_reference is not None
+        elif observation.append_status in {
+            HistoryAppendStatus.IDEMPOTENT,
+            HistoryAppendStatus.CONFLICT,
+        }:
+            failure_kind = WorkflowEffectfulRunResultKind.HISTORY_CONFLICT
+        elif observation.append_status in {
+            HistoryAppendStatus.INCOMPATIBLE,
+            HistoryAppendStatus.CORRUPT,
+        }:
+            failure_kind = WorkflowEffectfulRunResultKind.INCOMPATIBLE
+        else:
+            failure_kind = WorkflowEffectfulRunResultKind.TECHNICAL_ERROR
+        failure_reference: FailureReference = (
+            observation.failure_reference
+            if observation.failure_reference is not None
             else FailureReference(value="repository:append-failed")
+        )
+        code: str = (
+            observation.code
+            if observation.code is not None
+            else "repository_append_failed"
         )
         return (
             None,
             self._failure(
                 run_identity=run_identity,
-                kind=mapped_kind,
+                kind=failure_kind,
                 history=history,
-                failure_reference=mapped_reference,
-                code="repository_append_failed",
+                failure_reference=failure_reference,
+                code=code,
             ),
             None,
         )

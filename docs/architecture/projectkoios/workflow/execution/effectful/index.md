@@ -3,45 +3,47 @@
 ## Responsibility
 
 `projectkoios.workflow.execution.effectful` owns the EEA-1 identity/history
-foundation, EEA-2 effectful-only plan and scheduling semantics, and the EEA-3
-bounded engine/replay checkpoint. It provides deterministic keys, compact
-append-only history, standard Mothership record serialization, exact plan
-admission, canonical CPN observation and firing, pure retained replay, and a
-possible-entry host fence.
+foundation, EEA-2 effectful-only plan and scheduling semantics, EEA-3 bounded
+execution/replay, and the Workflow-owned EEA-4 admission fences required before
+an application may compose an operation owner.
 
-The package keeps selection, compiler binding, occurrence, request commitment,
-attempt, event, owner record, and repository authority as separate concepts.
-Occurrence and attempt identities are derived from explicit canonical
-preimages. They are correlation values and never grant authority to invoke an
-operation owner.
+The package provides deterministic runtime keys, compact append-only history,
+Mothership record serialization, exact compiler-plan admission, canonical CPN
+observation and firing, pure retained replay, nominal owner preparation,
+non-effecting final application authorization, and public complete-history-event
+outcome admission. `WorkflowCompiler` remains the only plan and implementation
+binding producer, while the CPN marking remains the only scheduling truth.
 
-Generic history retains compact identities, input witnesses, outcome kinds, and
-opaque references. It excludes owner payload bytes, credentials, provider
-resources, filesystem paths, capabilities, mutable plans, and owner journals.
-`RunHistory` structural validation remains I/O-free. `WorkflowEffectfulReplay`
-adds plan-aware pure validation, deterministic scheduling/refiring, and exact
-query-only owner-record loading; it never prepares, starts, reconciles, or
-mutates an owner.
+Public owner entry requires three current-call facts: a directly `APPENDED`
+generic intent link, `NEWLY_REGISTERED_PRISTINE` owner preparation, and an
+immediately evaluated `ADMITTED` authorization result. None is inferred from an
+opaque reference, exception, restart, prior grant, or equal reconstructed
+binding. The owner still rechecks its own durable state and authority at actual
+entry.
+
+Generic history retains compact identities, witnesses, outcome kinds, and opaque
+references. It excludes payload bodies, credentials, capabilities, mutable
+plans, provider resources, filesystem paths, and owner journals.
+`WorkflowEffectfulOutcomeAdmission` may append an already-retained outcome only
+after pure exact correlation validation; it never discovers, classifies,
+reconciles, cancels, or invokes the owner.
 
 ## Module boundaries
 
 - [`keys`](keys/) owns semantic key and witness derivation.
-- [`history`](history/) owns closed event records and complete-history folds.
-  Its records use inherited Mothership `to_json()` and `from_json()` methods.
+- [`history`](history/) owns closed events and complete-history folds.
 - [`plan`](plan/) owns exact effectful-only compiler-plan admission.
-- [`ports`](ports/) owns nominal repository, materializer, loader, and host
-  boundaries.
-- [`scheduler`](scheduler/) classifies shared-kernel observations without firing
-  or owner entry.
-- [`replay`](replay/) validates retained plan, owner-link, firing, and settlement
-  evidence without owner invocation or mutation.
-- [`engine`](engine/) coordinates one bounded live transition behind the intent
-  linkage and restart fences.
+- [`ports`](ports/) owns nominal repository, materializer, retained-record,
+  preparation, host-entry, and authorization-admission boundaries.
+- [`scheduler`](scheduler/) classifies shared-kernel observations without owner
+  entry.
+- [`replay`](replay/) performs query-only validation and deterministic refiring.
+- [`engine`](engine/) owns live execution, the three-part pre-start fence, and
+  public retained-outcome event admission.
 
 ## Exclusions
 
-EEA-3 contains no concrete repository, worker fleet, queue, lease, owner
-adapter, reconciliation loop, cancellation system, or effect implementation.
-It does not integrate a References owner or synthetic effect. Pure execution
-remains in `projectkoios.workflow.execution.pure` and keeps its public plan,
-scheduler, executor, and replay boundaries.
+This slice contains no concrete application adapter, owner adapter, queue,
+lease, discovery service, reconciliation loop, cancellation system, provider,
+storage mutation, or effect. It authorizes no References operation, synthetic
+PDF bytes, release, deployment, or adoption.
