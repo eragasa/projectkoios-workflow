@@ -1,0 +1,17 @@
+{
+  "committed_task_count": 1,
+  "contract_version": 1,
+  "event_ordinal": 4,
+  "identity": "4e42f8857cd796d8562ba3a28ea7db725a695b98164a6630581fe9e8d0fb0524",
+  "kind": "run_settled",
+  "marking_revision": 2,
+  "payload": {
+    "failure_code": null,
+    "failure_witness": null,
+    "final_marking_identifier": "end",
+    "result_kind": "completed"
+  },
+  "predecessor_event_identity": "fde2dbd58319e76575ba873d47ad42faabe6c500a1bb2f4edccf56d3c68abe6a",
+  "run_header_identity": "36b4e1deeffc594b4d20a39db7ebda46e3d6b582a07dfdde47553f44ca4de140",
+  "run_identity": "run"
+}

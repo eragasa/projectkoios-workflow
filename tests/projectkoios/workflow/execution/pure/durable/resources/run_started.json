@@ -1,0 +1,33 @@
+{
+  "committed_task_count": 0,
+  "contract_version": 1,
+  "event_ordinal": 0,
+  "identity": "863f277fabea0e86f9fc5e600b7454e257f011b5f8e89dcaee1cde69c8766fba",
+  "kind": "run_started",
+  "marking_revision": 0,
+  "payload": {
+    "closure_identity": "projectkoios.workflow.execution-plan-closure:1:1111111111111111111111111111111111111111111111111111111111111111",
+    "contract_version": 1,
+    "definition_identity": "projectkoios.workflow.canonical-cpn-definition:1:3333333333333333333333333333333333333333333333333333333333333333",
+    "execution_profile_identity": "projectkoios.workflow.cpn-execution-profile:1:6f25db6f67ea2646c7e9c6d5f070c8523077a07d541d1a48960c307883c60ed9",
+    "identity": "36b4e1deeffc594b4d20a39db7ebda46e3d6b582a07dfdde47553f44ca4de140",
+    "initial_marking_identifier": "m",
+    "initial_marking_json": "{\n  \"marking\": {\n    \"definition_name\": \"net\",\n    \"identifier\": \"m\",\n    \"places\": [\n      {\n        \"place_name\": \"a\",\n        \"tokens\": []\n      },\n      {\n        \"place_name\": \"z\",\n        \"tokens\": []\n      }\n    ]\n  },\n  \"schema\": \"projectkoios.workflow.experimental-cpn-marking-json:1\"\n}\n",
+    "initial_marking_sha256": "738910aa6a5c0768fb8c1f1ae71b6ec6ee5b5a62511287c7257e0485d0f6f8d6",
+    "marking_profile_identity": "projectkoios.workflow.experimental-cpn-marking-json:1",
+    "maximum_transition_count": 2,
+    "plan_identity": "projectkoios.workflow.execution-plan:1:2222222222222222222222222222222222222222222222222222222222222222",
+    "root_identity": "projectkoios.workflow.execution-plan:1:2222222222222222222222222222222222222222222222222222222222222222",
+    "run_identity": "run",
+    "terminal_place_names": {
+      "__projectkoios_type__": "tuple",
+      "items": [
+        "z",
+        "a"
+      ]
+    }
+  },
+  "predecessor_event_identity": null,
+  "run_header_identity": "36b4e1deeffc594b4d20a39db7ebda46e3d6b582a07dfdde47553f44ca4de140",
+  "run_identity": "run"
+}
