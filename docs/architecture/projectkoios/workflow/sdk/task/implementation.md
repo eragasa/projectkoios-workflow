@@ -10,8 +10,8 @@ The SDK subclasses the exact Mothership type:
 from projectkoios.tasks.base import Task as MothershipTask
 ```
 
-The workspace is pinned to Mothership `main` revision
-`e04fd9a715f3cd8546186fec7fb07bbda41238b1`, merged by PR #21. It supplies
+The workspace is pinned to Mothership revision
+`44c809723a1e073970b9698a4d998e9c62901f6a`. It supplies
 the `projectkoios==0.2.1` compatibility boundary, cooperative
 `BaseTypedRecord` field validation, public `from_mapping()`, and the current
 canonical Mothership source layout. Its additive repository Task transcript

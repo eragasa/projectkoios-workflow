@@ -56,12 +56,11 @@ so their unchanged selection fails closed. This is generic compiler/runtime
 semantic continuity, not exact external-owner acceptance, owner migration, or
 host adoption.
 
-The dependency and lock now use exact Mothership `main` revision
-`e04fd9a715f3cd8546186fec7fb07bbda41238b1` and require
-`projectkoios==0.2.1`. Mothership PR #21 merged that revision. Isolated wheel
-installation verifies that source integration. Its additive repository Task
-transcript projection grants no effect, host, or deployment authority and does
-not close any host-adoption gate.
+The workspace and lockfile pin Mothership revision
+`44c809723a1e073970b9698a4d998e9c62901f6a` and require
+`projectkoios==0.2.1`. Isolated wheel installation checks source integration.
+The repository Task transcript projection grants no effect, host, or
+deployment authority and does not close any host-adoption gate.
 
 ## Superseded PDF-provision pilot
 

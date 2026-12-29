@@ -39,12 +39,10 @@ classes or imply a generic `Identity` base class.
 
 The SDK is built from `python/`, imports Mothership Task and serialization
 contracts directly, and uses documentation-only package initializers with
-semantic leaf imports. The development source remains pinned to Mothership `main` revision
-`e04fd9a715f3cd8546186fec7fb07bbda41238b1`, merged by PR #21. It retains
-the reviewed Task, typed-record, and semantic-document APIs while selecting the
-`projectkoios==0.2.1` compatibility boundary and additively supplies the
-repository Task semantic-transcript projection. Workflow does not treat that
-projection as execution authority. This is development evidence, not a
+semantic leaf imports. The workspace and SDK pin Mothership revision
+`44c809723a1e073970b9698a4d998e9c62901f6a` while retaining the
+`projectkoios==0.2.1` distribution requirement. Workflow does not treat the
+repository Task semantic-transcript projection as execution authority. This is development evidence, not a
 designated package-index artifact or adoption statement.
 
 Related architecture is under [`task/`](task/), [`cpn/`](cpn/),
