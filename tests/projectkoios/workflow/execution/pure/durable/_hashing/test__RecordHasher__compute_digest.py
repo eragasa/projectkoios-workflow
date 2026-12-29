@@ -1,4 +1,4 @@
-"""Verify DurableIdentity preimages as software, not execution or science.
+"""Verify RecordHasher preimages as software, not execution or science.
 
 The examples bind synthetic typed state, not a complete run or event schema.
 """
@@ -8,10 +8,10 @@ from __future__ import annotations
 import hashlib
 
 import pytest
-from projectkoios.workflow.execution.pure.durable import _fields
+from projectkoios.workflow.execution.pure.durable import _hashing
 
 
-class TestDurableIdentity:
+class TestRecordHasher:
     """Check callers' purpose and state against literal canonical preimages."""
 
     @pytest.mark.parametrize(
@@ -22,7 +22,7 @@ class TestDurableIdentity:
             pytest.param("event", 2, b"2", id="distinct-position"),
         ],
     )
-    def test__derive__typed_state__binds_purpose_and_position(
+    def test__compute_digest__typed_state__binds_purpose_and_position(
         self, *, domain: str, ordinal: int, wire_value: bytes
     ) -> None:
         """Require SHA-256 of the exact typed JSON, not a storage envelope.
@@ -45,7 +45,7 @@ class TestDurableIdentity:
             + wire_value
             + b',\n    "prior": null\n  }\n}\n'
         )
-        actual: str = _fields.DurableIdentity().derive(
-            domain=domain, state={"prior": None, "ordinal": ordinal}
+        actual: str = _hashing.RecordHasher().compute_digest(
+            domain=domain, fields={"prior": None, "ordinal": ordinal}
         )
         assert actual == hashlib.sha256(preimage).hexdigest()

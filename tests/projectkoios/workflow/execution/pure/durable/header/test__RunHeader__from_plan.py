@@ -1,4 +1,4 @@
-"""Software verification of WorkflowDurablePureRunHeader plan admission.
+"""Software verification of RunHeader plan admission.
 
 The compiler fixture exercises real owner records but no Task invocation,
 operational recovery or scientific validation.
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from tests.projectkoios.workflow.execution.pure import _support
 
 
-class TestWorkflowDurablePureRunHeader:
+class TestRunHeader:
     """Capture compiler-owned commitments without inventing a second plan."""
 
     def test__from_plan__compiler_root__binds_admitted_inputs(
@@ -47,25 +47,18 @@ class TestWorkflowDurablePureRunHeader:
         marking: markings.CpnMarking = pure_execution_fixture.marking(
             plan=root, token_place_suffix=None
         )
-        value: header.WorkflowDurablePureRunHeader = (
-            header.WorkflowDurablePureRunHeader.from_plan(
-                plan=plan,
-                run_identity=identities.WorkflowRunIdentity(value="trial"),
-                initial_marking=marking,
-                maximum_transition_count=100_000,
-            )
+        value: header.RunHeader = header.RunHeader.from_plan(
+            plan=plan,
+            run_id=identities.WorkflowRunIdentity(value="trial"),
+            initial_marking=marking,
+            maximum_transition_count=100_000,
         )
-        assert value.run_identity.value == "trial"
-        assert value.closure_identity == closure.identity
-        assert value.root_identity == closure.root_execution_plan_identity
-        assert value.plan_identity == root.identity
-        assert (
-            value.definition_identity == root.compiled_cpn_definition.identity
-        )
-        assert (
-            value.execution_profile_identity
-            == root.cpn_execution_profile.identity
-        )
+        assert value.run_id.value == "trial"
+        assert value.closure_id == closure.identity
+        assert value.declared_root_id == closure.root_execution_plan_identity
+        assert value.compiled_plan_id == root.identity
+        assert value.definition_id == root.compiled_cpn_definition.identity
+        assert value.execution_profile_id == root.cpn_execution_profile.identity
         assert value.terminal_place_names == plan.terminal_place_names
         assert value.initial_marking == marking
         assert value.maximum_transition_count == 100_000
@@ -101,9 +94,9 @@ class TestWorkflowDurablePureRunHeader:
         )
         assert 0 < len(terminals) < len(marking.places)
         with pytest.raises(expected_exception=ValueError, match="definition"):
-            header.WorkflowDurablePureRunHeader.from_plan(
+            header.RunHeader.from_plan(
                 plan=plan,
-                run_identity=identities.WorkflowRunIdentity(value="trial"),
+                run_id=identities.WorkflowRunIdentity(value="trial"),
                 initial_marking=dataclasses.replace(marking, places=terminals),
                 maximum_transition_count=1,
             )

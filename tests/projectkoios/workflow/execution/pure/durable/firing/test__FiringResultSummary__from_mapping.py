@@ -1,4 +1,4 @@
-"""Software verification of OwnerResult reconstruction and outcome domains.
+"""Software verification of FiringResultSummary and its outcome domains.
 
 Fixed SDK vectors exercise no owner, payload authority or scientific model.
 """
@@ -7,11 +7,11 @@ from __future__ import annotations
 
 import pytest
 from projectkoios.serialization import typed_values
-from projectkoios.workflow.execution.pure.durable import evidence
+from projectkoios.workflow.execution.pure.durable import firing
 
 
-class TestOwnerResult:
-    """Check the compact result against independently fixed SDK identities."""
+class TestFiringResultSummary:
+    """Check the compact result against independently fixed SDK digests."""
 
     def _failure(self) -> dict[str, typed_values.SerializableValue]:
         """Provide fresh nominal failure state for each owner-result test.
@@ -48,10 +48,10 @@ class TestOwnerResult:
         Comparing the public mapping with the literal vector checks an
         explicit empty evidence tuple, not the cause of the failure.
         """
-        result: evidence.OwnerResult = evidence.OwnerResult.from_mapping(
-            values=self._failure()
+        result: firing.FiringResultSummary = (
+            firing.FiringResultSummary.from_mapping(values=self._failure())
         )
-        assert result.outcome is evidence.OwnerOutcome.FAILED
+        assert result.outcome is firing.FiringOutcome.FAILED
         assert result.to_dict() == self._failure()
 
     def test__from_mapping__rejection__requires_own_digest(self) -> None:
@@ -62,15 +62,17 @@ class TestOwnerResult:
         """
         values: dict[str, typed_values.SerializableValue] = self._failure()
         values["outcome"] = "rejected"
-        with pytest.raises(expected_exception=ValueError, match="identity"):
-            evidence.OwnerResult.from_mapping(values=values)
+        with pytest.raises(
+            expected_exception=ValueError, match="result digest"
+        ):
+            firing.FiringResultSummary.from_mapping(values=values)
         values["result_identity"] = (
             "4e4762dc5e33d0b3fa2525f80b060d473f953b0bcc819536a249389409468fce"
         )
-        result: evidence.OwnerResult = evidence.OwnerResult.from_mapping(
-            values=values
+        result: firing.FiringResultSummary = (
+            firing.FiringResultSummary.from_mapping(values=values)
         )
-        assert result.outcome is evidence.OwnerOutcome.REJECTED
+        assert result.outcome is firing.FiringOutcome.REJECTED
         assert result.to_dict() == values
 
     def test__from_mapping__success__requires_absent_codes(self) -> None:
@@ -88,12 +90,12 @@ class TestOwnerResult:
             "3c21b1e8c072e35938eef7eaf25a464dba667ef087860640363fe3598232fe67"
         )
         with pytest.raises(expected_exception=ValueError, match="codes"):
-            evidence.OwnerResult.from_mapping(values=values)
+            firing.FiringResultSummary.from_mapping(values=values)
         values["codes"] = ()
-        result: evidence.OwnerResult = evidence.OwnerResult.from_mapping(
-            values=values
+        result: firing.FiringResultSummary = (
+            firing.FiringResultSummary.from_mapping(values=values)
         )
-        assert result.outcome is evidence.OwnerOutcome.SUCCEEDED
+        assert result.outcome is firing.FiringOutcome.SUCCEEDED
         assert result.to_dict() == values
 
     def _large_success(
@@ -154,10 +156,10 @@ class TestOwnerResult:
             last_size=4_194_303,
             digest="da5604a078cd4787d66ea0300c0ff9c8184bac70831ba06e2907a29cd805dbfd",
         )
-        result: evidence.OwnerResult = evidence.OwnerResult.from_mapping(
-            values=values
+        result: firing.FiringResultSummary = (
+            firing.FiringResultSummary.from_mapping(values=values)
         )
-        assert result.result_identity.value == values["result_identity"]
+        assert result.result_digest.value == values["result_identity"]
         assert result.evidence[0].byte_length == 1
 
     def test__from_mapping__combined_bytes__rejects_excess_evidence(
@@ -173,7 +175,7 @@ class TestOwnerResult:
             digest="d179ea21bd55c970b82577fe328ccb9f8dacc47a6d0b8255b20e9de63deea216",
         )
         with pytest.raises(expected_exception=ValueError, match="result bytes"):
-            evidence.OwnerResult.from_mapping(values=values)
+            firing.FiringResultSummary.from_mapping(values=values)
 
     @pytest.mark.parametrize(
         argnames="label",
@@ -192,7 +194,9 @@ class TestOwnerResult:
         label
             Nonmember substituted into an otherwise complete failure.
         """
-        with pytest.raises(expected_exception=ValueError, match="OwnerOutcome"):
-            evidence.OwnerResult.from_mapping(
+        with pytest.raises(
+            expected_exception=ValueError, match="FiringOutcome"
+        ):
+            firing.FiringResultSummary.from_mapping(
                 values={**self._failure(), "outcome": label}
             )

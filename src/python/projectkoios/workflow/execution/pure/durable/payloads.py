@@ -1,309 +1,235 @@
-"""Compact commit and settlement payloads for pure Workflow events.
-
-These records check their own evidence. Scheduling, predecessor lookup and
-refiring require the complete run prefix and do not occur here.
-"""
+"""Body-free SDK payload metadata for pure Workflow records."""
 
 from __future__ import annotations
 
 import dataclasses
 from typing import Self
 
-from projectkoios.petrinet.cpn.binding import state
-from projectkoios.petrinet.cpn.firing.result import identity as firing
-from projectkoios.petrinet.cpn.marking import identifier
-from projectkoios.petrinet.cpn.selection.result import identity as selection
 from projectkoios.serialization import records
-from projectkoios.workflow.execution.pure import records as pure
-from projectkoios.workflow.execution.pure.durable import _fields, evidence
+from projectkoios.workflow.execution.pure.durable import _field_reader
+from projectkoios.workflow.sdk import firing_metadata, identities
+from projectkoios.workflow.sdk import payloads as sdk_payloads
+
+__all__ = ("PayloadMetadata",)
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
-class RoutingCommitted(records.BaseTypedRecord):
-    """Retain a deterministic routing transition without advancing Task order.
+class PayloadMetadata(records.BaseTypedRecord):
+    """Retain ordered SDK payload metadata without retaining body bytes.
 
     Parameters
     ----------
-    selected_binding
-        Ordered assignments for the selected transition.
-    selection_identity, firing_identity
-        Independent CPN commitments to selection and successful firing.
-    successor_marking_identifier
-        Exact marking reached by this firing.
+    role
+        Unique role within one input, output or evidence group.
+    owner_id
+        Owner namespace for this representation.
+    payload_type_id
+        Owner payload type.
+    schema_id
+        Schema required of an admitted reference.
+    codec_id
+        Owner codec identifier, never a callable.
+    representation_id
+        Immutable representation identifier.
+    media_type
+        SDK media type without parameters.
+    byte_length
+        Positive length of the unavailable body in bytes.
+    payload_sha256
+        Lowercase digest of the unavailable body.
     """
 
-    selected_binding: state.BindingState
-    selection_identity: selection.CpnSelectionResultContentIdentity
-    firing_identity: firing.CpnFiringResultContentIdentity
-    successor_marking_identifier: identifier.CpnMarkingIdentifier
+    role: str
+    owner_id: identities.WorkflowPayloadOwnerIdentity
+    payload_type_id: identities.WorkflowPayloadTypeIdentity
+    schema_id: identities.WorkflowPayloadSchemaIdentity
+    codec_id: identities.WorkflowPayloadCodecIdentity
+    representation_id: identities.WorkflowPayloadRepresentationIdentity
+    media_type: str
+    byte_length: int
+    payload_sha256: str
 
     def __post_init__(self) -> None:
-        """Reject substituted binding records and malformed CPN assignments."""
-        super().__post_init__()
-        if type(self.selected_binding) is not state.BindingState:
-            raise TypeError("routing requires an exact binding state")
-        self.selected_binding.to_binding()
-
-    def _mapping(self) -> _fields.State:
-        """Return the binding, CPN digests and successor marking identifier."""
-        return {
-            "selected_binding": self.selected_binding,
-            "selection_identity": self.selection_identity.value,
-            "firing_identity": self.firing_identity.value,
-            "successor_marking_identifier": (
-                self.successor_marking_identifier.value
-            ),
-        }
-
-    @classmethod
-    def from_mapping(cls, values: _fields.State) -> Self:
-        """Recover the binding, selection and firing digests, and marking key.
-
-        Parameters
-        ----------
-        values
-            Closed route evidence without the envelope.
-
-        Returns
-        -------
-        Self
-            Structurally checked route, not a replay claim.
+        """Enforce nominal types and the correlated record invariants.
 
         Raises
         ------
-        TypeError, ValueError
-            Invalid fields, assignments, digest spellings or marking key.
-        """
-        fields: _fields.Fields = _fields.Fields(
-            values=values,
-            expected={
-                "selected_binding",
-                "selection_identity",
-                "firing_identity",
-                "successor_marking_identifier",
-            },
-        )
-        return cls(
-            selected_binding=fields.record(
-                value=values["selected_binding"], owner=state.BindingState
-            ),
-            selection_identity=selection.CpnSelectionResultContentIdentity(
-                value=fields.text(name="selection_identity")
-            ),
-            firing_identity=firing.CpnFiringResultContentIdentity(
-                value=fields.text(name="firing_identity")
-            ),
-            successor_marking_identifier=identifier.CpnMarkingIdentifier(
-                value=fields.text(name="successor_marking_identifier")
-            ),
-        )
-
-
-@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
-class TaskCommitted(records.BaseTypedRecord):
-    """Correlate one compact SDK success with its admitted references.
-
-    Parameters
-    ----------
-    request_event_identity
-        Immediate pending request answered by this event.
-    owner_result
-        Body-free SDK success commitment, including ordered witnesses.
-    admission
-        Corresponding references and external output binding.
-    firing_identity, successor_marking_identifier
-        CPN firing commitment and the resulting marking.
-    """
-
-    request_event_identity: evidence.EventIdentity
-    owner_result: evidence.OwnerResult
-    admission: evidence.WorkflowDurablePureAdmittedSuccess
-    firing_identity: firing.CpnFiringResultContentIdentity
-    successor_marking_identifier: identifier.CpnMarkingIdentifier
-
-    def __post_init__(self) -> None:
-        """Require nominal success and positional metadata agreement.
-
-        Raises
-        ------
-        TypeError, ValueError
-            Evidence is substituted, unsuccessful or inconsistent.
+        TypeError
+            A field has the wrong nominal or primitive type.
+        ValueError
+            The supplied evidence violates the durable contract.
         """
         super().__post_init__()
+        if type(self.owner_id) is not identities.WorkflowPayloadOwnerIdentity:
+            raise TypeError("owner_id must be exact")
         if (
-            type(self.owner_result) is not evidence.OwnerResult
-            or type(self.admission)
-            is not evidence.WorkflowDurablePureAdmittedSuccess
+            type(self.payload_type_id)
+            is not identities.WorkflowPayloadTypeIdentity
         ):
-            raise TypeError("expected exact result and admission records")
-        self.admission.require_result(result=self.owner_result)
-
-    def _mapping(self) -> _fields.State:
-        """Return compact Task evidence without inline output bodies."""
-        return {
-            "request_event_identity": self.request_event_identity.value,
-            "owner_result": self.owner_result,
-            "admission": self.admission,
-            "firing_identity": self.firing_identity.value,
-            "successor_marking_identifier": (
-                self.successor_marking_identifier.value
-            ),
-        }
-
-    @classmethod
-    def from_mapping(cls, values: _fields.State) -> Self:
-        """Recheck both compact witnesses and their admitted references.
-
-        Parameters
-        ----------
-        values
-            Typed Task commit payload with explicit reference groups.
-
-        Returns
-        -------
-        Self
-            Locally correlated evidence, not proof of owner execution.
-
-        Raises
-        ------
-        TypeError, ValueError
-            A field, commitment or correlation is invalid.
-        """
-        fields: _fields.Fields = _fields.Fields(
-            values=values,
-            expected={
-                "request_event_identity",
-                "owner_result",
-                "admission",
-                "firing_identity",
-                "successor_marking_identifier",
-            },
-        )
-        return cls(
-            request_event_identity=evidence.EventIdentity(
-                value=fields.text(name="request_event_identity")
-            ),
-            owner_result=fields.record(
-                value=values["owner_result"], owner=evidence.OwnerResult
-            ),
-            admission=fields.record(
-                value=values["admission"],
-                owner=evidence.WorkflowDurablePureAdmittedSuccess,
-            ),
-            firing_identity=firing.CpnFiringResultContentIdentity(
-                value=fields.text(name="firing_identity")
-            ),
-            successor_marking_identifier=identifier.CpnMarkingIdentifier(
-                value=fields.text(name="successor_marking_identifier")
-            ),
-        )
-
-
-@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
-class RunSettled(records.BaseTypedRecord):
-    """Preserve the pure executor's terminal classification without payloads.
-
-    Parameters
-    ----------
-    result_kind
-        Exact in-memory terminal result, including transition exhaustion.
-    final_marking_identifier
-        Marking retained at settlement, not a new revision.
-    failure_code, failure_witness
-        Matching public code and evidence only for failure or exhaustion.
-    """
-
-    result_kind: pure.WorkflowPureResultKind
-    final_marking_identifier: identifier.CpnMarkingIdentifier
-    failure_code: str | None
-    failure_witness: evidence.WorkflowDurablePureFailureWitness | None
-
-    def __post_init__(self) -> None:
-        """Reject missing, extraneous or contradictory failure evidence.
-
-        Raises
-        ------
-        TypeError, ValueError
-            The witness is not exact or disagrees with the result and code.
-        """
-        super().__post_init__()
-        failed: bool = self.result_kind in (
-            pure.WorkflowPureResultKind.FAILED,
-            pure.WorkflowPureResultKind.STEP_LIMIT_REACHED,
-        )
-        if not failed:
-            if (
-                self.failure_code is not None
-                or self.failure_witness is not None
-            ):
-                raise ValueError("nonfailure prohibits failure evidence")
-            return
-        if self.failure_witness is None:
-            raise ValueError("failure requires a witness")
+            raise TypeError("payload_type_id must be exact")
+        if type(self.schema_id) is not identities.WorkflowPayloadSchemaIdentity:
+            raise TypeError("schema_id must be exact")
+        if type(self.codec_id) is not identities.WorkflowPayloadCodecIdentity:
+            raise TypeError("codec_id must be exact")
         if (
-            type(self.failure_witness)
-            is not evidence.WorkflowDurablePureFailureWitness
+            type(self.representation_id)
+            is not identities.WorkflowPayloadRepresentationIdentity
         ):
-            raise TypeError("expected exact failure witness")
-        limited: bool = (
-            self.result_kind is pure.WorkflowPureResultKind.STEP_LIMIT_REACHED
+            raise TypeError("representation_id must be exact")
+        firing_metadata.validate_payload_metadata(
+            role=self.role,
+            media_type=self.media_type,
+            byte_length=self.byte_length,
+            payload_sha256=self.payload_sha256,
         )
-        if self.failure_code != self.failure_witness.code or limited != (
-            self.failure_witness.phase is evidence.FailurePhase.LIMIT
-        ):
-            raise ValueError("terminal result differs from failure witness")
-
-    def _mapping(self) -> _fields.State:
-        """Return the terminal observation with explicit absence of failure."""
-        return {
-            "result_kind": self.result_kind.value,
-            "final_marking_identifier": self.final_marking_identifier.value,
-            "failure_code": self.failure_code,
-            "failure_witness": self.failure_witness,
-        }
 
     @classmethod
-    def from_mapping(cls, values: _fields.State) -> Self:
-        """Reconstruct one closed outcome without inferring omitted evidence.
+    def from_payload(
+        cls, *, payload: sdk_payloads.WorkflowInlinePayload
+    ) -> Self:
+        """Project exactly the metadata used by the SDK semantic preimage.
 
         Parameters
         ----------
-        values
-            Typed terminal fields, including explicit nullable diagnostics.
+        payload
+            Validated inline SDK payload, used only during projection.
 
         Returns
         -------
         Self
-            Valid terminal shape, not independent marking classification.
+            Payload metadata in the original role.
+        """
+        if type(payload) is not sdk_payloads.WorkflowInlinePayload:
+            raise TypeError("expected exact SDK payload")
+        return cls(
+            role=payload.role,
+            owner_id=payload.owner_identity,
+            payload_type_id=payload.payload_type_identity,
+            schema_id=payload.schema_identity,
+            codec_id=payload.codec_identity,
+            representation_id=payload.representation_identity,
+            media_type=payload.media_type,
+            byte_length=payload.byte_length,
+            payload_sha256=payload.payload_sha256,
+        )
+
+    def to_sdk_digest_fields(self) -> firing_metadata.PayloadDigestFields:
+        """Project retained metadata to exactly the SDK hashing order.
+
+        Returns
+        -------
+        PayloadDigestFields
+            The same ordered fields as an inline payload, without its body.
+        """
+        return firing_metadata.PayloadDigestFields(
+            role=self.role,
+            owner=self.owner_id.value,
+            payload_type=self.payload_type_id.value,
+            schema=self.schema_id.value,
+            codec=self.codec_id.value,
+            representation=self.representation_id.value,
+            media_type=self.media_type,
+            byte_length=self.byte_length,
+            payload_sha256=self.payload_sha256,
+        )
+
+    @classmethod
+    def validate_payload_limits_and_roles(
+        cls, *, metadata: tuple[PayloadMetadata, ...]
+    ) -> None:
+        """Bound a single SDK role group independently of other groups.
+
+        Parameters
+        ----------
+        metadata
+            Ordered inputs, outputs or evidence.
 
         Raises
         ------
         TypeError, ValueError
-            An outcome or field is unknown or inconsistent.
+            A record has the wrong type, roles repeat or a bound is exceeded.
         """
-        fields: _fields.Fields = _fields.Fields(
-            values=values,
-            expected={
-                "result_kind",
-                "final_marking_identifier",
-                "failure_code",
-                "failure_witness",
-            },
+        if len(metadata) > firing_metadata.MAX_PAYLOAD_COUNT:
+            raise ValueError("payload count exceeds SDK bound")
+        if any(type(item) is not cls for item in metadata):
+            raise TypeError("expected exact payload metadata")
+        if len({item.role for item in metadata}) != len(metadata):
+            raise ValueError("duplicate role")
+        if (
+            sum(item.byte_length for item in metadata)
+            > firing_metadata.MAX_TOTAL_PAYLOAD_BYTES
+        ):
+            raise ValueError("aggregate payload bytes exceed SDK bound")
+
+    def _mapping(self) -> _field_reader.RecordMapping:
+        """Return closed typed state for Mothership serialization."""
+        return {
+            "role": self.role,
+            "owner_identity": self.owner_id.value,
+            "payload_type_identity": self.payload_type_id.value,
+            "schema_identity": self.schema_id.value,
+            "codec_identity": self.codec_id.value,
+            "representation_identity": self.representation_id.value,
+            "media_type": self.media_type,
+            "byte_length": self.byte_length,
+            "payload_sha256": self.payload_sha256,
+        }
+
+    @classmethod
+    def from_mapping(cls, values: _field_reader.RecordMapping) -> Self:
+        """Reconstruct the closed PayloadMetadata state.
+
+        Parameters
+        ----------
+        values
+            Exact typed state; absence is explicit, never defaulted.
+
+        Returns
+        -------
+        Self
+            Validated immutable record.
+
+        Raises
+        ------
+        TypeError
+            A field has the wrong representation.
+        ValueError
+            Field inventory or domain evidence is inconsistent.
+        """
+        fields: _field_reader.RecordFieldReader = (
+            _field_reader.RecordFieldReader(
+                values=values,
+                expected={
+                    "role",
+                    "owner_identity",
+                    "payload_type_identity",
+                    "schema_identity",
+                    "codec_identity",
+                    "representation_identity",
+                    "media_type",
+                    "byte_length",
+                    "payload_sha256",
+                },
+            )
         )
         return cls(
-            result_kind=pure.WorkflowPureResultKind(
-                fields.text(name="result_kind")
+            role=fields.read_string(name="role"),
+            owner_id=identities.WorkflowPayloadOwnerIdentity(
+                value=fields.read_string(name="owner_identity")
             ),
-            final_marking_identifier=identifier.CpnMarkingIdentifier(
-                value=fields.text(name="final_marking_identifier")
+            payload_type_id=identities.WorkflowPayloadTypeIdentity(
+                value=fields.read_string(name="payload_type_identity")
             ),
-            failure_code=None
-            if values["failure_code"] is None
-            else fields.text(name="failure_code"),
-            failure_witness=None
-            if values["failure_witness"] is None
-            else fields.record(
-                value=values["failure_witness"],
-                owner=evidence.WorkflowDurablePureFailureWitness,
+            schema_id=identities.WorkflowPayloadSchemaIdentity(
+                value=fields.read_string(name="schema_identity")
             ),
+            codec_id=identities.WorkflowPayloadCodecIdentity(
+                value=fields.read_string(name="codec_identity")
+            ),
+            representation_id=identities.WorkflowPayloadRepresentationIdentity(
+                value=fields.read_string(name="representation_identity")
+            ),
+            media_type=fields.read_string(name="media_type"),
+            byte_length=fields.read_integer(name="byte_length"),
+            payload_sha256=fields.read_string(name="payload_sha256"),
         )

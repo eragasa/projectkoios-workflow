@@ -1,4 +1,4 @@
-"""Software verification of WorkflowDurablePureRunHeader reconstruction.
+"""Software verification of RunHeader reconstruction.
 
 Synthetic plan digests do not establish compiler provenance, operational
 recovery or scientific correctness. The marking and header bytes are fixed
@@ -12,11 +12,11 @@ from collections.abc import Mapping
 
 import pytest
 from projectkoios.serialization import mapping_json, typed_values
-from projectkoios.workflow.execution.pure.durable import _fields, header
+from projectkoios.workflow.execution.pure.durable import errors, header
 
 
-class TestWorkflowDurablePureRunHeader:
-    """Check the identity and canonical admission of a two-terminal run."""
+class TestRunHeader:
+    """Check the digest and canonical admission of a two-terminal run."""
 
     def _admission(
         self, *, repository_root: pathlib.Path
@@ -59,16 +59,14 @@ class TestWorkflowDurablePureRunHeader:
         -----
         The vector hashes the run-header domain and sorted typed admission
         fields with the initial document represented by identifier and digest,
-        excluding the document and derived header identity. The two orders
+        excluding the document and derived header digest. The two orders
         differ intentionally: a marking is canonical, a policy is ordered.
         """
         expected: dict[str, typed_values.SerializableValue] = self._admission(
             repository_root=repository_root
         )
-        value: header.WorkflowDurablePureRunHeader = (
-            header.WorkflowDurablePureRunHeader.from_mapping(values=expected)
-        )
-        assert value.identity.value == expected["identity"]
+        value: header.RunHeader = header.RunHeader.from_mapping(values=expected)
+        assert value.digest.value == expected["identity"]
         assert tuple(p.value for p in value.terminal_place_names) == ("z", "a")
         assert value.to_dict() == expected
 
@@ -104,7 +102,7 @@ class TestWorkflowDurablePureRunHeader:
         )
         values[key] = substitute
         with pytest.raises(expected_exception=ValueError, match="commitment"):
-            header.WorkflowDurablePureRunHeader.from_mapping(values=values)
+            header.RunHeader.from_mapping(values=values)
 
     @pytest.mark.parametrize(
         argnames=("key", "substitute"),
@@ -134,8 +132,8 @@ class TestWorkflowDurablePureRunHeader:
             repository_root=repository_root
         )
         values[key] = substitute
-        with pytest.raises(expected_exception=_fields.IncompatibleProfile):
-            header.WorkflowDurablePureRunHeader.from_mapping(values=values)
+        with pytest.raises(expected_exception=errors.IncompatibleProfile):
+            header.RunHeader.from_mapping(values=values)
 
     @pytest.mark.parametrize(
         argnames=("key", "value", "reason"),
@@ -196,7 +194,7 @@ class TestWorkflowDurablePureRunHeader:
         )
         values[key] = value
         with pytest.raises(expected_exception=ValueError, match=reason):
-            header.WorkflowDurablePureRunHeader.from_mapping(values=values)
+            header.RunHeader.from_mapping(values=values)
 
     def test__from_mapping__extra_whitespace__rejects_marking(
         self, *, repository_root: pathlib.Path
@@ -220,4 +218,4 @@ class TestWorkflowDurablePureRunHeader:
         assert isinstance(marking, str)
         values["initial_marking_json"] = marking + "\n"
         with pytest.raises(expected_exception=ValueError, match="canonical"):
-            header.WorkflowDurablePureRunHeader.from_mapping(values=values)
+            header.RunHeader.from_mapping(values=values)

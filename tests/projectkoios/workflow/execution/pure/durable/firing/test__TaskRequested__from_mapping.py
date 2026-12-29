@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import pytest
 from projectkoios.serialization import mapping_json, typed_values
-from projectkoios.workflow.execution.pure.durable import evidence
+from projectkoios.workflow.execution.pure.durable import firing, payloads
 
 
 class TestTaskRequested:
@@ -77,13 +77,13 @@ class TestTaskRequested:
         )
         expected: dict[str, typed_values.SerializableValue] = self._request()
         wire: bytes = codec.serialize(record=expected)
-        request: evidence.TaskRequested = evidence.TaskRequested.from_mapping(
+        request: firing.TaskRequested = firing.TaskRequested.from_mapping(
             values=mapping_json.TypedJsonMappingDeserializer().deserialize(
                 wire=wire
             )
         )
-        assert request.request_identity.value == expected["request_identity"]
-        assert type(request.inputs[0]) is evidence.PayloadWitness
+        assert request.request_digest.value == expected["request_identity"]
+        assert type(request.inputs[0]) is payloads.PayloadMetadata
         assert codec.serialize(record=request.to_dict()) == wire
 
     @pytest.mark.parametrize(
@@ -91,7 +91,7 @@ class TestTaskRequested:
         argvalues=[
             pytest.param("request_identity", "0" * 64, id="forged-digest"),
             pytest.param("firer_identity", "other", id="substituted-firer"),
-            pytest.param("inputs", (), id="omitted-witness"),
+            pytest.param("inputs", (), id="omitted-input-metadata"),
         ],
     )
     def test__from_mapping__stale_commitment__rejects_substitution(
@@ -106,8 +106,10 @@ class TestTaskRequested:
         replacement
             Well-formed substitute, so shape checks alone cannot suffice.
         """
-        with pytest.raises(expected_exception=ValueError, match="identity"):
-            evidence.TaskRequested.from_mapping(
+        with pytest.raises(
+            expected_exception=ValueError, match="request digest"
+        ):
+            firing.TaskRequested.from_mapping(
                 values={**self._request(), field: replacement}
             )
 
@@ -135,6 +137,6 @@ class TestTaskRequested:
             Wrong typed value, including False which compares equal to zero.
         """
         with pytest.raises(expected_exception=TypeError):
-            evidence.TaskRequested.from_mapping(
+            firing.TaskRequested.from_mapping(
                 values={**self._request(), field: replacement}
             )

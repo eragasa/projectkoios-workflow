@@ -1,4 +1,4 @@
-"""Software verification of WorkflowDurablePureEvent envelope admission.
+"""Software verification of RunEvent envelope admission.
 
 The five synthetic typed JSON documents pin positions, payloads and identities.
 They do not establish a replayable CPN, owner operation or scientific validity.
@@ -11,11 +11,10 @@ import pathlib
 import pytest
 from projectkoios.serialization import mapping_json, typed_values
 from projectkoios.workflow.execution.pure.durable import (
-    _fields,
+    errors,
     events,
-    evidence,
+    firing,
     header,
-    payloads,
 )
 
 _RESOURCES: pathlib.Path = pathlib.Path(
@@ -23,7 +22,7 @@ _RESOURCES: pathlib.Path = pathlib.Path(
 )
 
 
-class TestWorkflowDurablePureEvent:
+class TestRunEvent:
     """Admit one exact variant at its own revision-domain position."""
 
     def _state(
@@ -55,22 +54,22 @@ class TestWorkflowDurablePureEvent:
         argvalues=[
             pytest.param(
                 "run_started",
-                header.WorkflowDurablePureRunHeader,
+                header.RunHeader,
                 id="zero-revision-admission",
             ),
             pytest.param(
                 "routing_committed",
-                payloads.RoutingCommitted,
+                events.RoutingCommitted,
                 id="marking-only",
             ),
             pytest.param(
-                "task_requested", evidence.TaskRequested, id="pending-request"
+                "task_requested", firing.TaskRequested, id="pending-request"
             ),
             pytest.param(
-                "task_committed", payloads.TaskCommitted, id="both-revisions"
+                "task_committed", events.TaskCommitted, id="both-revisions"
             ),
             pytest.param(
-                "run_settled", payloads.RunSettled, id="terminal-observation"
+                "run_settled", events.RunSettled, id="terminal-observation"
             ),
         ],
     )
@@ -81,7 +80,7 @@ class TestWorkflowDurablePureEvent:
         variant: str,
         owner: type[events.EventPayload],
     ) -> None:
-        """Check nominal dispatch and independently fixed event identities.
+        """Check nominal dispatch and independently fixed event digests.
 
         Parameters
         ----------
@@ -100,11 +99,9 @@ class TestWorkflowDurablePureEvent:
         wire: bytes = (
             repository_root / _RESOURCES / f"{variant}.json"
         ).read_bytes()
-        event: events.WorkflowDurablePureEvent = (
-            events.WorkflowDurablePureEvent.from_mapping(
-                values=mapping_json.TypedJsonMappingDeserializer().deserialize(
-                    wire=wire
-                )
+        event: events.RunEvent = events.RunEvent.from_mapping(
+            values=mapping_json.TypedJsonMappingDeserializer().deserialize(
+                wire=wire
             )
         )
         assert event.kind.value == variant
@@ -204,7 +201,7 @@ class TestWorkflowDurablePureEvent:
         )
         values[field] = value
         with pytest.raises(expected_exception=ValueError, match=reason):
-            events.WorkflowDurablePureEvent.from_mapping(values=values)
+            events.RunEvent.from_mapping(values=values)
 
     @pytest.mark.parametrize(
         argnames="field",
@@ -230,10 +227,8 @@ class TestWorkflowDurablePureEvent:
             repository_root=repository_root, variant="run_settled"
         )
         values[field] = "f" * 64
-        with pytest.raises(
-            expected_exception=ValueError, match="event identity"
-        ):
-            events.WorkflowDurablePureEvent.from_mapping(values=values)
+        with pytest.raises(expected_exception=ValueError, match="event digest"):
+            events.RunEvent.from_mapping(values=values)
 
     @pytest.mark.parametrize(
         argnames="field",
@@ -261,7 +256,7 @@ class TestWorkflowDurablePureEvent:
         )
         values[field] = bool(values[field])
         with pytest.raises(expected_exception=TypeError, match=field):
-            events.WorkflowDurablePureEvent.from_mapping(values=values)
+            events.RunEvent.from_mapping(values=values)
 
     def test__from_mapping__future_version__signals_incompatibility(
         self, *, repository_root: pathlib.Path
@@ -277,8 +272,8 @@ class TestWorkflowDurablePureEvent:
             repository_root=repository_root, variant="run_settled"
         )
         values["contract_version"] = 2
-        with pytest.raises(expected_exception=_fields.IncompatibleProfile):
-            events.WorkflowDurablePureEvent.from_mapping(values=values)
+        with pytest.raises(expected_exception=errors.IncompatibleProfile):
+            events.RunEvent.from_mapping(values=values)
 
     def _at_cap(
         self, *, phase: str, code: str, digest: str
@@ -297,7 +292,7 @@ class TestWorkflowDurablePureEvent:
         dict
             Fresh envelope with only the evidence applicable to its phase.
         """
-        witness: dict[str, typed_values.SerializableValue] = {
+        details: dict[str, typed_values.SerializableValue] = {
             "phase": phase,
             "code": code,
             "request_event_identity": None,
@@ -311,14 +306,14 @@ class TestWorkflowDurablePureEvent:
             "admission": None,
         }
         if phase == "routing":
-            witness["firing_identity"] = "a" * 64
+            details["firing_identity"] = "a" * 64
         elif phase == "input":
-            witness["implementation_binding_identity"] = (
+            details["implementation_binding_identity"] = (
                 "projectkoios.workflow.task-implementation-binding:1:"
                 + "a" * 64
             )
-            witness["occurrence_identity"] = "occ"
-            witness["attempt_identity"] = "attempt"
+            details["occurrence_identity"] = "occ"
+            details["attempt_identity"] = "attempt"
         return {
             "contract_version": 1,
             "identity": digest,
@@ -334,7 +329,7 @@ class TestWorkflowDurablePureEvent:
                 if phase == "limit"
                 else "failed",
                 "failure_code": code,
-                "failure_witness": witness,
+                "failure_witness": details,
                 "final_marking_identifier": "end",
             },
         }
@@ -375,7 +370,7 @@ class TestWorkflowDurablePureEvent:
         with pytest.raises(
             expected_exception=ValueError, match="transition limit"
         ):
-            events.WorkflowDurablePureEvent.from_mapping(values=values)
+            events.RunEvent.from_mapping(values=values)
 
     def test__from_mapping__exhausted_budget__allows_limit_observation(
         self,
@@ -390,9 +385,7 @@ class TestWorkflowDurablePureEvent:
             code="transition_limit_reached",
             digest="a8af85120e8b9a385da5eab5e265bba3d42161e522e777292a4e259638ce864d",
         )
-        event: events.WorkflowDurablePureEvent = (
-            events.WorkflowDurablePureEvent.from_mapping(values=values)
-        )
+        event: events.RunEvent = events.RunEvent.from_mapping(values=values)
         assert event.event_ordinal == 100_001
         assert event.marking_revision == 100_000
         assert event.kind is events.EventKind.RUN_SETTLED
@@ -421,4 +414,4 @@ class TestWorkflowDurablePureEvent:
         )
         values["kind"] = label
         with pytest.raises(expected_exception=ValueError, match=reason):
-            events.WorkflowDurablePureEvent.from_mapping(values=values)
+            events.RunEvent.from_mapping(values=values)

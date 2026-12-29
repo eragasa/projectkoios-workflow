@@ -10,7 +10,7 @@ from typing import Self
 from projectkoios.serialization.records import BaseTypedRecord
 from projectkoios.serialization.typed_values import SerializableValue
 
-from . import WORKFLOW_SDK_VERSION
+from . import WORKFLOW_SDK_VERSION, firing_metadata
 from ._typed_record_values import (
     require_fields,
     require_integer,
@@ -46,7 +46,6 @@ from .payloads import (
     WorkflowInlinePayload,
     WorkflowPayloadContract,
     payload_contract_state,
-    payload_state,
 )
 
 
@@ -465,9 +464,11 @@ class WorkflowFiringRequest(BaseTypedRecord):
             self,
             "identity",
             WorkflowFiringRequestIdentity(
-                semantic_sha256(
-                    "workflow-sdk-firing-request:1",
-                    request_state(self),
+                value=firing_metadata.FiringMetadataHasher().request_digest(
+                    context=self.context,
+                    binding=self.binding_identity,
+                    firer=self.firer_identity,
+                    inputs=tuple(item.to_sdk_digest_fields() for item in self.inputs),
                 )
             ),
         )
@@ -624,7 +625,9 @@ class WorkflowFiringRejected(WorkflowFiringResult):
     def __post_init__(self) -> None:
         super().__post_init__()
         _validate_result_common(self)
-        _validate_codes(self.reason_codes, "reason_codes")
+        firing_metadata.validate_result_codes(
+            codes=self.reason_codes, label="reason_codes"
+        )
         _require_payload_tuple(self.evidence, "evidence")
         object.__setattr__(self, "identity", _result_identity("rejected", self))
 
@@ -686,7 +689,9 @@ class WorkflowFiringFailed(WorkflowFiringResult):
     def __post_init__(self) -> None:
         super().__post_init__()
         _validate_result_common(self)
-        _validate_codes(self.failure_codes, "failure_codes")
+        firing_metadata.validate_result_codes(
+            codes=self.failure_codes, label="failure_codes"
+        )
         _require_payload_tuple(self.evidence, "evidence")
         object.__setattr__(self, "identity", _result_identity("failed", self))
 
@@ -887,21 +892,6 @@ def bounds_state(value: WorkflowFiringBounds) -> list[int]:
     ]
 
 
-def context_state(value: WorkflowOccurrenceContext) -> list[object]:
-    """Return private canonical occurrence-context state."""
-    return [
-        value.definition_identity.value,
-        value.net_instance_identity.value,
-        value.transition_identity.value,
-        value.predecessor_marking_identity.value,
-        value.predecessor_revision,
-        value.selected_binding_sha256,
-        value.occurrence_identity.value,
-        value.attempt_identity.value,
-        value.attempt_ordinal,
-    ]
-
-
 def binding_state(value: WorkflowTransitionFirerBinding) -> list[object]:
     """Return binding state excluding its derived identity."""
     return [
@@ -914,63 +904,30 @@ def binding_state(value: WorkflowTransitionFirerBinding) -> list[object]:
     ]
 
 
-def request_state(value: WorkflowFiringRequest) -> list[object]:
-    """Return request state excluding its derived identity and inline duplication."""
-    return [
-        context_state(value.context),
-        value.binding_identity.value,
-        value.firer_identity.value,
-        [payload_state(item) for item in value.inputs],
-        value.sdk_contract_version,
-    ]
-
-
-def result_state(
-    outcome: str,
-    value: WorkflowFiringSucceeded | WorkflowFiringRejected | WorkflowFiringFailed,
-) -> list[object]:
-    """Return result state excluding its derived identity."""
-    common: list[object] = [
-        outcome,
-        value.request_identity.value,
-        value.occurrence_identity.value,
-        value.attempt_identity.value,
-        value.firer_identity.value,
-    ]
-    if type(value) is WorkflowFiringSucceeded:
-        common.extend(
-            [
-                [payload_state(item) for item in value.outputs],
-                [payload_state(item) for item in value.evidence],
-            ]
-        )
-    elif type(value) is WorkflowFiringRejected:
-        common.extend(
-            [
-                list(value.reason_codes),
-                [payload_state(item) for item in value.evidence],
-            ]
-        )
-    else:
-        assert type(value) is WorkflowFiringFailed
-        common.extend(
-            [
-                list(value.failure_codes),
-                [payload_state(item) for item in value.evidence],
-            ]
-        )
-    common.append(value.sdk_contract_version)
-    return common
-
-
 def _result_identity(
     outcome: str,
     value: WorkflowFiringSucceeded | WorkflowFiringRejected | WorkflowFiringFailed,
 ) -> WorkflowFiringResultIdentity:
+    """Project inline result bodies to the same SDK fields used by replay."""
+    outputs: tuple[firing_metadata.PayloadDigestFields, ...] = ()
+    codes: tuple[str, ...] = ()
+    if type(value) is WorkflowFiringSucceeded:
+        outputs = tuple(item.to_sdk_digest_fields() for item in value.outputs)
+    elif type(value) is WorkflowFiringRejected:
+        codes = value.reason_codes
+    else:
+        assert type(value) is WorkflowFiringFailed
+        codes = value.failure_codes
     return WorkflowFiringResultIdentity(
-        semantic_sha256(
-            f"workflow-sdk-firing-result-{outcome}:1",
-            result_state(outcome, value),
+        value=firing_metadata.FiringMetadataHasher().result_digest(
+            outcome=outcome,
+            request=value.request_identity,
+            occurrence=value.occurrence_identity,
+            attempt=value.attempt_identity,
+            firer=value.firer_identity,
+            outputs=outputs,
+            evidence=tuple(item.to_sdk_digest_fields() for item in value.evidence),
+            codes=codes,
         )
     )
 
@@ -1019,17 +976,6 @@ def _validate_result_common(
         if type(getattr(value, name)) is not expected:
             raise TypeError(f"{name} must be {expected.__name__}")
     validate_sdk_version(value.sdk_contract_version, WORKFLOW_SDK_VERSION)
-
-
-def _validate_codes(values: tuple[str, ...], label: str) -> None:
-    if type(values) is not tuple:
-        raise TypeError(f"{label} must be a tuple")
-    if not values or len(values) > MAX_REASON_COUNT:
-        raise ValueError(f"{label} must contain 1..{MAX_REASON_COUNT} values")
-    for value in values:
-        validate_token(value, label)
-    if values != tuple(sorted(set(values))):
-        raise ValueError(f"{label} must be unique and canonically sorted")
 
 
 def _require_payload_tuple(values: object, label: str) -> None:

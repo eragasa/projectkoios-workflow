@@ -1,4 +1,4 @@
-"""Software verification of PayloadWitness metadata admission.
+"""Software verification of PayloadMetadata metadata admission.
 
 Synthetic lengths test neither artifact availability nor scientific content.
 """
@@ -7,14 +7,14 @@ from __future__ import annotations
 
 import pytest
 from projectkoios.serialization import typed_values
-from projectkoios.workflow.execution.pure.durable import evidence
+from projectkoios.workflow.execution.pure.durable import payloads
 
 
-class TestPayloadWitness:
+class TestPayloadMetadata:
     """Exercise exact byte counts and the prohibition on owner bodies."""
 
     def _metadata(self) -> dict[str, typed_values.SerializableValue]:
-        """Build fresh one-byte witness state for metadata tests.
+        """Build fresh metadata for a single byte of payload.
 
         Returns
         -------
@@ -40,7 +40,7 @@ class TestPayloadWitness:
         enforces field closure, not whether the owner stores the bytes.
         """
         with pytest.raises(expected_exception=ValueError):
-            evidence.PayloadWitness.from_mapping(
+            payloads.PayloadMetadata.from_mapping(
                 values={**self._metadata(), "payload": "7"}
             )
 
@@ -63,7 +63,7 @@ class TestPayloadWitness:
             Noninteger representation of the otherwise admissible unit size.
         """
         with pytest.raises(expected_exception=TypeError):
-            evidence.PayloadWitness.from_mapping(
+            payloads.PayloadMetadata.from_mapping(
                 values={**self._metadata(), "byte_length": length}
             )
 
@@ -85,6 +85,6 @@ class TestPayloadWitness:
             Adjacent invalid byte count, tested without allocating a body.
         """
         with pytest.raises(expected_exception=ValueError):
-            evidence.PayloadWitness.from_mapping(
+            payloads.PayloadMetadata.from_mapping(
                 values={**self._metadata(), "byte_length": length}
             )

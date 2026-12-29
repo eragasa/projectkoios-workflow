@@ -1,4 +1,4 @@
-"""Software verification of WorkflowDurablePureFailureWitness limit state.
+"""Software verification of ExecutionFailureDetails limit state.
 
 These bytes exercise neither scheduling nor scientific or live run outcomes.
 """
@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import pytest
 from projectkoios.serialization import mapping_json, typed_values
-from projectkoios.workflow.execution.pure.durable import evidence
+from projectkoios.workflow.execution.pure.durable import failures
 
 # Hand-authored typed JSON: phase-inapplicable evidence is explicitly absent,
 # never an omitted field. The final newline is part of the canonical bytes.
@@ -27,7 +27,7 @@ _LIMIT: bytes = b"""{
 """
 
 
-class TestWorkflowDurablePureFailureWitness:
+class TestExecutionFailureDetails:
     """Admit only the public limit code and its exact compact evidence."""
 
     def _limit(self) -> dict[str, typed_values.SerializableValue]:
@@ -36,28 +36,26 @@ class TestWorkflowDurablePureFailureWitness:
         Returns
         -------
         dict
-            Standalone witness fields, without run or settlement metadata.
+            Standalone failure fields, without run or settlement metadata.
         """
         return dict(
             mapping_json.TypedJsonMappingDeserializer().deserialize(wire=_LIMIT)
         )
 
     def test__from_mapping__limit__preserves_canonical_bytes(self) -> None:
-        """Recover a limit witness without inferring a pending Task.
+        """Recover transition-limit details without inferring a pending Task.
 
         The fixed JSON pins exact field names, nulls and discriminant. Require
         the nominal phase and byte equality, not proof that a limit was hit.
         """
-        witness: evidence.WorkflowDurablePureFailureWitness = (
-            evidence.WorkflowDurablePureFailureWitness.from_mapping(
-                values=self._limit()
-            )
+        details: failures.ExecutionFailureDetails = (
+            failures.ExecutionFailureDetails.from_mapping(values=self._limit())
         )
-        assert witness.phase is evidence.FailurePhase.LIMIT
-        assert witness.request_event_identity is None
+        assert details.phase is failures.FailurePhase.LIMIT
+        assert details.request_event_digest is None
         assert (
             mapping_json.TypedJsonMappingSerializer().serialize(
-                record=witness.to_dict()
+                record=details.to_dict()
             )
             == _LIMIT
         )
@@ -84,7 +82,7 @@ class TestWorkflowDurablePureFailureWitness:
             String substitution, not a type error or a live exception.
         """
         with pytest.raises(expected_exception=ValueError):
-            evidence.WorkflowDurablePureFailureWitness.from_mapping(
+            failures.ExecutionFailureDetails.from_mapping(
                 values={**self._limit(), field: value}
             )
 
@@ -97,6 +95,4 @@ class TestWorkflowDurablePureFailureWitness:
         values: dict[str, typed_values.SerializableValue] = self._limit()
         del values["admission"]
         with pytest.raises(expected_exception=ValueError):
-            evidence.WorkflowDurablePureFailureWitness.from_mapping(
-                values=values
-            )
+            failures.ExecutionFailureDetails.from_mapping(values=values)

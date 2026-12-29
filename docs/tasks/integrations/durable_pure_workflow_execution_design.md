@@ -56,8 +56,7 @@ The original dirty worktree and immutable snapshot remain unchanged.
 
 ## Durable run admission
 
-A `WorkflowDurablePureRunHeader` is the first event payload. Its semantic
-identity covers:
+`RunHeader` is the first event payload. Its `RunHeaderDigest` covers:
 
 1. caller-issued `WorkflowRunIdentity`;
 2. `WorkflowExecutionPlanClosure.identity` and declared root plan identity;
@@ -68,8 +67,8 @@ identity covers:
 7. configured maximum transition count; and
 8. the private durable contract version.
 
-The stream identity is purpose-derived from the run identity. Reusing the same
-run identity with a changed closure, root, terminal policy, initial marking,
+The stream key is purpose-derived from the caller's run identifier. Reusing
+that identifier with a changed closure, root, terminal policy, initial marking,
 marking profile, or transition bound is a conflict.
 
 The complete plan and deployment registries remain caller-supplied immutable
@@ -89,15 +88,14 @@ Routing commits advance only the marking revision. A retained Task request
 advances only the event ordinal. A Task commit advances the marking revision and
 Task-step ordinal. Settlement advances only the event ordinal.
 
-## Common event envelope and identity
+## Common event envelope and digest
 
-Every variant is carried by one closed `WorkflowDurablePureEvent` envelope. The
-envelope owns exactly:
+Every variant is carried by one closed `RunEvent` envelope. It owns exactly:
 
-- derived event identity;
-- run identity and durable run-header identity;
+- derived `EventDigest`;
+- run identifier and `RunHeaderDigest`;
 - event ordinal;
-- predecessor event identity or explicit absence for `RUN_STARTED`;
+- predecessor event digest or explicit absence for `RUN_STARTED`;
 - current marking revision after this event;
 - committed Task-step count after this event;
 - exact event-kind discriminant;
@@ -106,22 +104,22 @@ envelope owns exactly:
 
 `RUN_STARTED` has ordinal zero, no predecessor, marking revision zero, and zero
 committed Task steps. Every later event has an ordinal one greater than the
-prior envelope, names the exact prior event identity, and follows the
-revision-domain rules above. Every
-event after start repeats the same run and run-header identities.
+prior envelope, names the exact prior event digest, and follows the
+revision-domain rules above. Every event after start repeats the same run
+identifier and run-header digest.
 
-The event identity is a domain-separated SHA-256 over the run identity,
-run-header identity, event ordinal, predecessor identity, marking revision,
+The event digest is a domain-separated SHA-256 over the run identifier,
+run-header digest, event ordinal, predecessor digest, marking revision,
 committed Task-step count, discriminant, exact variant semantic mapping, and
 contract version. The SQLite adapter requires exact agreement between:
 
 - the purpose-derived run stream and `Revision.stream_identity`;
-- the event identity and `Revision.revision_identity`;
+- the event digest and `Revision.revision_identity`;
 - the envelope predecessor and `Revision.predecessor_revision_identity`;
 - the durable event schema and `Revision.schema_identity`;
-- the canonical event digest and `Revision.content_identity`; and
+- the SHA-256 of the complete canonical event bytes and `Revision.content_identity`; and
 - a globally unique purpose-prefixed store idempotency identity derived from
-  the already run- and position-bound event identity.
+  the already run- and position-bound event digest.
 
 Callers cannot supply an independent stream, predecessor, content, or
 idempotency identity.
@@ -133,10 +131,10 @@ The stream contains only these variants:
 | Event | Marking effect | Required compact content |
 | --- | --- | --- |
 | `RUN_STARTED` | establishes revision `0` | durable run header and exact canonical initial marking |
-| `ROUTING_COMMITTED` | `n -> n + 1` | selected binding state, selection and firing identities, successor marking identifier |
-| `TASK_REQUESTED` | remains `n` | Task-step ordinal, implementation-binding identity, exact occurrence context, SDK request identity, and compact ordered input witnesses without payload bodies |
-| `TASK_COMMITTED` | `n -> n + 1` | correlated request event identity, SDK success-result identity, compact output and evidence witnesses, admitted output and evidence references, external CPN output binding, firing identity, successor marking identifier |
-| `RUN_SETTLED` | remains `n` | exact `WorkflowPureResultKind`, optional failure code under existing result rules, final marking identifier, and an optional closed compact failure witness |
+| `ROUTING_COMMITTED` | `n -> n + 1` | selected binding state, selection and firing digests, successor marking identifier |
+| `TASK_REQUESTED` | remains `n` | Task-step ordinal, implementation-binding identifier, exact occurrence context, SDK request digest, and ordered input metadata without payload bodies |
+| `TASK_COMMITTED` | `n -> n + 1` | correlated request event digest, `FiringResultSummary` for success, `AdmittedTaskOutputs`, firing digest, successor marking identifier |
+| `RUN_SETTLED` | remains `n` | exact `WorkflowPureResultKind`, optional failure code under existing result rules, final marking identifier, and optional `ExecutionFailureDetails` |
 
 A `TASK_REQUESTED` event is the only valid pending state. It is followed by one
 correlated `TASK_COMMITTED` or `RUN_SETTLED` event. A second pending request is
@@ -147,17 +145,17 @@ does not silently convert it into a repository error.
 
 ## Failure evidence boundary
 
-`WorkflowDurablePureFailureWitness` is a closed compact record required for
+`ExecutionFailureDetails` is a closed compact record required for
 `FAILED` and `STEP_LIMIT_REACHED` settlement and prohibited for completed,
 quiescent, or deadlocked settlement. It contains:
 
 - one closed failure phase;
 - the exact public failure code;
-- pending request-event identity when failure follows a retained request;
-- implementation-binding, occurrence, and attempt identities when applicable;
-- SDK owner-result identity, owner outcome, bounded reason/failure codes, and
-  compact evidence witnesses when an owner returned a nominal result;
-- enablement, selection, or CPN firing failure identity when the failure arose
+- pending request-event digest when failure follows a retained request;
+- implementation-binding, occurrence, and attempt identifiers when applicable;
+- SDK result digest, outcome, bounded reason/failure codes, and evidence
+  metadata when an owner returned a nominal result;
+- enablement, selection, or CPN firing failure digest when the failure arose
   from deterministic CPN processing;
 - the compact admitted-success record and external output binding when they are
   required to reproduce a failed pure Task CPN firing; and
@@ -165,7 +163,7 @@ quiescent, or deadlocked settlement. It contains:
   credential, or ambient owner state.
 
 Owner-free replay independently reproduces scheduling, transition-limit, and
-CPN failure witnesses. Input-authority exceptions, owner exceptions or nominal
+CPN failure details. Input-authority exceptions, owner exceptions or nominal
 non-success, and output-authority failures are integrity- and
 correlation-checked durable assertions; replay does not claim to reproduce the
 external failure. A phase-inapplicable field is prohibited rather than left
@@ -173,11 +171,17 @@ ambiguous.
 
 ## Payload and owner boundary
 
-No event contains `WorkflowInlinePayload.payload` bytes. Compact payload
-witnesses retain only role, owner/type/schema/codec/representation identities,
+No event contains `WorkflowInlinePayload.payload` bytes. `PayloadMetadata`
+retains only role, owner/type/schema/codec/representation identifiers,
 media type, byte length, and SHA-256. Output and evidence bodies remain in the
 owner-controlled artifact boundary and are represented by exact
 `WorkflowDomainPayloadReference` values.
+
+The SDK module `firing_metadata` owns the firing digest domains, field order,
+validation of body-free metadata and limits. Both inline SDK records and
+`TaskRequested` / `FiringResultSummary` use `FiringMetadataHasher`. The service
+neither imports SDK-private validation helpers nor rebuilds SDK JSON. The
+existing SDK root, firing and payload export inventories are unchanged.
 
 Durable execution requires a nominal `WorkflowDurablePureTaskRuntime` extending
 the in-memory `WorkflowPureTaskRuntime`. It adds two operations equivalent to:
@@ -189,23 +193,25 @@ materialize_inputs_replay_safely(
 
 admit_success_idempotently(
     *, state, decision, request, result
-) -> WorkflowDurablePureAdmittedSuccess
+) -> AdmittedTaskOutputs
 ```
 
 The replay-safe materializer is side-effect-free and may be repeated for the
 same immutable state and decision. `TASK_REQUESTED` retains an exact request
-commitment: the SDK request identity, occurrence context, binding/firer
-identities, and compact input witnesses, but not input bytes. Recovery invokes
+commitment: the SDK request digest, occurrence context, binding digest, firer
+identifier and ordered input metadata, but not input bytes. Recovery invokes
 the replay-safe materializer, reconstructs the SDK request from the returned
-bytes, and requires exact witness and request-identity equality before invoking
+bytes, and requires exact metadata and request-digest equality before invoking
 the owner. Unavailable or changed bytes fail closed without owner invocation.
-The design does not claim that compact witnesses can reconstruct bytes.
+Metadata alone cannot reconstruct bytes.
 
-`WorkflowDurablePureAdmittedSuccess` contains ordered output references,
+`AdmittedTaskOutputs` contains ordered output references,
 ordered evidence references, and the external CPN output binding. Repeating the
 same occurrence with the exact same outputs and evidence returns the exact same
 record. Reusing an occurrence with changed bytes, metadata, roles, order, or
-cardinality fails closed.
+cardinality fails closed. `validate_payload_metadata()` checks positional
+schema, media type, byte count and digest, not artifact location. Repeat
+admission must compare the complete references, including their locators.
 
 This slice does not claim a transaction spanning the payload authority and run
 repository.
@@ -279,11 +285,18 @@ retry, changed append, or owner invocation.
 Every new concrete represented DPE-1 record subclasses Mothership
 `BaseTypedRecord`, calls `super().__post_init__()` exactly once, and reconstructs
 through public `from_mapping()`. This includes the run header, payload
-witnesses, request commitments, failure witnesses, variant payloads, common
-event envelope, admitted-success record, repository load/append results, and
-durable action results. Closed enums, service classes, ABCs, and intentionally
-nominal single-value identity wrappers are not represented records; identity
-wrappers still enforce exact bounded values and are identified explicitly.
+metadata, request and result summaries, failure details, variant payloads,
+event envelope, admitted outputs, repository load/append results, and durable
+action results. Closed enums, services, ABCs and nominal digest wrappers are
+not represented records. `EventDigest` and `RunHeaderDigest` each require
+exactly 64 lowercase hexadecimal characters.
+
+Python names distinguish caller identifiers (`run_id`), versioned content
+identifiers (`compiled_plan_id`) and bare digests (`request_digest`). These
+names do not change version 1 keys such as `run_identity`, `plan_identity`,
+`request_identity`, `failure_witness` or `identity`. The package-private
+`RecordHasher` hashes each record's `_digest_fields()` under its existing
+purpose label. `_mapping()` remains the Mothership serialization hook.
 
 The private event codec:
 
@@ -293,7 +306,7 @@ The private event codec:
 - encodes the initial marking through the existing canonical marking profile;
 - reconstructs CPN bindings through exact nominal value constructors;
 - re-encodes decoded events and requires byte equality;
-- derives event identity from a domain-separated canonical semantic preimage;
+- derives the event digest from a domain-separated canonical preimage;
 - retains no filesystem path, credential, registry object, callable, or owner
   payload body; and
 - uses an explicit maximum event size no greater than 64 MiB, with the concrete
@@ -314,13 +327,13 @@ Before resume or replay, the complete prefix must prove:
 5. retained routing selection and CPN firing equality;
 6. exact Task implementation-binding, occurrence, attempt, request-context,
    and run correlation;
-7. positional output/evidence witness and payload-reference correlation by
+7. positional output/evidence metadata and payload-reference correlation by
    schema, media type, SHA-256, and byte size;
 8. exact external-output binding and CPN refiring equality;
 9. no Task commit without its one pending request;
 10. no second scheduler, fired-transition set, queue, or Task index; and
 11. settlement consistent with the current marking and the phase-specific
-    failure-witness boundary: deterministic failures are reproduced, while
+    failure boundary: deterministic failures are reproduced, while
     external failures are integrity- and correlation-checked without a false
     reproduction claim.
 
@@ -358,11 +371,11 @@ claims, leases, queues, and worker ownership remain later work.
 
 ## Implementation checkpoints
 
-### DPE-1 — records, identities, codec, and repository ABC
+### DPE-1 — records, digests, codec, and repository ABC
 
-Add only durable typed records, compact witnesses, event variants and envelope,
+Add only durable typed records, compact metadata, event variants and envelope,
 canonical codec, nominal repository ABC, closed repository result records, and
-owner-mirrored focused tests. DPE-1 tests cover record invariants, identity
+owner-mirrored focused tests. DPE-1 tests cover record invariants, digest
 preimages, public `from_mapping()` reconstruction, canonical byte equality,
 closed discriminants, missing/unknown/duplicate fields, Boolean/integer
 confusion, unsupported versions, malformed bindings and markings, and
@@ -402,8 +415,8 @@ Verification must include:
 - routing-only and Task marking revision advancement;
 - cyclic execution bounded by the admitted transition limit;
 - pending request recovery with replay-safe rematerialization and the exact same
-  input witnesses, occurrence, attempt, binding, firer, and SDK request
-  identity, with mismatch failing before owner invocation;
+  input metadata, occurrence, attempt, binding, firer, and SDK request
+  digest, with mismatch failing before owner invocation;
 - output and evidence reference substitutions rejected at equal cardinality;
 - committed-step restart with no owner, input materialization, or output
   admission;

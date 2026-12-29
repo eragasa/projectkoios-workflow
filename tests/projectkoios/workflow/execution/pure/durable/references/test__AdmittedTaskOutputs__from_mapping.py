@@ -1,4 +1,4 @@
-"""Software verification of WorkflowDurablePureAdmittedSuccess bindings.
+"""Software verification of AdmittedTaskOutputs bindings.
 
 No owner admission, live firing or scientific validity is demonstrated.
 """
@@ -7,10 +7,10 @@ from __future__ import annotations
 
 import pytest
 from projectkoios.serialization import mapping_json, typed_values
-from projectkoios.workflow.execution.pure.durable import evidence
+from projectkoios.workflow.execution.pure.durable import references
 
 
-class TestWorkflowDurablePureAdmittedSuccess:
+class TestAdmittedTaskOutputs:
     """Reconstruct a nominal external binding without invoking a Task."""
 
     def _admission(
@@ -56,10 +56,8 @@ class TestWorkflowDurablePureAdmittedSuccess:
             mapping_json.TypedJsonMappingSerializer()
         )
         expected: bytes = codec.serialize(record=state)
-        admitted: evidence.WorkflowDurablePureAdmittedSuccess = (
-            evidence.WorkflowDurablePureAdmittedSuccess.from_mapping(
-                values=state
-            )
+        admitted: references.AdmittedTaskOutputs = (
+            references.AdmittedTaskOutputs.from_mapping(values=state)
         )
         assert codec.serialize(record=admitted.to_dict()) == expected
 
@@ -83,6 +81,6 @@ class TestWorkflowDurablePureAdmittedSuccess:
             Numerically equal lookalike that must not be coerced.
         """
         with pytest.raises(expected_exception=TypeError):
-            evidence.WorkflowDurablePureAdmittedSuccess.from_mapping(
+            references.AdmittedTaskOutputs.from_mapping(
                 values=self._admission(kind=kind, value=value)
             )

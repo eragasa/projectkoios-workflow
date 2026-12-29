@@ -8,7 +8,7 @@ from __future__ import annotations
 import pytest
 from projectkoios.serialization import typed_values
 from projectkoios.workflow.execution.pure import records
-from projectkoios.workflow.execution.pure.durable import evidence, payloads
+from projectkoios.workflow.execution.pure.durable import events, failures
 
 
 class TestRunSettled:
@@ -47,7 +47,7 @@ class TestRunSettled:
         Reconstruct literal evidence and check the nominal phase, public code
         and final marking. This cannot prove how many transitions fired.
         """
-        result: payloads.RunSettled = payloads.RunSettled.from_mapping(
+        result: events.RunSettled = events.RunSettled.from_mapping(
             values=self._exhaustion()
         )
         assert (
@@ -55,8 +55,8 @@ class TestRunSettled:
             is records.WorkflowPureResultKind.STEP_LIMIT_REACHED
         )
         assert result.failure_code == "transition_limit_reached"
-        assert result.failure_witness is not None
-        assert result.failure_witness.phase is evidence.FailurePhase.LIMIT
+        assert result.failure_details is not None
+        assert result.failure_details.phase is failures.FailurePhase.LIMIT
         assert result.final_marking_identifier.value == "end"
 
     @pytest.mark.parametrize(
@@ -82,6 +82,6 @@ class TestRunSettled:
             assertion intact. No digest check can mask this semantic failure.
         """
         with pytest.raises(expected_exception=ValueError):
-            payloads.RunSettled.from_mapping(
+            events.RunSettled.from_mapping(
                 values={**self._exhaustion(), field: substitute}
             )
