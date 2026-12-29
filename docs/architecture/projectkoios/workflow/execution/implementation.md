@@ -23,22 +23,28 @@ must not duplicate marking state or infer scheduling from retained history.
 
 ## Current maturity
 
-The effectful boundary currently implements EEA-3: the EEA-1 identity/history
-foundation, EEA-2 exact effectful-only plan admission and scheduling, plus pure
-retained replay and bounded one-transition coordination. Admission validates
-complete installed-profile compatibility and exact compiler route coverage. It
-rejects pure and child bindings. EEA-3 still does not implement concrete
-generic-history storage, an operation-owner adapter, reconciliation,
-cancellation, worker scheduling, or deployment composition.
+The effectful engine combines EEA-1 identities and history, EEA-2 plan
+admission and scheduling, and EEA-3 pure retained replay and one-transition
+coordination. Admission validates installed-profile compatibility and exact
+compiler route coverage. It rejects pure and child bindings.
+
+EEA-4 adds `TaskMethodPreparationResult` and `StartAuthorizationAdmitter` in
+`effectful/ports.py`. `effectful/engine.py` enforces the public-start checks
+and provides `WorkflowEffectfulOutcomeAdmission` for supplied retained records.
+No concrete history backend, owner adapter, reconciliation, cancellation,
+worker scheduling, or deployment composition is included.
 
 ## Evidence mapping
 
 - `tests/projectkoios/workflow/execution/pure/` verifies the pure boundary.
 - `tests/projectkoios/workflow/execution/effectful/` verifies EEA-1 records and
-  ports, EEA-2 plan/scheduling, and EEA-3 replay/engine behavior.
+  ports, EEA-2 plan/scheduling, EEA-3 replay/engine behavior, and EEA-4
+  preparation, authorization, restart fencing, and retained-outcome admission.
 - `tests/projectkoios/workflow/architecture/test__EffectfulExecutionEea3.py`
   verifies engine/replay documentation, exports, and policy boundaries.
+- `tests/projectkoios/workflow/architecture/test__EffectfulExecutionEea4.py`
+  checks admission exports and structural boundaries.
 - `python/tests/projectkoios/petrinet/cpn/binding/test__BindingState.py`
   verifies canonical CPN binding-state representation.
 
-Later EEA checkpoints require separate implementation and integration review.
+These checks do not exercise a concrete operation owner.

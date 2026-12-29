@@ -2,42 +2,42 @@
 
 ## Status and authority
 
-**Status: accepted Workflow-owner architecture; the current checkpoint implements EEA-3 execution/replay plus the Workflow-owned EEA-4 preparation, final-authorization, and retained-outcome admission slice.**
+**Status: Workflow execution and owner-neutral EEA-4 admission are merged.
+The References PDF-provision pilot is superseded. No successor is selected.**
 
 | Item | Exact value |
 | --- | --- |
 | Architecture base | `8126e7b4a96df00e0a4d1e8144e9b68ee5fc5309` |
 | Integrated EEA-1 baseline | merge `b0416f5acc6da80fe283bbaaf1d804349464bb40` |
 | Integrated EEA-2 baseline | merge `11b8b77dceced8f336c01ee8979b6fe82dd55019` |
+| Integrated EEA-3 engine and replay | merge `55071544bbecc698d6284ef8259993fea39d6957` |
+| Workflow EEA-4 admission | [PR #28](https://github.com/eragasa/projectkoios-workflow/pull/28), merge `314b5a80147b092bbcf82d4aa10dc141e01822bb` |
 | Runtime identity/history prerequisite | [Effectful runtime identity and history architecture](effectful_runtime_identity_and_history_architecture.md) |
 | Compiler/runtime acceptance | merge `d89fb49da4f670e2c8b5d6d25a00d9bafa881ac8` |
 | Pure Workflow execution | merge `8ec19745d4c2cb3ab56f918d98590bbc78ab4b99` |
 | Durable pure design | merge `8126e7b4a96df00e0a4d1e8144e9b68ee5fc5309` |
-| First owner fixture | References merge `ecfffa59d67b0c3d390bac4faba106ef43390373` |
+| Historical compiler fixture | References merge `ecfffa59d67b0c3d390bac4faba106ef43390373` |
 | Governing Mothership revision | `e04fd9a715f3cd8546186fec7fb07bbda41238b1` |
 
 This record defines the Workflow-owned engine boundary required to execute a
 compiler-emitted effectful root plan while preserving operation-owner authority.
-The current checkpoint implements the EEA-3 bounded engine and pure retained
-replay over the integrated EEA-2 plan and scheduler, plus the Workflow-owned
-EEA-4 contracts required before a concrete owner can be composed. Those
-contracts add nominal owner preparation disposition, an immediately evaluated
-non-effecting application-authorization port, the three-part public-start
-fence, and public complete-event admission for already-retained owner outcomes.
-The engine tests use a non-effecting in-memory host and authorization adapter.
+The [effectful execution package](../../architecture/projectkoios/workflow/execution/effectful/index.md)
+implements the generic contracts. Its engine tests use a non-effecting in-memory
+host and authorization adapter, not a product integration.
 This record authorizes no References integration, owner call, discovery,
 reconciliation, cancellation, real or synthetic effect, commit, push, pull
 request, merge, release, deployment, or adoption.
 
 ## Objective
 
-Add a separate effectful execution boundary that:
+The effectful execution boundary:
 
 - admits an exact `WorkflowCompiler` closure and declared root plan;
 - keeps the CPN marking as the sole scheduling truth;
 - uses the runtime identity and append-only history contract defined by the
   prerequisite architecture;
-- invokes one nominal owner host boundary only after durable intent linkage;
+- calls `start` only after direct intent linkage, pristine preparation, and
+  fresh application authorization;
 - validates and links owner-retained outcomes without classifying owner state;
 - advances the CPN only for an admitted `SUCCEEDED` outcome;
 - restarts and replays without repeating owner invocation; and
@@ -74,7 +74,7 @@ binding alias is introduced.
 
 ## Plan admission
 
-A future `WorkflowEffectfulPlan` is an immutable admitted view over the exact
+`WorkflowEffectfulPlan` is an immutable admitted view over the exact
 compiler-emitted closure. It retains the closure, exact root plan, compiled CPN,
 terminal place names, execution profile, and effectful binding index derived
 from the root plan.
@@ -117,10 +117,8 @@ enabler and binding selector. It classifies one selected binding as:
 - unsupported child Workflow boundary; or
 - structured scheduling failure.
 
-The first effectful implementation may extract the existing deterministic
-selection behavior into a shared private scheduling kernel, but it must preserve
-the public and semantic pure-only boundary. `SequentialCpnScheduler` may delegate
-to that kernel for pure plans; effectful execution must not instantiate
+`SequentialCpnScheduler` and `WorkflowEffectfulScheduler` delegate to the same
+private scheduling kernel. Effectful execution must not instantiate
 `WorkflowPurePlan`, call `WorkflowPureExecutor`, call `WorkflowPureReplay`, or
 make those classes accept effectful bindings.
 
@@ -158,8 +156,8 @@ byte-bound, witness, commitment, and identity agreement.
 ### Owner host
 
 One `TaskMethodHost` is configured for each exact compiler-emitted binding
-content identity. Its `implementation_binding` property must equal the admitted
-compiler binding, and its `owner_record_loader` property supplies exact retained
+content identity. Its `implementation_binding` must be the plan-owned object,
+not an equal reconstruction. Its `owner_record_loader` supplies exact retained
 record lookup. It is the sole host invocation boundary.
 
 The conceptual operations are:
@@ -169,9 +167,9 @@ The conceptual operations are:
   plus one closed owner disposition: newly registered pristine, duplicate or
   existing, prior start claim, prior effect entry, prior outcome, or
   indeterminate;
-- `start(retained_intent=...)`: perform at most one owner-controlled entry for
-  the retained attempt intent,
-  classify owner state under owner semantics, validate through the existing
+- `start(retained_intent=..., authorization_reference=...)`: perform at most
+  one owner-controlled entry for the retained attempt intent, classify owner
+  state under owner semantics, validate through the existing
   Workflow pure functions before append, retain immutable owner evidence, and
   return the exact retained outcome plus opaque owner reference; and
 - `OwnerRecordLoader.load_intent` and `load_outcome`: load an exact retained
@@ -228,9 +226,9 @@ One effectful occurrence proceeds in this order:
    construct and validate the exact SDK intent.
 8. Call owner `prepare`, which durably retains or observes the exact intent and
    returns the exact retained intent plus a closed durable owner disposition.
-9. Append `EFFECTFUL_INTENT_LINKED`. `IDEMPOTENT` or exact readback proves
-   retention but returns waiting because it does not identify which coordinator
-   created the fence.
+9. Append `EFFECTFUL_INTENT_LINKED`. Resolve `IDEMPOTENT`, `CONFLICT`, or
+   `INDETERMINATE` by exact-head readback. Even confirmed retention returns
+   waiting because readback cannot identify which caller created the fence.
 10. Continue toward entry only when this call received direct `APPENDED` and the
     owner disposition is `NEWLY_REGISTERED_PRISTINE`. Every duplicate, prior
     claim, prior entry, prior outcome, or indeterminate disposition returns
@@ -285,8 +283,8 @@ outcome. It never treats process death, timeout, repository conflict, or lease
 expiry as `KNOWN_NOT_APPLIED`.
 
 Workflow makes no automatic recovery claim for owner evidence lacking a generic
-outcome reference. Supplying or linking such evidence belongs to separately
-authorized future owner integration or reconciliation. Once generic history
+outcome reference. A separately authorized integration must supply that evidence;
+Workflow owns validation and generic history linkage. Once generic history
 retains an exact outcome reference, replay may load and validate that referenced
 record without invoking the owner.
 
@@ -311,7 +309,7 @@ owner payloads, or claim owner-state validation beyond the retained record.
 
 ## Result families and error separation
 
-The future engine returns a closed technical coordination family distinct from
+The engine returns a closed technical coordination family distinct from
 the five owner outcome values. Its settled variant retains exactly
 `COMPLETED`, `QUIESCENT`, `DEADLOCKED`, or `TRANSITION_LIMIT_REACHED`, using the
 same terminal-place and empty-marking semantics as current pure execution. The
@@ -391,42 +389,59 @@ possible owner entry.
 
 ## Implementation checkpoints
 
-Delivery remains ordered, and every protected repository or effect action
-requires its own authorization:
+The following checkpoints describe merged Workflow capabilities, not a sequence
+of pending integration approvals.
 
 ### EEA-1 — identities, generic history records, and nominal ports
 
-Implement only deterministic occurrence/attempt derivation, generic history
-records using the standard Mothership serialization boundary, nominal
-repository/loader/host ABCs, and focused literal-oracle tests. No scheduler,
-owner invocation, SQLite adapter, or joined pilot.
+EEA-1 introduced deterministic occurrence and attempt identities, generic
+history records using Mothership serialization, and nominal repository, loader,
+and host ABCs. It did not select a storage backend.
 
 ### EEA-2 — plan admission and the single shared scheduler kernel
 
-Implement exact effectful-plan admission and one private scheduling kernel while
-preserving the pure executor's public and semantic boundary. Prove that only one
-kernel imports the CPN enabler and selector and that effectful plans reject pure
-and child bindings.
+EEA-2 introduced exact effectful-plan admission and the shared private
+scheduling kernel. Effectful plans reject pure and child bindings. The pure
+executor remains pure-only.
 
 ### EEA-3 — effectful engine over a non-effecting fake host
 
-Implement routing, intent linkage, retained-outcome linkage, success CPN
-advancement, restart, and replay against a fake host that cannot execute a
-protected owner effect. Test crash partitions and every outcome. This checkpoint
-does not authorize the References host or synthetic owner effect.
+EEA-3 introduced bounded routing and effectful execution, intent and outcome
+linkage, success-only CPN advancement, restart, and pure retained replay.
+Non-effecting tests cover interruptions and all five owner outcomes.
 
-### EEA-4 — serial owner-integration admission program
+### EEA-4 — owner-neutral Workflow admission
 
-The first Workflow-owned slice adds nominal preparation disposition, final
-application-authorization admission, the three-part pre-start fence, and public
-complete-event admission for already-retained outcomes. It uses owner-free fakes
-and authorizes no owner call or effect.
+Workflow added the three checks before public `start` (steps 9–12 above) and
+`WorkflowEffectfulOutcomeAdmission` for evidence already retained by the owner.
+Workflow validates correlations, constructs the complete history event, and
+handles compare-and-append and exact-head readback. It neither discovers owner
+evidence nor issues grants. Application composition supplies the concrete
+repository and current-grant adapter; the owner rechecks state and authority at
+entry.
 
-Later serial slices remain separately authorized: References canonical source
-and owner adapters; Bootstrap configuration, repository, authorization adapter,
-and composition; joined pre-effect conformance; and only then a prospective
-request for one exact synthetic effect. No earlier slice implies authorization
-for a later one.
+## Superseded References pilot
+
+[References PR #44](https://github.com/eragasa/projectkoios-references/pull/44)
+reclassified the PDF-provision source, compiler selection, and pure runtime
+admission as compatibility evidence. [Bootstrap PR #34](https://github.com/eragasa/projectkoios-bootstrap/pull/34)
+closed `projectkoios.references.document.reference.intake.provide-pdf@1` to
+implementation, wiring, joined conformance, effect authorization, and execution
+(including synthetic effects). The [historical fixture](../projectkoios/workflow/effectful/compiler/runtime/owner/acceptance.md)
+remains useful for compiler checks, not as a route to `ProvideReferencePdf.provide`.
+
+The predecessor combined private PDF receipt and binding. A successor requires
+two separately accepted contracts:
+
+- References must define the neutral SourceAsset-link operation.
+- Applications must define private receipt custody and opaque pre-effect intent
+  lineage.
+
+Neither the Draft resolution query nor a fixture identity, alias, filename,
+citekey, title, or DOI resemblance establishes a link or selects an operation.
+A new Bootstrap composition review must use the exact accepted contracts.
+Implementation, joined conformance, independent review, and any prospective
+effect authorization remain separate gates.
 
 ## Validation requirements
 
@@ -473,8 +488,8 @@ This architecture does not:
 
 ## Required cross-owner review
 
-Before EEA-1, Workflow, Bootstrap, and the first operation owner must report no
-blocking finding on:
+The original pre-EEA-1 review criteria below remain relevant to any new
+integration. They do not constitute acceptance of an operation:
 
 1. exact runtime identity ownership and unchanged transport;
 2. separation of generic Workflow history from the owner attempt journal;

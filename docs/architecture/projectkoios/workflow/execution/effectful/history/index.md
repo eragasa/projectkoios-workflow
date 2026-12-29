@@ -12,6 +12,6 @@ payloads, owner evidence bodies, provider state, credentials, reconciliation,
 cancellation, and owner journals remain outside the event records.
 
 `RunHistory` validates retained facts by a pure fold. It does not select a new
-binding, invoke a canonical firer, query an owner, or mutate a repository. A
-future replay engine may compare deterministic refiring to retained success
-commits, but that behavior is outside EEA-1.
+binding, invoke a canonical firer, query an owner, or mutate a repository.
+[`WorkflowEffectfulReplay`](../replay/WorkflowEffectfulReplay/index.md) compares
+deterministic refiring with retained commits outside the history fold.

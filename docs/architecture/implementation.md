@@ -29,7 +29,7 @@ flowchart TD
 - canonical CPN architecture is under `projectkoios/petrinet/cpn/`;
 - Workflow compilation and SDK architecture is under
   `projectkoios/workflow/`;
-- pure execution and EEA-1 effectful execution architecture is under
+- pure execution and effectful execution through EEA-4 admission are under
   `projectkoios/workflow/execution/`;
 - `tests/test__ArchitectureDocumentation.py` checks repository-wide document
   structure; and

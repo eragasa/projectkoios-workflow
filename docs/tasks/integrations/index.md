@@ -73,13 +73,9 @@ from runtime adoption.
     [pure-firing vertical-slice](pure_firing_vertical_slice.md) release and
     worker-isolation gates.
 12. Pass the [broader SDK adoption gate](broader_adoption_gate.md).
-13. Use the
-    [References PDF-provision compiled-binding acceptance](../projectkoios/workflow/effectful/compiler/runtime/owner/acceptance.md)
-    as bounded generic compiler/runtime continuity evidence. Its unchanged
-    synthetic owner identities fail closed against canonical Workflow identity,
-    so it does not establish exact external-owner acceptance. Address the
-    [effectful integration gate](effectful_integration_gate.md) only when an
-    owner requests durable production effect orchestration.
+13. Retain the [References PDF-provision compiled-binding acceptance](../projectkoios/workflow/effectful/compiler/runtime/owner/acceptance.md)
+    as historical compiler/runtime compatibility evidence. The superseded pilot
+    is not a candidate for the [effectful integration gate](effectful_integration_gate.md).
 14. Reconstruct the missing current-contract capability through the bounded
     [pure Workflow execution Slice 1](pure_workflow_execution_slice_1.md).
     Keep the CPN marking as the sole scheduling truth, admit only pure Task
@@ -91,19 +87,14 @@ from runtime adoption.
     owner payload bodies, creating a second scheduler, or conflating repository
     failures with Workflow outcomes. Implement its DPE checkpoints only under
     separate authorization.
-16. Close the effectful occurrence, attempt, and generic-history ownership gap
-    through the documentation-only
-    [effectful runtime identity and history architecture](effectful_runtime_identity_and_history_architecture.md).
-    Workflow owns deterministic identity and history semantics; application
-    composition supplies one repository and explicit attempt authorization;
-    owner journals remain separate authorities.
-17. Use the documentation-only
-    [effectful Workflow execution architecture](effectful_workflow_execution_architecture.md)
-    to define one marking-driven scheduler, one nominal owner-host invocation
-    boundary, intent-before-entry ordering, retained-outcome replay, and
-    fail-closed crash behavior without extending the pure-only executor or
-    invoking an owner effect. Implement EEA checkpoints only under separate
-    authorization.
+16. EEA-1 established the [effectful runtime identity and history architecture](effectful_runtime_identity_and_history_architecture.md).
+    Workflow derives occurrence and attempt identities and owns generic history
+    semantics. Owner journals remain separate.
+17. The [effectful Workflow execution architecture](effectful_workflow_execution_architecture.md)
+    records merged plan admission and scheduling (EEA-2), bounded execution and
+    replay (EEA-3), and owner-neutral start and outcome admission (EEA-4).
+    No successor to the PDF pilot is selected. A new route requires separately
+    accepted References and Applications contracts and a new composition review.
 
 ## Existing evidence
 
