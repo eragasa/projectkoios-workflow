@@ -298,6 +298,20 @@ names do not change version 1 keys such as `run_identity`, `plan_identity`,
 `RecordHasher` hashes each record's `_digest_fields()` under its existing
 purpose label. `_mapping()` remains the Mothership serialization hook.
 
+The package-private `durable._codec.RunEventCodec` transports one event, not
+an entire stream. It adds no framing to the canonical typed JSON bytes. The
+64 MiB default ceiling includes the terminal newline. A smaller positive
+`maximum_event_bytes` tightens both directions to match a store's capacity.
+
+Before recursive JSON decoding, the codec limits each document to 16 nested
+containers (root included), 65,536 entries per array or object and 1,048,576
+structural units overall. Each container opening and each comma outside a
+string consumes one unit. This charges one unit per member of every nonempty
+container and one for each empty container, bounding even a dense collection
+of short arrays. The same scan applies independently to `initial_marking_json`
+after unescaping and before the marking decoder runs. The marking profile's
+16 MiB ceiling and all tighter field-specific limits still apply.
+
 The private event codec:
 
 - uses exact discriminants and exact per-variant fields;
