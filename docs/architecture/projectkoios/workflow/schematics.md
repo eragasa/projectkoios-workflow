@@ -42,13 +42,20 @@ flowchart TD
     PL --> PI
     PL --> EI
     EI --> IN
-    IN -. outside Workflow library .-> HO
+    IN --> G{Pristine preparation and direct intent-link append?}
+    G -->|no| WAIT[Stop before start]
+    G -->|yes| A{Current authorization admitted?}
+    A -. yes: host rechecks state and authority .-> HO
+    A -->|no| WAIT
     HO -. outcome .-> OU
     OU --> RP
     SW --> CW
 ```
 
-The library closes semantics and deterministic transitions. The selected restricted SNAKES adapter remains the candidate CPN firing engine under its existing dependency and production gates. Hosts own actual effects, storage, scheduling, and authority. Child Workflows remain separate compiled boundaries and are not represented as a third method-route enum value.
+Workflow schedules from the marking. Hosts own effects, operational scheduling,
+and entry checks. The restricted SNAKES adapter remains a candidate under its
+existing dependency and production gates. Child Workflows remain separate
+compiled boundaries, not a third method route.
 
 ```mermaid
 flowchart LR
@@ -66,14 +73,18 @@ flowchart LR
     B --> AP
     AP --> SK
     SK --> SD
-    B --> K
+    SD --> E[Bounded engine]
+    E --> K
     K --> H
     H --> C
-    H --> P
-    P -. repository and materializer .-> A
+    H --> R[Pure retained replay]
+    R --> E
+    E --> P
+    P -. repository, materializer and authorization .-> A
     P -. loader and sole host boundary .-> O
 ```
 
-This second view is the implemented EEA-2 boundary. Scheduling stops at an
-immutable decision. Dotted edges remain interfaces only; the current package
-does not fire the CPN for an effectful decision or execute an owner effect.
+The scheduler returns an immutable decision. The engine commits at most one
+routing or admitted-success transition per call. Replay validates retained
+history by deterministic refiring without owner invocation. Dotted edges denote
+interfaces, not installed application or owner adapters.

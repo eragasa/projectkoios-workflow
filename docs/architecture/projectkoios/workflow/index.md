@@ -57,11 +57,11 @@ calculator formats, extraction correctness, owner payloads, provider-specific
 resources, credentials, or publication decisions. Passing Workflow tests is
 software-verification evidence only.
 
-The current tree includes the EEA-2 effectful execution boundary under
-[`projectkoios.workflow.execution.effectful`](execution/effectful/). It owns
-semantic keys, compact generic history, exact effectful-only plan admission,
-one-observation scheduling classification, and nominal ports. The shared
-private kernel observes canonical enablement and selection, but no effectful run
-engine fires or invokes an owner. The
+[`projectkoios.workflow.execution.effectful`](execution/effectful/) admits
+exact compiler plans and uses the shared scheduling kernel. Its bounded engine
+can commit one routing or admitted-success transition per call. Public host
+start requires a directly appended intent link, pristine owner preparation,
+and fresh application authorization. Workflow can also admit supplied retained
+outcomes without calling the host. The
 [`projectkoios.workflow.execution` architecture](execution/) records the
 separation from pure execution and the exact current evidence boundary.

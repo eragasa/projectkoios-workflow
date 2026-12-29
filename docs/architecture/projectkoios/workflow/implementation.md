@@ -51,12 +51,14 @@ or persist the effect, schedule workers, mint authority, or implement
 owner-domain behavior. Completed outcomes replay without reinvocation;
 ambiguous outcomes prohibit automatic redispatch.
 
-The implemented EEA-3 package is documented under
-[`execution/effectful`](execution/effectful/). It provides deterministic
-semantic preimages, a pure append-only history fold, exact effectful-only plan
-admission, route-specific scheduling, pure retained replay, bounded
-one-transition coordination, and nominal repository/materializer/loader/host
-interfaces. The shared `_scheduling.py` kernel is the sole CPN enablement,
+[`execution/effectful`](execution/effectful/) provides deterministic semantic
+preimages, a pure append-only history fold, exact effectful-only plan admission,
+route-specific scheduling, pure retained replay, and bounded one-transition
+coordination. Its EEA-4 ports expose owner preparation and current application
+authorization. The engine enforces both before public start and owns complete
+generic event admission for supplied retained outcomes.
+
+The shared `_scheduling.py` kernel is the sole CPN enablement,
 selection, common outcome, and compiler-route classification authority for
 Workflow execution and development coordination. No repository backend,
 operation-owner adapter, reconciliation system, worker fleet, release, or

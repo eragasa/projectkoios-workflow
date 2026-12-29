@@ -14,7 +14,7 @@ flowchart LR
     KERNEL[execution._scheduling]
     PURE[execution.pure]
     EFFECT[effectful plan scheduler replay engine]
-    APP[Application-composed repository and materializer]
+    APP[Application repository, materializer and current authorization]
     OWNER[Owner-controlled host and journal]
 
     SRC --> COMP
@@ -30,9 +30,11 @@ flowchart LR
 ```
 
 The shared kernel only observes enablement and selection. Pure execution fires
-its admitted routes. EEA-3 effectful replay deterministically refires retained
-evidence, and its bounded engine may cross the dotted host boundary only after
-a committed intent link. No concrete owner is supplied.
+its admitted routes. Effectful replay deterministically refires retained
+evidence without invoking the host. Live `prepare` precedes intent linkage.
+Public `start` requires a direct `APPENDED` link, `NEWLY_REGISTERED_PRISTINE`
+preparation, and an immediately evaluated, exactly correlated `ADMITTED`
+result. The host independently rechecks state and authority at entry.
 
 ```mermaid
 flowchart TD

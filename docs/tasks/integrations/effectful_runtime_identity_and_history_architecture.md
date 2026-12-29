@@ -12,16 +12,16 @@
 | Pure Workflow execution | merge `8ec19745d4c2cb3ab56f918d98590bbc78ab4b99` |
 | Durable pure design | merge `8126e7b4a96df00e0a4d1e8144e9b68ee5fc5309` |
 | Governing Mothership revision | `e04fd9a715f3cd8546186fec7fb07bbda41238b1` |
-| First owner fixture | References merge `ecfffa59d67b0c3d390bac4faba106ef43390373` |
+| Historical compiler fixture | References merge `ecfffa59d67b0c3d390bac4faba106ef43390373` |
 
 This record assigns the generic runtime identity and history responsibilities
-integrated by EEA-1. It remains the prerequisite for later effectful execution
-checkpoints and authorizes no owner invocation, synthetic effect, later engine,
-release, deployment, or adoption.
+integrated by EEA-1. The [execution architecture](effectful_workflow_execution_architecture.md)
+records the merged EEA-2 through EEA-4 Workflow capabilities and the superseded
+References pilot. The fixture supplies no operational authority.
 
 ## Objective
 
-Close the currently caller-supplied occurrence and attempt gap without making
+Derive occurrence and attempt identities in Workflow without making
 Bootstrap or an operation owner the semantic authority for Workflow scheduling
 identities, and without making Workflow the owner of an operation owner's
 attempt journal.
@@ -45,12 +45,12 @@ The architecture establishes:
 | Workflow run identity | caller under the existing SDK contract | supplied once at run admission |
 | CPN scheduling and occurrence position | Workflow | the admitted marking and verified Workflow history prefix |
 | occurrence identity derivation | Workflow | the selected binding key's pure semantic operation |
-| permission to begin an effectful attempt | application and operation owner | an explicit opaque authorization reference admitted by the owner host |
+| permission to begin an effectful attempt | application and operation owner | explicit application grants and independent owner authority checks; `AuthorizationReference` is correlation only |
 | attempt ordinal and identity derivation | Workflow | the request commitment's pure semantic operation after authorization |
 | generic run-history semantics and fold | Workflow | one nominal repository selected for the run |
 | concrete generic history storage | application composition | exactly one repository adapter for the run stream |
 | owner start key, attempt journal, effect-entry evidence, and owner observations | operation owner | exactly one owner host and its durable journal |
-| application configuration, process lifecycle, and repository wiring | application owner | Bootstrap for the first joined pilot |
+| application configuration, process lifecycle, and repository wiring | application owner | reviewed application composition for an independently accepted operation |
 
 The application may transport identities produced by Workflow but may not
 invent, alias, rewrite, or regenerate them. The operation owner may correlate
@@ -155,7 +155,7 @@ The first implementation architecture uses these semantic events:
 | `RUN_ADMITTED` | fixes the run, closure, root plan, CPN, initial marking, repository authority, terminal places, transition bound, and contract version |
 | `ROUTING_COMMITTED` | records one deterministic routing selection, firing, and successor marking |
 | `EFFECTFUL_OCCURRENCE_SELECTED` | records one selected effectful binding against one predecessor marking and creates exactly one occurrence identity without changing the marking |
-| `EFFECTFUL_INTENT_LINKED` | records one authorized attempt under the retained occurrence: exact attempt, binding, pre-intent request commitment, SDK intent identity, authorization reference, and owner durable-intent reference before owner entry |
+| `EFFECTFUL_INTENT_LINKED` | records one prepared attempt under the retained occurrence: exact attempt, binding, pre-intent request commitment, SDK intent identity, authorization reference, and owner durable-intent reference before owner entry |
 | `EFFECTFUL_OUTCOME_LINKED` | records one owner-retained outcome identity, compact owner reference, exact existing outcome kind, and correlation validation |
 | `EFFECTFUL_SUCCESS_COMMITTED` | records success admission, CPN firing, and successor marking for the linked `SUCCEEDED` outcome |
 | `RUN_SETTLED` | records deterministic settlement from the current marking |
@@ -212,7 +212,8 @@ is a Workflow run or owner outcome.
 
 The repository validates one complete predecessor chain and cannot return a
 trusted suffix without the verified prefix. Indeterminate append is resolved by
-exact identity readback. Conflict requires reload and complete prefix
+readback of the complete proposed event as the current head, not a neighboring
+event. Conflict requires reload and complete prefix
 verification. Neither result authorizes effect invocation.
 
 Owner-retained intent and outcome records are loaded through one nominal
@@ -224,10 +225,12 @@ or owner-state inference by Workflow.
 
 ## Owner journal separation
 
-The owner host persists the exact intent in its own journal before effect entry.
-The generic history then links that retained owner intent before calling the
-host's sole invocation boundary. There is no transaction spanning the two
-repositories.
+Owner `prepare` retains or observes the exact intent in its journal and reports
+its durable disposition. Workflow links the intent in generic history. Public
+`start` requires a direct `APPENDED` acknowledgement in this call,
+`NEWLY_REGISTERED_PRISTINE` preparation, and an immediately evaluated, exactly
+correlated `ADMITTED` result from the application adapter. The owner rechecks
+state and authority at entry. No transaction spans the two repositories.
 
 If owner intent persistence succeeds but the generic link is indeterminate,
 execution stops and resolves the generic append by readback. It does not invoke
@@ -259,10 +262,11 @@ it never generates replacements. The rules are:
   for explicit attempt authorization; do not reschedule it as a new occurrence;
 - retained owner intent but no committed generic link: resolve the generic
   append before any possible owner invocation;
-- committed intent link but no outcome link: do not invoke again; load retained
-  owner evidence or stop for owner reconciliation;
-- retained owner outcome but no generic outcome link: revalidate and append the
-  exact link without owner invocation;
+- committed intent link but no outcome link: wait without automatic `start`,
+  authorization reuse, or discovery, even if the owner retained an outcome;
+- exact retained records supplied by a separately authorized integration:
+  `WorkflowEffectfulOutcomeAdmission` validates them and can append the complete
+  outcome event without owner invocation; this is not replay;
 - linked non-success: report the retained owner outcome and wait for separately
   authorized policy action;
 - linked success without success commit: reload the exact retained outcome,
@@ -311,7 +315,7 @@ This architecture does not:
 - itself implement records, repositories, schedulers, engines, or owner
   adapters;
 - choose SQLite or any other concrete generic-history backend;
-- move the References attempt journal into Workflow or Bootstrap;
+- move an operation owner's attempt journal into Workflow or Bootstrap;
 - create a queue, lease, worker fleet, dispatcher registry, or second scheduler;
 - define provider, storage, reconciliation, cancellation, or repair behavior;
 - permit owner effect execution or synthetic invocation;
@@ -321,8 +325,8 @@ This architecture does not:
 
 ## Required cross-owner review
 
-Before implementation, Workflow, the application-composition owner, and the
-first operation owner must confirm that:
+For any new integration, Workflow, the application-composition owner, and the
+operation owner must confirm that:
 
 1. Workflow-derived occurrence and attempt identities can be transported
    unchanged through the application and owner host;

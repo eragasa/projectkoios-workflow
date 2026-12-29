@@ -22,18 +22,19 @@ fired-transition set, lease, or worker fleet is introduced.
 - exact effectful-only compiler-plan admission and route classification;
 - deterministic effectful occurrence and attempt correlation;
 - generic Workflow history semantics;
-- validation of owner-retained intent and outcome correlation; and
+- validation of owner-retained records and complete outcome-event admission;
 - execution-facing nominal ports whose concrete adapters are owned elsewhere;
 - deterministic effectful retained replay without owner invocation; and
-- one-transition possible-entry ordering with intent linkage before owner start.
+- public host start only after direct intent-link append, pristine owner
+  preparation, and fresh, exactly correlated application authorization.
 
 ## Exclusions
 
 This boundary does not own operation payload semantics, credentials, provider
 clients, application deployment, owner journals, concrete effectful-history
-storage, or authority issuance. EEA-3 tests use a non-effecting host only.
-Integration of a real or synthetic operation owner remains the separately
-authorized EEA-4 checkpoint.
+storage, or authority issuance. EEA-4 admission is owner-neutral. The tests
+use non-effecting hosts and authorization adapters; they establish neither
+operational integration nor permission to invoke an owner.
 
 See [schematics](schematics.md), [implementation](implementation.md), and the
 [effectful execution architecture](effectful/index.md).

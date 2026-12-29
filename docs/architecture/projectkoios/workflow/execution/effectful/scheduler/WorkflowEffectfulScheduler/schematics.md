@@ -4,7 +4,7 @@
 
 ```mermaid
 sequenceDiagram
-    participant E as EEA-3 future engine
+    participant E as WorkflowEffectfulEngine or WorkflowEffectfulReplay
     participant S as WorkflowEffectfulScheduler
     participant K as Shared scheduling kernel
     participant P as WorkflowEffectfulPlan
@@ -17,5 +17,6 @@ sequenceDiagram
     S-->>E: immutable closed decision
 ```
 
-The future engine reference shows the intended consumer only; EEA-2 implements
-no engine loop, history append, firing, or owner invocation.
+Live execution and retained replay use the same scheduling decision contract.
+The scheduler itself never appends history, fires a transition, or invokes an
+owner.

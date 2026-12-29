@@ -3,7 +3,7 @@
 - Task reference:
   `projectkoios.tasks.workflow.effectful.compiler.runtime.owner.acceptance#validate-references-pdf-provision-compiled-binding`
 - Owner repository: `projectkoios-workflow`
-- Status: **completed local acceptance candidate**
+- Status: **completed Workflow compatibility evidence; execution pilot superseded**
 - Workflow base: `d4d9739a4c38f3516cbf616c8c671638e99e78cd`
 - Mothership policy and dependency revision:
   `e04fd9a715f3cd8546186fec7fb07bbda41238b1`
@@ -13,6 +13,19 @@
   `8c71adce85d772797330fd81bfd466c90dc9ceae`
 - References task context:
   `task-context:sha256:321d5867936be4d151fa3cf7fbfc918dc458400bd346814b8d396c3d86b2e2d2`
+
+## Scope after pilot closure
+
+This record concerns the historical `ecfffa59` capture, not a current product
+operation. [References PR #44](https://github.com/eragasa/projectkoios-references/pull/44)
+(merge `e66425151fe1333a2ddb6f0d21e95bd1dc465c9a`) marked the later References
+Task `projectkoios.tasks.references.workflows.documents.pdf.provision` version
+`0.5.0` **Superseded**. Its compiler-canonical source, selection, and pure
+runtime checks do not change this capture or its rejection oracle.
+[Bootstrap PR #34](https://github.com/eragasa/projectkoios-bootstrap/pull/34)
+(merge `3e562620d9e572d3df20c74c6451ca5fc47d500b`) closed the execution pilot.
+Neither fixture establishes a neutral SourceAsset link, grants authority, or
+selects a successor.
 
 ## Objective
 
@@ -90,10 +103,8 @@ modify References.
 
 Therefore the result establishes exact descriptor/manifest semantic continuity
 through a canonical compiler-emitted binding, but it does not establish exact
-selection of the merged external-owner fixture. Any owner-side replacement of
-the synthetic identities or manual binding requires separate References
-authorization and remains optional consumer acceptance rather than a mandatory
-Workflow dependency.
+selection of the captured external-owner fixture. The mismatch is an expected
+negative case, not a request to replace identities or wire an owner host.
 
 ## Software verification
 
@@ -110,7 +121,7 @@ The bounded acceptance verifies:
 - retained-result replay without owner invocation; and
 - occurrence and attempt substitution rejection.
 
-Final local validation at the committed candidate:
+Historical local validation at the committed acceptance candidate:
 
 - focused compiler/runtime acceptance: 12 passed;
 - full Workflow service suite: 387 passed;
@@ -145,7 +156,7 @@ acceptance, release readiness, or production operation.
 
 ## Owner boundary
 
-References remains the sole owner of `ProvisionSemantics`, literal owner-state
+In the predecessor fixture, References owned `ProvisionSemantics`, literal owner-state
 classification, durable state, atomic effect entry, authority revalidation,
 query-only observation, backend composition, repair policy, cancellation
 evidence, and `ProvideReferencePdf.provide()` execution. Workflow retains only
@@ -154,7 +165,8 @@ redispatch semantics.
 
 ## Stop conditions and non-goals
 
-This task stops at one local Workflow commit. It does not authorize or perform:
+The original acceptance scope stopped at one local Workflow commit. It did not
+authorize or perform:
 
 - `ProvideReferencePdf.provide()` or another external effect;
 - a References, Mothership, or Bootstrap mutation;

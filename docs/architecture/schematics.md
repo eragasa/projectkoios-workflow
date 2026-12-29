@@ -18,7 +18,7 @@ flowchart TD
     COMP[compilation]
     EXEC[execution]
     PURE[pure]
-    EFFECT[effectful EEA-1]
+    EFFECT[effectful execution and admission]
     RUNTIME[runtime compatibility]
     PER[persistence]
 

@@ -36,11 +36,16 @@ The unreleased candidate now has bounded software evidence for:
   `SUCCEEDED`, `FAILED_AFTER_APPLY`, and `AMBIGUOUS`;
 - [x] exact plan-binding, intent, occurrence, and attempt correlation;
 - [x] deterministic replay from retained outcomes without host reinvocation;
-- [x] admission of only `SUCCEEDED` to the declared CPN result; and
-- [x] proof that `AMBIGUOUS` blocks automatic redispatch and cannot fabricate a
-  success.
+- [x] admission of only `SUCCEEDED` to the declared CPN result;
+- [x] blocking automatic redispatch and success admission for `AMBIGUOUS`;
+- [x] bounded execution with a non-effecting host: public `start` requires a
+  direct intent-link `APPENDED`, `NEWLY_REGISTERED_PRISTINE` preparation, and
+  immediate, exactly correlated `ADMITTED` authorization; and
+- [x] pure validation of supplied retained outcomes and Workflow-owned complete
+  event construction, compare-and-append, and exact-head readback.
 
-These checks establish candidate software behavior only. The
+These checks establish [Workflow software behavior](effectful_workflow_execution_architecture.md)
+only. They do not supply a concrete adapter, grant, or owner journal. The
 [References PDF-provision compiled-binding acceptance](../projectkoios/workflow/effectful/compiler/runtime/owner/acceptance.md)
 adds bounded evidence that `WorkflowCompiler` can emit a binding for a canonical
 Workflow source using the exact captured References descriptor and manifest
@@ -58,10 +63,23 @@ installation verifies that source integration. Its additive repository Task
 transcript projection grants no effect, host, or deployment authority and does
 not close any host-adoption gate.
 
+## Superseded PDF-provision pilot
+
+[References PR #44](https://github.com/eragasa/projectkoios-references/pull/44)
+retained the predecessor as compatibility evidence. [Bootstrap PR #34](https://github.com/eragasa/projectkoios-bootstrap/pull/34)
+closed the pilot, including implementation, joined conformance, authorization,
+and synthetic or real execution. The checklist below cannot reopen it. A new
+route requires separately accepted References and Applications contracts and
+new composition review; neither compilation nor reference resolution selects a
+successor.
+
 ## Host-adoption gate
 
-Every consuming host remains responsible for proving its own operational
-contract before executing an effectful intent:
+For an independently accepted operation, application composition must supply
+reviewed configuration, grants, current-authorization and history adapters,
+wiring, lifecycle, containment, and safe status projection. An opaque
+`AuthorizationReference` is not a grant. The operation owner must demonstrate
+its own operational contract before effect execution:
 
 - [ ] Persist the exact intent before external invocation.
 - [ ] Define provider start-key derivation and collision behavior.
