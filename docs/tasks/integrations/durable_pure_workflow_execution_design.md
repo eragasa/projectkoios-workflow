@@ -249,18 +249,36 @@ applies to an effectful method.
 
 ## Repository boundary
 
-`WorkflowPureRunRepository` is a nominal ABC with exactly two semantic
-operations:
+`RunRepository` is a nominal ABC with exactly two semantic operations:
 
-- `load(*, run_identity) -> WorkflowPureRunLoadResult`; and
-- `append(*, event, expected_event_identity) -> WorkflowPureRunAppendResult`.
+- `load(*, run_id) -> RunLoadResult`; and
+- `append(*, event, expected_predecessor_digest) -> RunAppendResult`.
 
 Load outcomes are `LOADED`, `ABSENT`, `INCOMPATIBLE`, `CORRUPT`,
 `INDETERMINATE`, and `ERROR`. Append outcomes are `APPENDED`, `IDEMPOTENT`,
 `CONFLICT`, `INDETERMINATE`, and `ERROR`.
 
-Only successful outcomes carry trusted events. Repository failures never become
+`durable.repository` defines the ABC and its two immutable result types.
+`RunLoadResult` has exactly `outcome` and `events`. `LOADED`
+requires a nonempty tuple from `RUN_STARTED` through the observed head in
+ascending order. All other outcomes require an empty tuple, even if the
+adapter could decode part of a damaged stream. `RunAppendResult` has exactly
+`outcome` and `event`. `APPENDED` and `IDEMPOTENT` require the exact proposed
+event; all other outcomes require explicit null. Reject a prohibited event
+before interpreting its fields or version. Both records use lowercase
+outcome labels. Repository failures never become
 `WorkflowPureResultKind.FAILED`.
+
+The public operations check the requested SDK run identifier and the expected
+predecessor `EventDigest` (`None` only for admission). A proposal inconsistent
+with its own predecessor is invalid before storage; a different stored head is
+a conflict. Adapters implement the protected `_load` and `_append` hooks, not
+the checked entry points. Neither operation retries or performs implicit
+readback. Load results check structural links, counters, pending-request
+correlation, transition limits and settlement position. Scheduler failures
+can still occur at exhaustion. The executor's `unsupported_scheduling_decision`
+fallback requires remaining budget even though it uses selection evidence.
+Only later replay can establish that scheduling and CPN firing were correct.
 
 `SQLiteWorkflowPureRunRepository` privately composes the exact concrete
 `SQLiteAtomicRevisionStore`. The new durable executor and repository interfaces

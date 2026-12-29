@@ -30,6 +30,7 @@ from projectkoios.workflow.sdk.workflow import identities
 __all__ = (
     "EventKind",
     "EventPayload",
+    "MAX_EVENTS",
     "RoutingCommitted",
     "TaskCommitted",
     "RunSettled",
@@ -37,7 +38,7 @@ __all__ = (
 )
 
 # At most one request and one commit per firing, plus start and settlement.
-_MAX_EVENTS: int = 2 * header.MAX_TRANSITIONS + 2
+MAX_EVENTS: int = 2 * header.MAX_TRANSITIONS + 2
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
@@ -228,7 +229,7 @@ class TaskCommitted(records.BaseTypedRecord):
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
 class RunSettled(records.BaseTypedRecord):
-    """Preserve the pure executor's terminal classification without
+    """Retain the terminal classification without advancing the marking.
 
     Parameters
     ----------
@@ -417,7 +418,7 @@ class RunEvent(records.BaseTypedRecord):
             <= self.committed_task_count
             <= self.marking_revision
             <= header.MAX_TRANSITIONS
-            and 0 <= self.event_ordinal < _MAX_EVENTS
+            and 0 <= self.event_ordinal < MAX_EVENTS
         ):
             raise ValueError("event position outside durable bounds")
         self._validate_event_position()
@@ -483,12 +484,7 @@ class RunEvent(records.BaseTypedRecord):
             if (
                 details is not None
                 and self.marking_revision == header.MAX_TRANSITIONS
-                and details.phase
-                not in (
-                    failures.FailurePhase.ENABLEMENT,
-                    failures.FailurePhase.SELECTION,
-                    failures.FailurePhase.LIMIT,
-                )
+                and details.requires_transition_budget
             ):
                 raise ValueError("work attempted after the transition limit")
             if details is not None and details.request_event_digest is not None:

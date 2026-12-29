@@ -305,7 +305,9 @@ class TestRunEvent:
             "firing_identity": None,
             "admission": None,
         }
-        if phase == "routing":
+        if phase == "selection":
+            details["selection_identity"] = "a" * 64
+        elif phase == "routing":
             details["firing_identity"] = "a" * 64
         elif phase == "input":
             details["implementation_binding_identity"] = (
@@ -344,6 +346,12 @@ class TestRunEvent:
                 id="route-after-cap",
             ),
             pytest.param(
+                "selection",
+                "unsupported_scheduling_decision",
+                "6267c5bbd1a15975bd3c106fc0c2746cf7c49ca398b646133f3db4c642fc2a83",
+                id="executor-fallback-after-cap",
+            ),
+            pytest.param(
                 "input",
                 "input_materialization_error",
                 "b48b545142e34c493d2653d327c827ca4e7715312bd3f380f57da934d60fe6e7",
@@ -359,7 +367,7 @@ class TestRunEvent:
         Parameters
         ----------
         phase, code
-            Locally valid failure that presupposes another transition attempt.
+            Failure reachable only after the executor's budget check.
         digest
             SHA-256 of the literal event preimage, calculated independently
             with sorted, indented JSON so no stale digest causes rejection.

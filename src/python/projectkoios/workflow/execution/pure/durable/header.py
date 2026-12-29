@@ -174,6 +174,18 @@ class RunHeader(records.BaseTypedRecord):
             maximum_transition_count=maximum_transition_count,
         )
 
+    @property
+    def maximum_event_count(self) -> int:
+        """Bound the entire stream using this run's admitted firing budget.
+
+        Returns
+        -------
+        int
+            Start and settlement plus at most one request and one commit
+            per permitted firing, independent of graph size and cycles.
+        """
+        return 2 * self.maximum_transition_count + 2
+
     def _digest_fields(self) -> _field_reader.RecordMapping:
         """Return the semantic preimage, committing to marking bytes by hash.
 

@@ -25,6 +25,8 @@ from projectkoios.workflow.sdk.workflow import identities as workflow_ids
 
 __all__ = ("FailurePhase", "ExecutionFailureDetails")
 
+_UNSUPPORTED_DECISION: str = "unsupported_scheduling_decision"
+
 
 class FailurePhase(enums.StrWireEnum):
     """Distinguish reproducible CPN failures from external assertions."""
@@ -170,6 +172,21 @@ class ExecutionFailureDetails(records.BaseTypedRecord):
                 raise ValueError("output failure requires owner success")
         self._validate_failure_code()
 
+    @property
+    def requires_transition_budget(self) -> bool:
+        """Return whether the executor must pass its limit check first.
+
+        Returns
+        -------
+        bool
+            False for scheduler failures and limit classification. The
+            executor handles an unsupported decision only after checking
+            the budget, although it retains selection evidence too.
+        """
+        if self.phase is FailurePhase.SELECTION:
+            return self.code == _UNSUPPORTED_DECISION
+        return self.phase not in (FailurePhase.ENABLEMENT, FailurePhase.LIMIT)
+
     def _validate_failure_code(self) -> None:
         """Allow only public executor codes for the retained phase."""
         allowed: set[str]
@@ -215,7 +232,7 @@ class ExecutionFailureDetails(records.BaseTypedRecord):
                         "route:pure_binding_missing",
                         "route:unsupported:effectful_task",
                         "route:unsupported:child_workflow",
-                        "unsupported_scheduling_decision",
+                        _UNSUPPORTED_DECISION,
                     }
                 )
             case FailurePhase.ROUTING | FailurePhase.TASK_FIRING:
