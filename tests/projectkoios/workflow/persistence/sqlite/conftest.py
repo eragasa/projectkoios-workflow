@@ -85,6 +85,7 @@ def populated_store(
     params=[
         pytest.param("missing_head", id="revisions-without-head"),
         pytest.param("dangling_head", id="head-without-target"),
+        pytest.param("non_tip_head", id="retained-successor"),
     ]
 )
 def damaged_store(
@@ -99,7 +100,7 @@ def damaged_store(
     populated_store
         Private two-revision history for this test only.
     request
-        Select deletion or an invalid target independently of the store.
+        Delete the head or redirect it to a missing or superseded revision.
 
     Returns
     -------
@@ -116,10 +117,14 @@ def damaged_store(
                 "DELETE FROM heads WHERE stream_identity = 'stream:a'"
             )
         else:
-            assert diagnostic == "dangling_head"
+            target: str = {
+                "dangling_head": "rev:missing",
+                "non_tip_head": "rev:first",
+            }[diagnostic]
             cursor = connection.execute(
-                "UPDATE heads SET revision_identity = 'rev:missing' "
-                "WHERE stream_identity = 'stream:a'"
+                "UPDATE heads SET revision_identity = ? "
+                "WHERE stream_identity = 'stream:a'",
+                (target,),
             )
         assert cursor.rowcount == 1
         connection.commit()

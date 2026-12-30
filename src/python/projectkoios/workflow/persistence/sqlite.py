@@ -164,8 +164,8 @@ class SQLiteAtomicRevisionStore:
         tuple of RevisionReadResult and str or None
             Only FOUND includes a key. The envelope checksum covers the key;
             the caller still verifies its application-specific derivation.
-            A missing or dangling head in a retained stream is CORRUPT, not
-            ABSENT. Explicit reads do not consult the head.
+            A retained stream with a missing, dangling or superseded head is
+            CORRUPT. Explicit reads do not consult the head.
 
         Raises
         ------
@@ -226,6 +226,7 @@ class SQLiteAtomicRevisionStore:
                     "invalid_revision_identity",
                     "invalid_revision_payload",
                     "missing_head",
+                    "non_tip_head",
                     "payload_limit",
                 }
                 else RevisionReadStatus.ERROR
@@ -270,7 +271,7 @@ class SQLiteAtomicRevisionStore:
             phase = "compare"
             connection.execute("BEGIN IMMEDIATE")
             transaction_open = True
-            # Neither an old receipt nor a fresh root may mask a broken head.
+            # Neither an old receipt nor a new append may mask a broken head.
             observed_head = self._head_revision_id(
                 connection=connection, stream=commit.candidate.stream_identity
             )
@@ -400,7 +401,8 @@ class SQLiteAtomicRevisionStore:
         Raises
         ------
         _StoreFault
-            A head is malformed, lacks a target or is missing despite history.
+            The retained stream's head is missing, malformed, dangling or
+            already has a successor in that stream.
         """
         head = connection.execute(
             "SELECT h.revision_identity, r.revision_identity FROM heads AS h "
@@ -422,6 +424,14 @@ class SQLiteAtomicRevisionStore:
             raise _StoreFault("invalid_head")
         if target is None:
             raise _StoreFault("dangling_head")
+        # A rewound pointer can satisfy the foreign key but expose old work.
+        successor = connection.execute(
+            "SELECT 1 FROM revisions WHERE stream_identity = ? "
+            "AND predecessor_revision_identity = ? LIMIT 1",
+            (stream, revision_id),
+        ).fetchone()
+        if successor is not None:
+            raise _StoreFault("non_tip_head")
         return revision_id
 
     def _connect(self) -> sqlite3.Connection:

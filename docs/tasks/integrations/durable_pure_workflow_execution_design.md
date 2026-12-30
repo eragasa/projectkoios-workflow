@@ -280,11 +280,33 @@ can still occur at exhaustion. The executor's `unsupported_scheduling_decision`
 fallback requires remaining budget even though it uses selection evidence.
 Only later replay can establish that scheduling and CPN firing were correct.
 
-`SQLiteWorkflowPureRunRepository` privately composes the exact concrete
-`SQLiteAtomicRevisionStore`. The new durable executor and repository interfaces
-do not depend on the existing `AtomicRevisionStore` protocol. Each event is one
-opaque revision whose revision and idempotency identities derive from the exact
-event identity.
+`durable.sqlite_repository.SQLiteRunRepository` privately composes the exact
+concrete `SQLiteAtomicRevisionStore`. The new durable executor and repository
+interfaces do not depend on the existing `AtomicRevisionStore` protocol. The
+store's `max_payload_bytes` sets the codec's inclusive limit. The default
+store accepts 1 MiB; configure 64 MiB for the full version-one profile.
+Larger capacities are rejected before opening the database.
+
+The version-one SQLite coordinates are:
+
+- Stream: `projectkoios.workflow.durable-pure.run:1:` followed by the
+  `RecordHasher` digest for domain suffix `run-stream:1` and the sole state
+  field `run_identity` containing the caller's run identifier. A changed
+  admission therefore targets the same stream.
+- Revision and predecessor: the bare event and predecessor digests, with
+  an absent predecessor only for the first revision.
+- Schema: `projectkoios.workflow.durable-pure.event:1`.
+- Content: lowercase SHA-256 of the complete canonical event bytes.
+- Global idempotency key: `projectkoios.workflow.durable-pure.append:1:`
+  followed by the bare event digest.
+
+Append encodes locally and submits one compare-and-append. It checks the
+returned stream, key and entire acknowledged revision. An exact historical
+repeat is idempotent even after the head advances; it never rewinds the head.
+Acknowledgement does not certify a valid prefix. Load selects the head once,
+then follows only explicit predecessors checked against decoded envelopes.
+Ordinals must decrease by one on each backward step. The complete sequence is
+validated in forward order before any events are returned.
 
 The concrete store's `read_with_idempotency_key(*, request)` returns the
 ordinary `RevisionReadResult` and the key from the same checksum-verified row.

@@ -17,7 +17,7 @@ class TestSQLiteAtomicRevisionStore:
         argnames="replay",
         argvalues=[
             pytest.param(True, id="exact-historical-retry"),
-            pytest.param(False, id="different-initial-revision"),
+            pytest.param(False, id="fresh-revision-and-key"),
         ],
     )
     def test__commit__broken_head__rejects_without_repair(
@@ -36,18 +36,28 @@ class TestSQLiteAtomicRevisionStore:
         initial_commit
             Original candidate whose idempotency key is still present.
         replay
-            Retry the exact proposal or attempt a new root with a fresh key.
+            Retry the exact proposal or attempt a fresh write. For a rewound
+            head, explicitly name it as parent of a competing successor.
         """
         database, diagnostic = damaged_store
         proposal: store.RevisionCommit = initial_commit
         if not replay:
+            parent: str | None = (
+                "rev:first" if diagnostic == "non_tip_head" else None
+            )
             proposal = store.RevisionCommit(
-                expected_revision_identity=None,
+                expected_revision_identity=parent,
                 candidate=dataclasses.replace(
-                    initial_commit.candidate, revision_identity="rev:new"
+                    initial_commit.candidate,
+                    revision_identity="rev:new",
+                    predecessor_revision_identity=parent,
                 ),
                 idempotency_identity="receipt:green",
             )
+        with contextlib.closing(
+            sqlite3.connect(database=database.database_path)
+        ) as connection:
+            before: tuple[str, ...] = tuple(connection.iterdump())
         result: store.RevisionCommitResult = database.commit(commit=proposal)
         assert result.status is store.RevisionCommitStatus.ERROR
         assert result.diagnostics == (diagnostic,)
@@ -63,8 +73,14 @@ class TestSQLiteAtomicRevisionStore:
                 ("rev:first", "receipt:indigo"),
                 ("rev:second", "receipt:amber"),
             ]
-            assert connection.execute(
-                "SELECT revision_identity FROM heads"
-            ).fetchall() == (
-                [] if diagnostic == "missing_head" else [("rev:missing",)]
+            assert (
+                connection.execute(
+                    "SELECT revision_identity FROM heads"
+                ).fetchall()
+                == {
+                    "missing_head": [],
+                    "dangling_head": [("rev:missing",)],
+                    "non_tip_head": [("rev:first",)],
+                }[diagnostic]
             )
+            assert tuple(connection.iterdump()) == before

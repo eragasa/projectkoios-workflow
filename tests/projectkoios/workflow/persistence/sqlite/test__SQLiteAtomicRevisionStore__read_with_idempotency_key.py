@@ -112,7 +112,7 @@ class TestSQLiteAtomicRevisionStore:
         Parameters
         ----------
         damaged_store
-            Missing or dangling pointer and the expected integrity diagnostic.
+            Missing, dangling or superseded pointer and expected diagnostic.
         """
         database, diagnostic = damaged_store
         result, key = database.read_with_idempotency_key(

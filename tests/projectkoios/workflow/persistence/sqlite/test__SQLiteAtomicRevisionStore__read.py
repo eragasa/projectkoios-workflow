@@ -21,7 +21,7 @@ class TestSQLiteAtomicRevisionStore:
         Parameters
         ----------
         damaged_store
-            Retained rows with a missing or dangling head and expected code.
+            Missing, dangling or superseded pointer and expected code.
         """
         database, diagnostic = damaged_store
         result: store.RevisionReadResult = database.read(
@@ -34,6 +34,43 @@ class TestSQLiteAtomicRevisionStore:
         assert result.status is store.RevisionReadStatus.CORRUPT
         assert result.revision is None
         assert result.diagnostics == (diagnostic,)
+
+    def test__read__other_stream_successor__preserves_local_tip(
+        self,
+        *,
+        populated_store: sqlite.SQLiteAtomicRevisionStore,
+        initial_commit: store.RevisionCommit,
+    ) -> None:
+        """A successor in a different stream cannot invalidate a local head.
+
+        Parameters
+        ----------
+        populated_store
+            Stream A contains rev:first followed by rev:second.
+        initial_commit
+            Use the same revision name as stream B's only row, under its own
+            global key. Only stream A has a successor to this revision.
+        """
+        other: store.RevisionCommit = dataclasses.replace(
+            initial_commit,
+            candidate=dataclasses.replace(
+                initial_commit.candidate, stream_identity="stream:b"
+            ),
+            idempotency_identity="receipt:violet",
+        )
+        assert (
+            populated_store.commit(commit=other).status
+            is store.RevisionCommitStatus.COMMITTED
+        )
+        result: store.RevisionReadResult = populated_store.read(
+            request=store.RevisionReadRequest(
+                request_identity="read:isolated",
+                stream_identity="stream:b",
+                selector=store.RevisionSelector.LATEST,
+            )
+        )
+        assert result.status is store.RevisionReadStatus.FOUND
+        assert result.revision == other.candidate
 
     def test__read__foreign_target__cannot_supply_a_dangling_head(
         self,
