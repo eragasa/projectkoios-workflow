@@ -1,0 +1,481 @@
+"""Replay one complete durable pure run prefix without owner or write access.
+
+The repository establishes envelope continuity. This fold checks the retained
+claims against the compiler plan, actual markings and canonical CPN firings.
+External failures are correlated assertions, not independently reproduced.
+"""
+
+from __future__ import annotations
+
+from typing import final
+
+from projectkoios.petrinet.cpn import markings
+from projectkoios.petrinet.cpn.binding import state as bindings
+from projectkoios.petrinet.cpn.firing.result import record
+from projectkoios.workflow.execution.pure import correlation, records, scheduler
+from projectkoios.workflow.execution.pure import firing as transitions
+from projectkoios.workflow.execution.pure.durable import (
+    descriptor,
+    errors,
+    events,
+    failures,
+    firing,
+    header,
+    observations,
+    references,
+    state,
+)
+from projectkoios.workflow.execution.pure.durable import repository as storage
+from projectkoios.workflow.sdk.workflow import identities
+
+__all__ = ("RunReplay",)
+
+
+@final
+class RunReplay:
+    """Reconstruct a compact observation from one checked repository load.
+
+    Parameters
+    ----------
+    repository
+        Nominal run repository. Replay uses only its checked load operation.
+    """
+
+    __slots__ = ("_repository",)
+
+    def __init__(self, *, repository: storage.RunRepository) -> None:
+        """Require a nominal repository rather than a load-shaped object.
+
+        Parameters
+        ----------
+        repository
+            The source of complete structural prefixes.
+        """
+        # A virtual ABC registration or a reported __class__ does not inherit
+        # the checked load operation that establishes structural continuity.
+        if storage.RunRepository not in type(repository).__mro__:
+            raise TypeError("expected a RunRepository")
+        self._repository: storage.RunRepository = repository
+
+    def replay(
+        self,
+        *,
+        plan: records.WorkflowPurePlan,
+        run_id: identities.WorkflowRunIdentity,
+    ) -> observations.RunObservation:
+        """Verify from admission through the observed head, without retry.
+
+        Parameters
+        ----------
+        plan, run_id
+            Caller-supplied immutable compiler admission and stream key.
+            The initial marking and transition limit come from the stream.
+
+        Returns
+        -------
+        RunObservation
+            Only a completely verified prefix carries progress. An unanswered
+            request and a final marking without settlement are both in progress.
+
+        Raises
+        ------
+        TypeError
+            A caller argument has the wrong nominal type.
+        """
+        if type(plan) is not records.WorkflowPurePlan:
+            raise TypeError("expected an exact pure plan")
+        if type(run_id) is not identities.WorkflowRunIdentity:
+            raise TypeError("expected an exact run identifier")
+        loaded = self._repository.load(run_id=run_id)
+        if loaded.outcome is storage.LoadOutcome.INDETERMINATE:
+            return observations.WorkflowDurablePureIndeterminate(run_id=run_id)
+        if loaded.outcome is not storage.LoadOutcome.LOADED:
+            reason = {
+                storage.LoadOutcome.ABSENT: observations.RunErrorReason.ABSENT,
+                storage.LoadOutcome.INCOMPATIBLE: (
+                    observations.RunErrorReason.INCOMPATIBLE
+                ),
+                storage.LoadOutcome.CORRUPT: (
+                    observations.RunErrorReason.CORRUPT
+                ),
+                storage.LoadOutcome.ERROR: observations.RunErrorReason.STORAGE,
+            }[loaded.outcome]
+            return observations.WorkflowDurablePureError(
+                run_id=run_id, reason=reason
+            )
+
+        remaining = iter(loaded.events)
+        start = next(remaining)
+        admission = start.payload
+        assert type(admission) is header.RunHeader
+        if (
+            admission.closure_id != plan.execution_plan_closure.identity
+            or admission.terminal_place_names != plan.terminal_place_names
+        ):
+            return observations.WorkflowDurablePureConflict(run_id=run_id)
+        marking = admission.initial_marking
+        limit = admission.maximum_transition_count
+        revision = 0
+        steps: list[state.CommittedTaskStep] = []
+        policy = scheduler.SequentialCpnScheduler()
+        try:
+            expected = header.RunHeader.from_plan(
+                plan=plan,
+                run_id=run_id,
+                initial_marking=marking,
+                maximum_transition_count=limit,
+            )
+            if (
+                admission != expected
+                or start.run_header_digest != expected.digest
+            ):
+                raise ValueError("inconsistent compiler admission")
+            for event in remaining:
+                decision = policy.decide_for_marking(plan=plan, marking=marking)
+                payload = event.payload
+                if type(decision) is records.WorkflowPureSchedulingFailed:
+                    self._verify_scheduler_failure(
+                        payload=payload, decision=decision
+                    )
+                elif type(decision) is records.WorkflowPureSettledDecision:
+                    if (
+                        type(payload) is not events.RunSettled
+                        or payload.result_kind
+                        is not plan.classify_settled_marking(marking=marking)
+                    ):
+                        raise ValueError("false terminal classification")
+                elif revision == limit:
+                    if (
+                        type(payload) is not events.RunSettled
+                        or payload.result_kind
+                        is not records.WorkflowPureResultKind.STEP_LIMIT_REACHED
+                    ):
+                        raise ValueError("expected transition limit settlement")
+                elif type(decision) is records.WorkflowPureRoutingDecision:
+                    successor = self._verify_route(
+                        plan=plan,
+                        marking=marking,
+                        decision=decision,
+                        payload=payload,
+                    )
+                    if successor is not None:
+                        marking = successor
+                        revision += 1
+                elif type(decision) is records.WorkflowPureTaskDecision:
+                    self._verify_task_start(
+                        plan=plan,
+                        marking=marking,
+                        revision=revision,
+                        ordinal=len(steps),
+                        decision=decision,
+                        event=event,
+                    )
+                    if type(payload) is firing.TaskRequested:
+                        # Consume the answer under this decision. The request
+                        # neither advances the marking nor spends budget.
+                        answer = next(remaining, None)
+                        if answer is None:
+                            break
+                        successor = self._verify_task_answer(
+                            plan=plan,
+                            marking=marking,
+                            decision=decision,
+                            request=payload,
+                            payload=answer.payload,
+                        )
+                        if successor is not None:
+                            steps.append(
+                                state.CommittedTaskStep(
+                                    request_event=event,
+                                    commit_event=answer,
+                                )
+                            )
+                            marking = successor
+                            revision += 1
+                else:
+                    raise ValueError("unsupported scheduling decision")
+            # Freeze the ordered pairs once, not after every transition. The
+            # repository guarantees that a settlement can only be the head.
+            head = loaded.events[-1]
+            view = state.RunState(
+                run_id=run_id,
+                marking=marking,
+                marking_revision=revision,
+                task_steps=tuple(steps),
+            )
+            if type(head.payload) is events.RunSettled:
+                return observations.WorkflowDurablePureSettled(
+                    start=start, head=head, state=view
+                )
+            return observations.WorkflowDurablePureInProgress(
+                start=start, head=head, state=view
+            )
+        except errors.IncompatibleProfile:
+            return observations.WorkflowDurablePureError(
+                run_id=run_id,
+                reason=observations.RunErrorReason.INCOMPATIBLE,
+            )
+        except TypeError, ValueError:
+            # A contradictory suffix invalidates the entire observation.
+            return observations.WorkflowDurablePureError(
+                run_id=run_id,
+                reason=observations.RunErrorReason.CORRUPT,
+            )
+
+    def _verify_scheduler_failure(
+        self,
+        *,
+        payload: events.EventPayload,
+        decision: records.WorkflowPureSchedulingFailed,
+    ) -> None:
+        """Compare the failure before considering the transition limit.
+
+        Parameters
+        ----------
+        payload, decision
+            Actual claim and reproduced scheduler evidence. Only selection
+            failures have a selection result.
+        """
+        if decision.selection_result is None:
+            expected = failures.ExecutionFailureDetails(
+                phase=failures.FailurePhase.ENABLEMENT,
+                code=decision.code,
+                enablement_digest=decision.enablement_result.identity,
+            )
+        else:
+            expected = failures.ExecutionFailureDetails(
+                phase=failures.FailurePhase.SELECTION,
+                code=decision.code,
+                selection_digest=decision.selection_result.identity,
+            )
+        if (
+            type(payload) is not events.RunSettled
+            or payload.failure_details != expected
+        ):
+            raise ValueError("scheduler failure differs from settlement")
+
+    def _verify_route(
+        self,
+        *,
+        plan: records.WorkflowPurePlan,
+        marking: markings.CpnMarking,
+        decision: records.WorkflowPureRoutingDecision,
+        payload: events.EventPayload,
+    ) -> markings.CpnMarking | None:
+        """Refire one route and compare all available CPN evidence.
+
+        Parameters
+        ----------
+        plan, marking, decision
+            Compiler root and selection on the reconstructed predecessor.
+        payload
+            Claimed route commit or routing failure.
+
+        Returns
+        -------
+        CpnMarking or None
+            The actual successor, or no advance on a verified failure.
+        """
+        if type(payload) is events.RoutingCommitted:
+            if (
+                payload.selected_binding
+                != bindings.BindingState.from_binding(
+                    binding=decision.selected_binding
+                )
+                or payload.selection_digest
+                != decision.selection_result.identity
+            ):
+                raise ValueError("route differs from selection")
+        elif type(payload) is not events.RunSettled:
+            raise ValueError("expected route evidence")
+        result = transitions.PureTransitionFirer().fire_selected(
+            plan=plan,
+            marking=marking,
+            decision=decision,
+        )
+        return self._verify_firing(
+            payload=payload, result=result, phase=failures.FailurePhase.ROUTING
+        )
+
+    def _verify_task_start(
+        self,
+        *,
+        plan: records.WorkflowPurePlan,
+        marking: markings.CpnMarking,
+        revision: int,
+        ordinal: int,
+        decision: records.WorkflowPureTaskDecision,
+        event: events.RunEvent,
+    ) -> None:
+        """Verify a request even when the stream stops immediately after it.
+
+        Parameters
+        ----------
+        plan, marking, revision, ordinal
+            Independently reconstructed predecessor and progress counters.
+        decision, event
+            Selected Task and its request or pre-request input failure.
+        """
+        correlator = correlation.TaskInvocationCorrelator()
+        context = correlator.occurrence_context(
+            plan=plan,
+            run_id=event.run_id,
+            marking=marking,
+            marking_revision=revision,
+            next_task_step_ordinal=ordinal,
+            decision=decision,
+        )
+        implementation = decision.implementation_binding
+        payload = event.payload
+        if type(payload) is events.RunSettled:
+            if payload.failure_details != failures.ExecutionFailureDetails(
+                phase=failures.FailurePhase.INPUT,
+                code="input_materialization_error",
+                implementation_binding_id=implementation.identity,
+                occurrence_id=context.occurrence_identity,
+                attempt_id=context.attempt_identity,
+            ):
+                raise ValueError("unexpected pre-request settlement")
+            return
+        if type(payload) is not firing.TaskRequested:
+            raise ValueError("expected a Task request")
+        binding = correlator.transition_binding(plan=plan, decision=decision)
+        # TaskRequested recomputes the SDK commitment from compact metadata.
+        expected = firing.TaskRequested(
+            task_step_ordinal=ordinal,
+            implementation_binding_id=implementation.identity,
+            context=context,
+            binding_digest=binding.identity,
+            firer_id=binding.firer_identity,
+            inputs=payload.inputs,
+            request_digest=payload.request_digest,
+        )
+        if payload != expected:
+            raise ValueError("request differs from compiler selection")
+        descriptor.FiringDescriptorValidator(
+            descriptor=implementation.firer_descriptor,
+        ).validate_request(request=payload)
+
+    def _verify_task_answer(
+        self,
+        *,
+        plan: records.WorkflowPurePlan,
+        marking: markings.CpnMarking,
+        decision: records.WorkflowPureTaskDecision,
+        request: firing.TaskRequested,
+        payload: events.EventPayload,
+    ) -> markings.CpnMarking | None:
+        """Check the sole structurally linked answer to a verified request.
+
+        Parameters
+        ----------
+        plan, marking, decision
+            Unchanged compiler selection and predecessor.
+        request, payload
+            Request and immediately following commit or linked failure.
+            RunLoadResult has already checked the event link, implementation,
+            occurrence and attempt, including for failures without a result.
+
+        Returns
+        -------
+        CpnMarking or None
+            Only a successful refiring can advance the Task ordinal.
+        """
+        check = descriptor.FiringDescriptorValidator(
+            descriptor=decision.implementation_binding.firer_descriptor,
+        )
+        admitted: references.AdmittedTaskOutputs
+        if type(payload) is events.TaskCommitted:
+            check.validate_result(request=request, result=payload.firing_result)
+            admitted = payload.admitted_outputs
+        elif type(payload) is events.RunSettled:
+            details = payload.failure_details
+            if details is None or details.request_event_digest is None:
+                raise ValueError("expected a linked failure")
+            if details.phase is failures.FailurePhase.INVOCATION:
+                if details.code != "owner_invocation_error":
+                    raise ValueError("unsupported durable invocation failure")
+                return None
+            if details.firing_result is None:
+                raise ValueError("missing nominal response")
+            check.validate_result(request=request, result=details.firing_result)
+            if details.phase in (
+                failures.FailurePhase.OWNER,
+                failures.FailurePhase.OUTPUT,
+            ):
+                # The record enforces phase-specific codes and result outcomes.
+                # There is no retained binding to refire for these assertions.
+                return None
+            if (
+                details.phase is not failures.FailurePhase.TASK_FIRING
+                or details.admitted_outputs is None
+            ):
+                raise ValueError("expected an admitted Task firing")
+            admitted = details.admitted_outputs
+        else:
+            raise ValueError("unexpected Task answer")
+        # Both TaskCommitted and TASK_FIRING already check ordered references
+        # against the correlated success before admitting the binding.
+        external = admitted.external_output_binding.to_binding()
+        if (
+            external.transition_name
+            != decision.selected_binding.transition_name
+        ):
+            raise ValueError("admission belongs to another transition")
+        result = transitions.PureTransitionFirer().fire_selected(
+            plan=plan,
+            marking=marking,
+            decision=decision,
+            external_output_binding=external,
+        )
+        return self._verify_firing(
+            payload=payload,
+            result=result,
+            phase=failures.FailurePhase.TASK_FIRING,
+        )
+
+    def _verify_firing(
+        self,
+        *,
+        payload: events.RoutingCommitted
+        | events.TaskCommitted
+        | events.RunSettled,
+        result: record.CpnFiringResult,
+        phase: failures.FailurePhase,
+    ) -> markings.CpnMarking | None:
+        """Compare an actual CPN result with the claimed success or failure.
+
+        Parameters
+        ----------
+        payload, result, phase
+            Retained evidence, canonical refiring, and selected route kind.
+
+        Returns
+        -------
+        CpnMarking or None
+            Reconstructed successor on success; no advancement on failure.
+        """
+        if isinstance(payload, events.RunSettled):
+            details = payload.failure_details
+            prefix = (
+                "routing_firing"
+                if phase is failures.FailurePhase.ROUTING
+                else "task_firing"
+            )
+            if (
+                result.failure is None
+                or details is None
+                or details.phase is not phase
+                or details.code != f"{prefix}:{result.failure.code.value}"
+                or details.firing_digest != result.identity
+            ):
+                raise ValueError("false firing failure")
+            return None
+        successor = result.successor_marking
+        if (
+            successor is None
+            or payload.firing_digest != result.identity
+            or payload.successor_marking_identifier != successor.identifier
+        ):
+            raise ValueError("commit differs from canonical firing")
+        return successor

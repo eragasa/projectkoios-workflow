@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import ast
 import importlib.util
-from pathlib import Path
+import pathlib
 
 
 class TestWorkflowPureExecutionBoundary:
@@ -26,7 +26,7 @@ class TestWorkflowPureExecutionBoundary:
     def test__package__uses_the_direct_execution_pure_name(
         self,
         *,
-        repository_root: Path,
+        repository_root: pathlib.Path,
     ) -> None:
         """Exclude the historical composite package name.
 
@@ -41,19 +41,19 @@ class TestWorkflowPureExecutionBoundary:
         `composite` directory, and no composite terminology in its Python
         source. This structural check does not verify behavior.
         """
-        root: Path = self._pure_root(repository_root=repository_root)
+        root: pathlib.Path = self._pure_root(repository_root=repository_root)
 
         assert root.is_dir()
         assert not (root / "composite").exists()
         assert all(
             "composite" not in path.read_text(encoding="utf-8").lower()
-            for path in root.glob("*.py")
+            for path in root.rglob(pattern="*.py")
         )
 
     def test__scheduler__delegates_to_the_single_cpn_observation_owner(
         self,
         *,
-        repository_root: Path,
+        repository_root: pathlib.Path,
     ) -> None:
         """Restrict CPN enabler and selector imports to the shared kernel.
 
@@ -77,7 +77,7 @@ class TestWorkflowPureExecutionBoundary:
         owners: dict[str, set[str]] = {
             module: set() for module in scheduling_modules
         }
-        execution_root: Path = (
+        execution_root: pathlib.Path = (
             repository_root
             / "src"
             / "python"
@@ -85,19 +85,32 @@ class TestWorkflowPureExecutionBoundary:
             / "workflow"
             / "execution"
         )
-        path: Path
-        node: ast.AST
+        path: pathlib.Path
         for path in (
             execution_root / "_scheduling.py",
-            *self._pure_root(repository_root=repository_root).glob("*.py"),
+            *self._pure_root(repository_root=repository_root).rglob(
+                pattern="*.py"
+            ),
         ):
             tree: ast.Module = ast.parse(
-                path.read_text(encoding="utf-8"),
-                filename=str(path),
+                source=path.read_text(encoding="utf-8"),
+                filename=str(object=path),
             )
-            for node in ast.walk(tree):
-                if isinstance(node, ast.ImportFrom) and node.module in owners:
-                    owners[node.module].add(path.name)
+            targets: set[str] = self._import_targets(
+                tree=tree,
+                owner=".".join(
+                    path.parent.relative_to(
+                        other=repository_root / "src/python"
+                    ).parts
+                ),
+            )
+            for module in scheduling_modules:
+                if any(
+                    t == module or t.startswith(module + ".") for t in targets
+                ):
+                    owners[module].add(
+                        str(object=path.relative_to(other=execution_root))
+                    )
 
         assert owners == {
             module: {"_scheduling.py"} for module in scheduling_modules
@@ -110,7 +123,7 @@ class TestWorkflowPureExecutionBoundary:
     def test__compiler_contract__does_not_construct_plans_or_bindings(
         self,
         *,
-        repository_root: Path,
+        repository_root: pathlib.Path,
     ) -> None:
         """Exclude direct compiler-plan and implementation-binding construction.
 
@@ -132,26 +145,34 @@ class TestWorkflowPureExecutionBoundary:
             }
         )
         called: set[str] = set()
-        root: Path = self._pure_root(repository_root=repository_root)
-        path: Path
+        root: pathlib.Path = self._pure_root(repository_root=repository_root)
+        path: pathlib.Path
         node: ast.AST
-        for path in root.glob("*.py"):
+        for path in root.rglob(pattern="*.py"):
             tree: ast.Module = ast.parse(
-                path.read_text(encoding="utf-8"),
-                filename=str(path),
+                source=path.read_text(encoding="utf-8"),
+                filename=str(object=path),
             )
-            for node in ast.walk(tree):
-                if isinstance(node, ast.Call) and isinstance(
-                    node.func, ast.Name
-                ):
-                    called.add(node.func.id)
+            aliases: dict[str, str] = {
+                alias.asname: alias.name
+                for statement in ast.walk(node=tree)
+                if isinstance(statement, ast.ImportFrom)
+                for alias in statement.names
+                if alias.asname
+            }
+            for node in ast.walk(node=tree):
+                if isinstance(node, ast.Call):
+                    if isinstance(node.func, ast.Name):
+                        called.add(aliases.get(node.func.id, node.func.id))
+                    elif isinstance(node.func, ast.Attribute):
+                        called.add(node.func.attr)
 
         assert prohibited.isdisjoint(called)
 
     def test__coordination__keeps_live_and_replay_repetition_visible(
         self,
         *,
-        repository_root: Path,
+        repository_root: pathlib.Path,
     ) -> None:
         """Exclude whole-run compatibility helper names.
 
@@ -170,16 +191,27 @@ class TestWorkflowPureExecutionBoundary:
             {"_run", "_fire_run", "fire_run"}
         )
         declared: set[str] = set()
-        root: Path = self._pure_root(repository_root=repository_root)
-        path: Path
-        for path in root.glob("*.py"):
+        root: pathlib.Path = self._pure_root(repository_root=repository_root)
+        path: pathlib.Path
+        for path in root.rglob(pattern="*.py"):
             tree: ast.Module = ast.parse(
-                path.read_text(encoding="utf-8"),
-                filename=str(path),
+                source=path.read_text(encoding="utf-8"),
+                filename=str(object=path),
             )
+            if path == root / "durable/replay.py":
+                (operation,) = (
+                    node
+                    for node in ast.walk(node=tree)
+                    if isinstance(node, ast.FunctionDef)
+                    and node.name == "replay"
+                )
+                assert any(
+                    isinstance(node, ast.For)
+                    for node in ast.walk(node=operation)
+                )
             declared.update(
                 node.name
-                for node in ast.walk(tree)
+                for node in ast.walk(node=tree)
                 if isinstance(node, ast.FunctionDef)
             )
 
@@ -188,7 +220,7 @@ class TestWorkflowPureExecutionBoundary:
     def test__replay__has_no_owner_or_payload_authority_dependency(
         self,
         *,
-        repository_root: Path,
+        repository_root: pathlib.Path,
     ) -> None:
         """Exclude owner invocation and payload-authority imports from replay.
 
@@ -202,31 +234,95 @@ class TestWorkflowPureExecutionBoundary:
         Exact prohibited symbols provide a structural oracle. Behavioral tests
         separately prove equality from retained steps.
         """
-        source: str = (
-            self._pure_root(repository_root=repository_root) / "replay.py"
-        ).read_text(encoding="utf-8")
-        tree: ast.Module = ast.parse(source, filename="replay.py")
-        names: set[str] = {
-            node.id for node in ast.walk(tree) if isinstance(node, ast.Name)
+        root: pathlib.Path = self._pure_root(repository_root=repository_root)
+        prohibited: set[str] = {
+            "Firer",
+            "WorkflowPureTaskRuntime",
+            "WorkflowInlinePayload",
+            "DurableTaskRuntime",
+            "RunExecutor",
+            "executor",
+            "fire",
+            "materialize_inputs",
+            "materialize_inputs_replay_safely",
+            "admit_outputs",
+            "lookup_admission",
+            "admit_success_idempotently",
         }
-        imported_modules: set[str] = {
-            node.module
-            for node in ast.walk(tree)
-            if isinstance(node, ast.ImportFrom) and node.module is not None
-        }
+        for path in (
+            root / "replay.py",
+            root / "durable/replay.py",
+            root / "durable/descriptor.py",
+            root / "durable/observations.py",
+        ):
+            tree: ast.Module = ast.parse(
+                source=path.read_text(encoding="utf-8"),
+                filename=str(object=path),
+            )
+            imports: set[str] = self._import_targets(
+                tree=tree,
+                owner=".".join(
+                    path.parent.relative_to(
+                        other=repository_root / "src/python"
+                    ).parts
+                ),
+            )
+            assert all(
+                "pure_action_input_authority" not in target
+                for target in imports
+            )
+            names: set[str] = {
+                part for target in imports for part in target.split(sep=".")
+            }
+            names.update(
+                n.id for n in ast.walk(node=tree) if isinstance(n, ast.Name)
+            )
+            names.update(
+                n.attr
+                for n in ast.walk(node=tree)
+                if isinstance(n, ast.Attribute)
+            )
+            assert prohibited.isdisjoint(names), (path, prohibited & names)
 
-        assert "Firer" not in names
-        assert "WorkflowPureTaskRuntime" not in names
-        assert "WorkflowInlinePayload" not in names
-        assert all(
-            "pure_action_input_authority" not in module
-            for module in imported_modules
+    def test__durable__requires_nominal_ports_and_owned_operations(
+        self, *, repository_root: pathlib.Path
+    ) -> None:
+        """Reject structural runtime ports and unowned service functions.
+
+        Parameters
+        ----------
+        repository_root
+            Active service checkout. The repository's runtime ABC checks are
+            exercised separately, including a load-shaped non-repository.
+        """
+        durable: pathlib.Path = (
+            self._pure_root(repository_root=repository_root) / "durable"
         )
+        for path in durable.rglob(pattern="*.py"):
+            tree: ast.Module = ast.parse(
+                source=path.read_text(encoding="utf-8"),
+                filename=str(object=path),
+            )
+            assert not any(
+                isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
+                for n in tree.body
+            ), path
+            targets: set[str] = self._import_targets(
+                tree=tree,
+                owner=".".join(
+                    path.parent.relative_to(
+                        other=repository_root / "src/python"
+                    ).parts
+                ),
+            )
+            assert {"typing.Protocol", "typing_extensions.Protocol"}.isdisjoint(
+                targets
+            ), path
 
     def test__package__does_not_restore_retired_compatibility_paths(
         self,
         *,
-        repository_root: Path,
+        repository_root: pathlib.Path,
     ) -> None:
         """Exclude retired packages and second-scheduler state.
 
@@ -241,9 +337,10 @@ class TestWorkflowPureExecutionBoundary:
         test does not claim that all possible aliases or future packages are
         invalid.
         """
-        root: Path = self._pure_root(repository_root=repository_root)
+        root: pathlib.Path = self._pure_root(repository_root=repository_root)
         source: str = "\n".join(
-            path.read_text(encoding="utf-8") for path in root.glob("*.py")
+            path.read_text(encoding="utf-8")
+            for path in root.rglob(pattern="*.py")
         )
 
         assert "projectkoios.workflow.petrinet.colored" not in source
@@ -252,7 +349,7 @@ class TestWorkflowPureExecutionBoundary:
         assert "transition_queue" not in source
 
     def test__durable__respects_private_import_and_member_ownership(
-        self, *, repository_root: Path
+        self, *, repository_root: pathlib.Path
     ) -> None:
         """Keep private modules in their package and members with their owner.
 
@@ -269,25 +366,27 @@ class TestWorkflowPureExecutionBoundary:
         protocol hooks such as super().__post_init__ are not private names.
         This is a source rule, not detection of dynamic imports or reflection.
         """
-        durable: Path = (
+        durable: pathlib.Path = (
             self._pure_root(repository_root=repository_root) / "durable"
         )
         package: str = "projectkoios.workflow.execution.pure.durable"
         assert (durable / "events.py").is_file()
         violations: list[str] = []
-        root: Path
-        path: Path
+        root: pathlib.Path
+        path: pathlib.Path
         for root in (
             repository_root / "src/python",
             repository_root / "python/src",
         ):
-            for path in (root / "projectkoios").rglob("*.py"):
-                inside: bool = path.is_relative_to(durable)
+            for path in (root / "projectkoios").rglob(pattern="*.py"):
+                inside: bool = path.is_relative_to(other=durable)
                 source: str = path.read_text(encoding="utf-8")
                 if not inside and "durable" not in source:
                     continue
-                owner: str = ".".join(path.parent.relative_to(root).parts)
-                tree: ast.Module = ast.parse(source, filename=str(path))
+                owner: str = ".".join(path.parent.relative_to(other=root).parts)
+                tree: ast.Module = ast.parse(
+                    source=source, filename=str(object=path)
+                )
                 targets: set[str] = self._import_targets(tree=tree, owner=owner)
                 target: str
                 for target in targets:
@@ -302,12 +401,12 @@ class TestWorkflowPureExecutionBoundary:
                             target = target.removeprefix(owner + "." + leaf)
                     if any(
                         part.startswith("_") or part == "*"
-                        for part in target.split(".")
+                        for part in target.split(sep=".")
                     ):
                         violations.append(f"{path.name}: {target}")
                 if inside:
                     node: ast.AST
-                    for node in ast.walk(tree):
+                    for node in ast.walk(node=tree):
                         if (
                             isinstance(node, ast.Attribute)
                             and node.attr.startswith("_")
@@ -323,7 +422,7 @@ class TestWorkflowPureExecutionBoundary:
         assert not violations, sorted(violations)
 
     def test__durable__uses_only_exported_sdk_firing_names(
-        self, *, repository_root: Path
+        self, *, repository_root: pathlib.Path
     ) -> None:
         """Exclude non-underscored SDK internals such as context_state.
 
@@ -338,28 +437,32 @@ class TestWorkflowPureExecutionBoundary:
         literal inventory. This does not promote candidate task or workflow
         types into the frozen pure firing API.
         """
-        durable: Path = (
+        durable: pathlib.Path = (
             self._pure_root(repository_root=repository_root) / "durable"
         )
-        sdk: Path = repository_root / "python/src/projectkoios/workflow/sdk"
+        sdk: pathlib.Path = (
+            repository_root / "python/src/projectkoios/workflow/sdk"
+        )
         targets: set[str] = set()
-        path: Path
-        for path in durable.rglob("*.py"):
-            tree: ast.Module = ast.parse(path.read_text(encoding="utf-8"))
+        path: pathlib.Path
+        for path in durable.rglob(pattern="*.py"):
+            tree: ast.Module = ast.parse(
+                source=path.read_text(encoding="utf-8")
+            )
             targets.update(
                 self._import_targets(
                     tree=tree,
                     owner=".".join(
                         path.parent.relative_to(
-                            repository_root / "src/python"
+                            other=repository_root / "src/python"
                         ).parts
                     ),
                 )
             )
         module: str
         for module in ("firing", "firing_metadata", "payloads", "identities"):
-            source: Path = sdk / f"{module}.py"
-            tree = ast.parse(source.read_text(encoding="utf-8"))
+            source: pathlib.Path = sdk / f"{module}.py"
+            tree = ast.parse(source=source.read_text(encoding="utf-8"))
             exports: set[str] = set()
             statement: ast.stmt
             for statement in tree.body:
@@ -367,11 +470,13 @@ class TestWorkflowPureExecutionBoundary:
                     isinstance(name, ast.Name) and name.id == "__all__"
                     for name in statement.targets
                 ):
-                    exports.update(ast.literal_eval(statement.value))
+                    exports.update(
+                        ast.literal_eval(node_or_string=statement.value)
+                    )
             assert exports, source
             prefix: str = f"projectkoios.workflow.sdk.{module}."
             used: set[str] = {
-                name.removeprefix(prefix).split(".")[0]
+                name.removeprefix(prefix).split(sep=".")[0]
                 for name in targets
                 if name.startswith(prefix)
             }
@@ -393,7 +498,7 @@ class TestWorkflowPureExecutionBoundary:
         aliases: dict[str, str] = {}
         targets: set[str] = set()
         node: ast.AST
-        for node in ast.walk(tree):
+        for node in ast.walk(node=tree):
             if not isinstance(node, (ast.ImportFrom, ast.Import)):
                 continue
             prefix: str = ""
@@ -402,7 +507,8 @@ class TestWorkflowPureExecutionBoundary:
                     continue
                 prefix = (
                     importlib.util.resolve_name(
-                        "." * node.level + (node.module or ""), owner
+                        name="." * node.level + (node.module or ""),
+                        package=owner,
                     )
                     + "."
                 )
@@ -413,9 +519,9 @@ class TestWorkflowPureExecutionBoundary:
                 if name.asname or prefix:
                     aliases[name.asname or name.name] = target
                 else:
-                    root: str = name.name.split(".")[0]
+                    root: str = name.name.split(sep=".")[0]
                     aliases[root] = root
-        for node in ast.walk(tree):
+        for node in ast.walk(node=tree):
             if isinstance(node, ast.Attribute):
                 parts: list[str] = []
                 value: ast.expr = node
@@ -426,7 +532,7 @@ class TestWorkflowPureExecutionBoundary:
                     targets.add(".".join((aliases[value.id], *reversed(parts))))
         return targets
 
-    def _pure_root(self, *, repository_root: Path) -> Path:
+    def _pure_root(self, *, repository_root: pathlib.Path) -> pathlib.Path:
         """Return the pure execution package in the active checkout.
 
         Parameters
