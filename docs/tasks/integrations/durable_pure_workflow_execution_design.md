@@ -286,6 +286,19 @@ do not depend on the existing `AtomicRevisionStore` protocol. Each event is one
 opaque revision whose revision and idempotency identities derive from the exact
 event identity.
 
+The concrete store's `read_with_idempotency_key(*, request)` returns the
+ordinary `RevisionReadResult` and the key from the same checksum-verified row.
+Only `FOUND` carries a key. The repository must independently compare it with
+the key derived from the event digest. The shared `read()` contract and the
+SQLite format are unchanged.
+
+A latest read reports `ABSENT` only when the stream has neither a head nor
+revisions. A missing head with retained revisions, or a head with no matching
+revision in that stream, yields `CORRUPT`. Commits reject either condition
+with `ERROR` before acknowledging a retry or accepting a new root. Explicit
+historical reads select a revision independently of the head; a missing
+required predecessor is corruption at the repository boundary.
+
 The repository first applies the absolute hard cap implied by the current
 `100000` transition maximum: no stream may exceed `200002` events. After
 reaching and decoding `RUN_STARTED`, it applies the tighter admitted-run bound
