@@ -2,16 +2,19 @@
 
 ## Status and authority
 
-**Status: current-contract documentation-only design review.**
+**Status: DPE-3A design only.** DPE-1 records and the DPE-2 repository are
+implemented locally. The executor, runtime, replay and action results below are
+proposed contracts, not available APIs.
 
 | Item | Exact value |
 | --- | --- |
-| Current base | `8ec19745d4c2cb3ab56f918d98590bbc78ab4b99` |
+| DPE-3A review base | `0ef6c253e37c214da85ed720435625ae1d84778c` |
+| Original design base | `8ec19745d4c2cb3ab56f918d98590bbc78ab4b99` |
 | In-memory milestone | PR #22, pure Workflow execution Slice 1 |
-| Current design branch | `work/durable-pure-workflow-execution-design` |
+| Original design branch | `work/durable-pure-workflow-execution-design` |
 | Historical design source | `work/durable-pure-composite-slice-1-design` dirty overlay |
 | Governing Mothership revision | `e04fd9a715f3cd8546186fec7fb07bbda41238b1` |
-| Technical design outcome | `NO_BLOCKING_FINDINGS` for beginning DPE-1 only |
+| Original design outcome | `NO_BLOCKING_FINDINGS` for beginning DPE-1 only |
 
 This review authorizes no implementation, commit, push, pull request, merge,
 release, deployment, owner adoption, or worktree cleanup. Each implementation
@@ -25,7 +28,7 @@ pure Workflow execution semantics so one run can:
 - retain its exact compiler-emitted pure plan admission and initial CPN marking;
 - retain every routing and pure Task marking revision;
 - resume after process interruption without inventing a second scheduler;
-- repeat only a pure owner request whose successful admission was not committed;
+- repeat only the exact pure request still pending at the verified run head;
 - replay committed progress without owner invocation or payload authority; and
 - keep workflow outcomes distinct from repository conflict, incompatibility,
   corruption, indeterminacy, and storage error.
@@ -52,7 +55,7 @@ required.
 | HigherRank external topology as required acceptance | `DEFER` | External-owner or historical-fixture adoption is outside this Workflow-owned durability slice. |
 | Foreground/effect durability reuse | `REJECT` | Pure execution remains separate from the existing effectful Task lifecycle. |
 
-The original dirty worktree and immutable snapshot remain unchanged.
+The historical overlay is not an implementation dependency.
 
 ## Durable run admission
 
@@ -84,9 +87,47 @@ Three orders remain explicit and distinct:
   firing; and
 - `task_step_ordinal` advances only after a committed pure Task firing.
 
-Routing commits advance only the marking revision. A retained Task request
-advances only the event ordinal. A Task commit advances the marking revision and
-Task-step ordinal. Settlement advances only the event ordinal.
+In addition to the event ordinal, a routing commit advances the marking
+revision and a Task commit advances both the marking revision and Task count.
+A request or settlement advances neither counter.
+
+## Compact state and shared execution semantics
+
+`RunState` is an immutable, in-process view of the last verified marking, not
+a new wire record or a replacement for `WorkflowPureExecutionState`. It
+contains the run identifier, reconstructed `CpnMarking`, marking revision and
+ordered compact steps. Each step pairs a
+verified `TaskRequested` with its `TaskCommitted` and their event digests.
+The next Task ordinal is the number of committed steps. The marking revision
+counts all successful firings, including routes, and consumes the header's
+transition budget. Never count requests or infer progress from graph size.
+
+Keep the header, observed head (ordinal and digest), optional pending request
+and optional settlement **outside** this predecessor view. Appending a request
+must not change the state supplied to its materializer on recovery. Advance
+live state only after confirming the exact commit; discard speculative CPN
+successors on any unconfirmed write. A fold of the same history must produce
+the same state without retained inline inputs, outputs or evidence.
+
+The in-memory state requires one full `WorkflowPureTaskStep` per ordinal.
+Neither an empty step tuple after a Task nor a fabricated SDK request/result
+is a valid adapter. Preserve the existing in-memory entry points and their
+exact type checks. In DPE-3B, both in-memory and durable execution and replay
+use the following shared **instance methods** owned by `execution.pure`:
+
+| Proposed owner and method | Responsibility |
+| --- | --- |
+| `scheduler.SequentialCpnScheduler.decide_for_marking()` | Use the existing scheduling kernel with the plan and marking. `SequentialCpnScheduler.execute()` delegates after checking the in-memory state. |
+| `records.WorkflowPurePlan.classify_settled_marking()` | Apply the plan's terminal policy only after empty selection. `WorkflowPurePlan.classify_settled_state()` delegates with the checked marking. |
+| `correlation.TaskInvocationCorrelator.transition_binding()` | Derive the SDK transition binding from the plan and selected Task decision. |
+| `correlation.TaskInvocationCorrelator.occurrence_context()` | Use the plan, run ID, marking, marking revision, next Task ordinal and decision. Preserve all digest inputs and `attempt_ordinal = 0`. |
+| `firing.PureTransitionFirer.fire_selected()` | Build one `CpnFiringInput` from the plan, marking and decision evidence, then delegate to `CpnTransitionFirer.execute()`. Use an empty external binding for routing and the admitted binding for a Task. |
+
+Move the shared derivation and firing logic out of `_correlation` and
+`_advancement`, not into free functions or a second implementation. Keep any
+in-memory state adaptation inside `execution.pure`. Durable callers import
+only the non-private owners above, never `_scheduling`, `_correlation` or
+`_advancement`. Shared operations do not depend on durable records.
 
 ## Common event envelope and digest
 
@@ -183,62 +224,138 @@ validation of body-free metadata and limits. Both inline SDK records and
 neither imports SDK-private validation helpers nor rebuilds SDK JSON. The
 existing SDK root, firing and payload export inventories are unchanged.
 
-Durable execution requires a nominal `WorkflowDurablePureTaskRuntime` extending
-the in-memory `WorkflowPureTaskRuntime`. It adds two operations equivalent to:
+### Live runtime and input recovery
 
-```text
-materialize_inputs_replay_safely(
-    *, state, decision
-) -> tuple[WorkflowInlinePayload, ...]
+`DurableTaskRuntime` is a nominal ABC extending `WorkflowPureTaskRuntime`.
+The durable path uses the compiler binding and SDK `Firer`, not the inherited
+`materialize_inputs` or `admit_outputs` methods that require inline history.
+`DurableTaskRuntime` declares three abstract instance methods. `RunExecutor`
+calls them on the runtime selected by the compiler binding. Where present,
+`state` is the immutable predecessor `RunState` and `decision` is the exact
+scheduled `WorkflowPureTaskDecision`.
 
-admit_success_idempotently(
-    *, state, decision, request, result
-) -> AdmittedTaskOutputs
-```
+| Abstract instance method | Called by | Returns |
+| --- | --- | --- |
+| `DurableTaskRuntime.materialize_inputs_replay_safely(*, state, decision)` | `RunExecutor.start()` or `RunExecutor.resume()` before constructing the SDK request | `tuple[WorkflowInlinePayload, ...]` |
+| `DurableTaskRuntime.lookup_admission(*, run_id, pending_request)` | `RunExecutor.resume()` only, after matching a retained request and before reinvocation | `AdmissionLookup` |
+| `DurableTaskRuntime.admit_success_idempotently(*, state, decision, request, result)` | `RunExecutor.start()` or `RunExecutor.resume()` after a correlated owner success | `AdmittedTaskOutputs` |
 
-The replay-safe materializer is side-effect-free and may be repeated for the
-same immutable state and decision. `TASK_REQUESTED` retains an exact request
-commitment: the SDK request digest, occurrence context, binding digest, firer
-identifier and ordered input metadata, but not input bytes. Recovery invokes
-the replay-safe materializer, reconstructs the SDK request from the returned
-bytes, and requires exact metadata and request-digest equality before invoking
-the owner. Unavailable or changed bytes fail closed without owner invocation.
-Metadata alone cannot reconstruct bytes.
+These are not module-level helpers. `RunReplay` has no runtime dependency.
+Check unique and exact runtime coverage against the compiler bindings before
+creating a run or continuing an unfinished one. Capture the selected `Firer`,
+check its complete descriptor against the selected binding and call that same
+object's checked `Firer.fire(request=...)`, never its implementation hook.
+A missing or substituted deployment is a configuration error, not evidence
+that a Task ran. No runtime is required to observe an already settled run.
 
-`AdmittedTaskOutputs` contains ordered output references,
-ordered evidence references, and the external CPN output binding. Repeating the
-same occurrence with the exact same outputs and evidence returns the exact same
-record. Reusing an occurrence with changed bytes, metadata, roles, order, or
-cardinality fails closed. `validate_payload_metadata()` checks positional
-schema, media type, byte count and digest, not artifact location. Repeat
-admission must compare the complete references, including their locators.
+Materialization is side-effect-free and repeatable for the same predecessor
+and decision. Validate the exact inline tuple and descriptor contracts,
+construct the SDK request, then project it with `TaskRequested.from_request()`.
+The two failure boundaries differ:
 
-This slice does not claim a transaction spanning the payload authority and run
-repository.
+| Point | Required behavior |
+| --- | --- |
+| Before any request for this occurrence | A definite materialization failure proposes `FAILED` with `INPUT` / `input_materialization_error` and the derived Task correlation, **without** a request-event digest. No invocation. |
+| While resuming a verified pending request | Rebuild and compare the **entire** compact request: ordinal, implementation binding, context including occurrence and attempt, transition binding, firer, ordered input metadata and SDK request digest. Unavailable, invalid or changed inputs return a nonsettling action error. Leave the request pending; no append, admission or invocation. |
+
+`INPUT` prohibits a request-event digest. A failure after `TASK_REQUESTED`
+requires that digest. Do not invent a post-request `INPUT` settlement, label a
+materialization problem an owner exception, or allocate a new attempt.
+
+### Durable success admission
+
+The payload authority, not an executor cache, must retain a successful
+admission across restart. Recovery must use the same durable authority and
+retention scope as the original attempt. The key is `(run_id, occurrence_id)`,
+not the result digest: a changed result must find the original record.
+Bind the exact `TaskRequested` (including attempt), `FiringResultSummary` and
+`AdmittedTaskOutputs` together before acknowledging admission. The authority
+must atomically retain the first admission or compare against it; never
+replace it on disagreement.
+
+`RunExecutor.resume()` passes the run ID and matched `TaskRequested` to
+`DurableTaskRuntime.lookup_admission()` **before** reinvocation. A repeated
+owner call might fail instead of returning success. In that case,
+`DurableTaskRuntime.admit_success_idempotently()` would never run and could
+not detect an earlier admission. The read-only lookup returns an
+`AdmissionLookup` with these closed outcomes:
+
+| Outcome | Evidence and permitted action |
+| --- | --- |
+| `ABSENT` | The authority guarantees that no earlier admission for this occurrence succeeded and none can still commit. No receipt. Invoke the exact pure request once. |
+| `FOUND` | Require the original compact request, correlated success summary and full admission. Validate them before invocation. Only the same success and exact repeated admission may proceed. |
+| `INDETERMINATE` | Admission history is uncertain or an earlier write may still commit. No receipt. Return indeterminate without invocation or append. |
+| `ERROR` | Invalid lookup or inconsistent receipt evidence. Return an action error without invocation or append. |
+
+An empty read is not proof of `ABSENT`. The guarantee covers **all** earlier
+admission attempts for that key, including writes whose responses were lost.
+If the authority cannot establish continuity across restart or cannot rule out
+a delayed commit, `DurableTaskRuntime.lookup_admission()` must report
+`INDETERMINATE`. Leave `TASK_REQUESTED` pending. Do not poll, invoke the
+owner, attempt admission again or append a settlement in that call.
+
+After `FOUND`, compare the repeated result before calling admission again.
+A changed result or an owner exception contradicting the prior success returns
+a nonsettling error, not a replacement settlement. The lookup cannot replace
+the authority's atomic comparison. A receipt alone never advances the marking
+or substitutes for `TASK_COMMITTED`.
+
+Compare ordered output **and** evidence groups, including roles, cardinality,
+metadata and byte commitments, the complete references including payload and
+artifact locators, and the exact external CPN binding. The method
+`AdmittedTaskOutputs.validate_payload_metadata()` checks positional schema,
+media type, byte count and digest only. It cannot distinguish two locations
+for identical bytes. The authority must return the
+original admission on an exact repeat, not allocate fresh references.
+
+Use distinct nominal failure signals for a definite refusal, a conflicting
+receipt and an unconfirmed admission. A refusal permits an `OUTPUT` /
+`output_admission_error` settlement proposal only if no admission succeeded
+and neither that attempt nor any earlier attempt can still commit.
+A conflict returns a nonsettling action error. An unconfirmed admission,
+including a lost response, returns indeterminate. Never infer a refusal from
+an unclassified exception. There is no transaction across the payload authority
+and run repository, no new event kind and no receipt in the SQLite schema.
 
 ## Crash contract
 
-The durable order for a Task transition is:
+For a newly selected Task with remaining budget and no pending request:
 
 1. replay-safely materialize exact inputs and construct the SDK request and
    compact request commitment;
-2. append `TASK_REQUESTED` and resolve any indeterminate acknowledgement;
-3. invoke the compiler-bound pure owner `Firer`;
-4. admit outputs and evidence idempotently through the durable runtime;
-5. fire the selected CPN transition; and
-6. append `TASK_COMMITTED` containing references and successor evidence.
+2. append `TASK_REQUESTED` against the verified head; only a fresh `APPENDED`
+   continues directly to invocation in this call;
+3. invoke the compiler-bound pure owner `Firer` once for that request;
+4. for a correlated success, admit outputs and evidence idempotently;
+5. check the admitted references and transition, then fire the selected CPN
+   transition without publishing its successor; and
+6. append `TASK_COMMITTED` with references and successor evidence, or the
+   applicable correlated `RUN_SETTLED` on a definite failure. Confirm the
+   append before advancing or reporting settlement.
 
-Recovery behavior is closed:
+For a fresh request, or on recovery only after definitive `ABSENT`, propose a
+linked `INVOCATION` settlement for an owner exception or an `OWNER` settlement
+for a nominal rejection or failure.
+Preserve the nominal result summary when present. A binding for another
+transition cannot fire. A definite `output_binding_transition_mismatch`
+uses `OUTPUT`; an actual CPN firing failure uses `TASK_FIRING` with the
+admitted binding, success summary and firing digest needed for refiring.
+These proposals preserve the predecessor marking and Task count.
+
+After interruption, `resume` first verifies the **entire current prefix**.
+Only its final event can authorize continuation. The following rows describe
+that explicit recovery call, not automatic retries in the interrupted call:
 
 | Interruption point | Recovery |
 | --- | --- |
-| before `RUN_STARTED` acknowledgement | exact readback; no owner invocation until resolved |
+| before `RUN_STARTED` acknowledgement | read back the admission; only an explicit `start` can create a missing run |
 | after `RUN_STARTED` | verify and replay the initial marking, then continue |
 | after a routing commit | refire and verify the retained route, then continue |
-| after `TASK_REQUESTED` but before commit | rematerialize, verify the retained request commitment, then invoke the pure owner again |
-| after owner return but before durable admission | rematerialize, verify, and reinvoke the same committed pure request |
-| after durable payload admission but before `TASK_COMMITTED` | rematerialize and verify the request, reinvoke, and require exact idempotent admission |
-| after `TASK_COMMITTED` | refire from retained references without owner, materialization, or payload-authority calls |
+| after `TASK_REQUESTED` but before invocation | rematerialize, match the entire request and check admission before calling the pure owner |
+| after owner return but before durable admission | the same pending-request checks apply; a process-local return proves nothing durable |
+| after a lost admission response while the write could still commit | return indeterminate with the request pending; no invocation, new admission or append |
+| after durable payload admission but before `TASK_COMMITTED` | verify the pending request, find the prior admission, reinvoke and require exact success and admission equality |
+| after `TASK_COMMITTED` | refire using the retained external binding; no owner, materialization or payload-authority calls for this step |
 | after final marking but before settlement | classify the marking and append the exact settlement |
 | after settlement | reconstruct the compact durable terminal observation without side effects |
 
@@ -271,9 +388,10 @@ outcome labels. Repository failures never become
 
 The public operations check the requested SDK run identifier and the expected
 predecessor `EventDigest` (`None` only for admission). A proposal inconsistent
-with its own predecessor is invalid before storage; a different stored head is
-a conflict. Adapters implement the protected `_load` and `_append` hooks, not
-the checked entry points. Neither operation retries or performs implicit
+with its own predecessor is invalid before storage. For a new proposal, a
+different stored head is a conflict; an exact historical retry is distinct.
+Adapters implement the protected `_load` and `_append` hooks, not the checked
+entry points. Neither operation retries or performs implicit
 readback. Load results check structural links, counters, pending-request
 correlation, transition limits and settlement position. Scheduler failures
 can still occur at exhaustion. The executor's `unsupported_scheduling_decision`
@@ -315,10 +433,11 @@ the key derived from the event digest. The shared `read()` contract and the
 SQLite format are unchanged.
 
 A latest read reports `ABSENT` only when the stream has neither a head nor
-revisions. A missing head with retained revisions, or a head with no matching
-revision in that stream, yields `CORRUPT`. Commits reject either condition
-with `ERROR` before acknowledging a retry or accepting a new root. Explicit
-historical reads select a revision independently of the head; a missing
+revisions. A missing head with retained revisions, a dangling head, or a
+head with a retained same-stream successor yields `CORRUPT`. Commits reject
+all three with `ERROR` inside the transaction before checking receipts or
+writing a revision. This detects a rewound pointer, not arbitrary historical
+forks. Explicit historical reads are independent of the head; a missing
 required predecessor is corruption at the repository boundary.
 
 The repository first applies the absolute hard cap implied by the current
@@ -335,7 +454,7 @@ retry, changed append, or owner invocation.
 
 ## Canonical event representation
 
-Every new concrete represented DPE-1 record subclasses Mothership
+Every concrete represented durable record subclasses Mothership
 `BaseTypedRecord`, calls `super().__post_init__()` exactly once, and reconstructs
 through public `from_mapping()`. This includes the run header, payload
 metadata, request and result summaries, failure details, variant payloads,
@@ -385,24 +504,67 @@ not upgraded silently.
 
 ## Fold and replay invariants
 
-Before resume or replay, the complete prefix must prove:
+`LOADED` proves a structural prefix, not a valid execution. `RunReplay` owns
+one forward fold used by replay, resume and acknowledgement readback. Check
+all events before exposing progress or accessing a live runtime. A semantic
+contradiction is a corrupt-history action error, never a newly appended
+workflow failure. Do not return a verified leading fragment on a later error.
 
-1. contiguous event ordinals and exact predecessor event identities;
-2. one exact run header and no changed admission under the run identity;
-3. exact marking and Task-step revision rules;
-4. deterministic scheduling from the reconstructed marking;
-5. retained routing selection and CPN firing equality;
-6. exact Task implementation-binding, occurrence, attempt, request-context,
-   and run correlation;
-7. positional output/evidence metadata and payload-reference correlation by
-   schema, media type, SHA-256, and byte size;
-8. exact external-output binding and CPN refiring equality;
-9. no Task commit without its one pending request;
-10. no second scheduler, fired-transition set, queue, or Task index; and
-11. settlement consistent with the current marking and the phase-specific
-    failure boundary: deterministic failures are reproduced, while
-    external failures are integrity- and correlation-checked without a false
-    reproduction claim.
+1. **Admission.** Match the caller's exact `WorkflowPurePlan` and run ID.
+   Rebuild `RunHeader.from_plan()` using the retained initial marking and
+   transition bound; validate the complete marking against the compiled
+   definition, not just its name. Compare the full header and digest. For
+   `start`, also compare caller-supplied initial marking and bound. Distinguish
+   changed caller admission (conflict) from inconsistent retained evidence
+   (corruption) and an unsupported profile (incompatibility).
+2. **Decision.** Schedule from the reconstructed marking, including at the
+   exact transition limit. First handle a scheduling failure or an empty
+   selection. Only a selected transition at exhaustion implies
+   `STEP_LIMIT_REACHED`. Otherwise require the event appropriate to that
+   decision. A pending request retains that decision until answered; it does
+   not consume another selection or unit of budget.
+3. **Route.** Compare selected binding and selection digest, refire, and
+   compare firing digest and successor marking identifier. Carry the actual
+   reconstructed marking forward and advance only the marking revision.
+4. **Request.** Require a Task decision, no pending request, exact next Task
+   ordinal and compiler binding. Derive the full SDK context, transition
+   binding and firer from that decision. Compare them and the SDK request
+   digest over the retained input metadata. Check even a final unanswered
+   request; never rematerialize during the fold.
+5. **Task commit.** Require the immediately pending request digest, correlated
+   SDK success and positional reference checks. Convert the retained external
+   binding with `to_binding()`, require the selected transition and refire
+   with the original decision. Compare firing digest and successor identifier,
+   advance both counters, retain the compact pair and clear the request.
+6. **Settlement.** Require the unchanged current marking identifier and no
+   later event. Recompute completed/quiescent/deadlocked from an empty
+   selection and terminal policy. Reject a `COMPLETED` claim for a quiescent
+   marking or an enabled Task even if every digest is internally consistent.
+   Reproduce scheduler, limit and firing failures with their exact applicable
+   codes and digests. For failed Task firing, refire using the retained
+   success and admitted binding. For external assertions, verify the selected
+   Task, phase, request link where required, nominal outcome, codes and
+   correlation without reproducing the external action. No pending request
+   may be closed by an unrelated settlement.
+
+### Descriptor checks without invocation
+
+A valid SDK digest proves what was recorded, not that the compiler-selected
+`WorkflowFirerDescriptor` permits it. Apply the same metadata checks before
+recording a live request and when folding retained requests and every nominal
+result, including failures. Use the immutable plan descriptor, not a runtime
+lookup or `Firer.fire()` as a validator:
+
+- Require every input and successful output contract exactly once in declared
+  order. Evidence is an ordered subset of its own contracts. Reject duplicate,
+  unknown or out-of-order roles and outputs on non-success.
+- For each role compare owner, payload type, schema, codec, representation and
+  media type; enforce its byte limit. Check descriptor counts, input and output
+  byte bounds, input total, combined output/evidence total and reason/failure
+  code count in addition to SDK hard limits.
+- Use SDK-owned digests and `FiringResultSummary.validate_request_correlation()`.
+  Match the checked `Firer` behavior with independent fixtures; do not import
+  private SDK validators or add a second serialization format.
 
 Durable replay invokes no owner `Firer`, input materializer, output authority,
 network, or mutable registry. It returns a compact durable observation, not a
@@ -414,27 +576,85 @@ references under the existing persistence-and-replay contract.
 
 ## Durable action results
 
-`start`, `resume`, and `replay` remain explicit operations with visible loops.
-No `_run`, `_fire_run`, or `fire_run` helper is introduced.
-
-They return one closed family:
+`RunExecutor.start`, `RunExecutor.resume` and `RunReplay.replay` are explicit
+operations with visible loops. Share single-decision logic, not a hidden
+`_run`, `_fire_run` or `fire_run` loop. `RunReplay` accepts no live runtime.
+`RunSettled` names the stored payload; the following **action results** describe
+what an operation can establish about the run:
 
 | Variant | Meaning |
 | --- | --- |
-| `WorkflowDurablePureSettled` | verified stream head, revisions, compact committed steps, and exact result kind/failure code |
-| `WorkflowDurablePureInProgress` | verified nonterminal prefix and optional pending request; replay performs no work |
-| `WorkflowDurablePureConflict` | changed run closure or stale expected head |
-| `WorkflowDurablePureIndeterminate` | unresolved read/append acknowledgement; no workflow-state claim |
-| `WorkflowDurablePureError` | incompatible, corrupt, codec, or storage failure; no workflow-failure claim |
+| `WorkflowDurablePureSettled` | verified head, revisions, compact steps and exact retained result kind/failure code |
+| `WorkflowDurablePureInProgress` | verified prefix without a settlement, including its head, counters and optional pending request |
+| `WorkflowDurablePureConflict` | changed admission, competing proposal or stale expected head |
+| `WorkflowDurablePureIndeterminate` | unresolved read, append or external admission; no workflow-state claim |
+| `WorkflowDurablePureError` | bounded reason for absence, incompatibility, corruption, storage/codec, deployment or recovery error; no workflow-failure claim |
 
-The merged in-memory executor and replay APIs remain unchanged.
+Only the first two carry verified progress. A terminal marking without
+`RUN_SETTLED` is still in progress. Only a confirmed settlement may report a
+`WorkflowPureResultKind`, including `FAILED`. Keep the merged in-memory
+executor and replay APIs unchanged.
+
+### Entry and load decisions
+
+All operations use the supplied plan and `run_id`. `start` also takes the
+initial marking and maximum transition count. `resume` and `replay` use the
+retained marking and budget, never current executor defaults. Load first:
+
+| `LoadOutcome` | `start` | `resume` | `replay` |
+| --- | --- | --- | --- |
+| `ABSENT` | Validate admission and propose `RUN_STARTED` with no predecessor. | Error: run absent. | Error: run absent. |
+| `LOADED` | Compare admission and fold. Return the observation; an identical start is not a resume. | Fold first. Return a retained settlement, otherwise continue from the verified head. | Fold and return the observation. Never append, even for an apparently final marking. |
+| `INCOMPATIBLE` / `CORRUPT` / `ERROR` | Return error with the distinct cause. | Same. | Same. |
+| `INDETERMINATE` | Return indeterminate. | Same. | Same. |
+
+On a live continuation, a pending head permits only recovery of that exact
+request. With no pending request, schedule the next decision, including
+classification before exhaustion. Retained commits never trigger another
+invocation. A changed admission returns conflict without executing either plan.
+
+### Append and readback decisions
+
+Submit one exact proposal against the verified predecessor. Apply this table
+to **every** event, including admission, failed settlement and successful
+settlement. A readback means one explicit `load(run_id=...)` through the run
+repository, not a raw revision lookup, another append or a polling loop.
+
+| `AppendOutcome` | Action in the current call |
+| --- | --- |
+| `APPENDED` | Check the exact acknowledgement. Advance the verified prefix by that one locally checked event. Continue the live loop, invoke for a fresh request, or return the confirmed settlement as appropriate. |
+| `IDEMPOTENT` | Read back and verify. The receipt may be historical. Require the exact event at its ordinal; return the observation of the **actual head**, not the acknowledged event. |
+| `CONFLICT` | Reload and verify any matching-admission prefix. Return conflict, not permission to continue from the winner. Never propose a replacement. |
+| `INDETERMINATE` | Read back and verify. Only an exact retained proposal resolves the append positively. Return the actual head observation on that match. |
+| `ERROR` | Return an action error. Do not advance, settle, retry or infer that the proposal was retained. |
+
+For readback, compare the verified predecessor prefix and the complete proposed
+`RunEvent` (including ordinal, predecessor, payload and digest) at its position,
+not just a matching key or head digest. A later head is allowed. A missing or
+different event after `IDEMPOTENT`, or disappearance of a previously verified
+prefix, contradicts retained history: return error. After `INDETERMINATE`, a
+verified different successor is a conflict; an unchanged predecessor or absent
+initial admission leaves the proposal unconfirmed: return indeterminate.
+`ABSENT` after a conflicting initial admission remains a conflict (for example,
+a global key collision). A different admission on a competing initial write
+is a conflict; a changed or truncated previously verified prefix is corruption.
+On any readback, an indeterminate load stays
+indeterminate; a corrupt, incompatible or failed load returns the corresponding
+error. Never treat a failed verification as a usable prefix.
+
+Every readback branch ends the current call, even when the request is exactly
+the current head. Only a subsequent explicit `resume` may then perform live
+work. In particular, neither a historical request receipt nor locating that
+request beneath a Task commit can authorize another invocation.
 
 ## Sequential execution precondition
 
 This slice supports one active caller per run. Compare-and-append detects stale
 writers, but there is no lease capable of proving that an idempotently observed
-pending request has no live invoker. Multi-process exactly-once invocation,
-claims, leases, queues, and worker ownership remain later work.
+pending request has no live invoker. Stopping the caller does not cancel a
+write already submitted to the payload authority. A single active caller is
+therefore not proof of admission absence. Multi-process exactly-once
+invocation, claims, leases, queues, and worker ownership remain later work.
 
 ## Implementation checkpoints
 
@@ -459,10 +679,17 @@ exact envelope-to-`Revision` correlation. No owner invocation.
 
 ### DPE-3 — durable executor and recovery
 
-Add the durable runtime ABC, replay-safe input materialization, idempotent
-success admission, explicit `start`/`resume`/`replay`, compact state folding,
-routing and Task commits, and owner-mirrored focused crash/recovery tests. Keep
-all live and replay loops visible.
+| Checkpoint | Deliverable and boundary |
+| --- | --- |
+| DPE-3A | This design correction only. No implementation or change to stored formats. |
+| DPE-3B | `RunState` and shared marking-based decisions, classification, correlation and firing. Prove parity with in-memory semantics, including after a committed Task. |
+| DPE-3C | `RunReplay`, compact observations and semantic checks over the complete prefix. No live runtime, invocation, payload-authority access or writes. |
+| DPE-3D | `DurableTaskRuntime` and explicit `RunExecutor.start` / `resume`, including admission, checked append/readback and pending recovery. Synthetic runtimes only. |
+| DPE-3E | Crash and fault verification across the live and replay boundaries, including restart with independently retained admission evidence. |
+
+Each implementation checkpoint requires separate authorization. Do not alter
+version-one event bytes, digest preimages, SDK contracts, the repository ABC
+or SQLite schema to accommodate these operations.
 
 ### DPE-4 — closure validation
 
@@ -476,43 +703,59 @@ Each checkpoint requires separate commit and publication authorization.
 
 Verification must include:
 
-- same run identity with changed plan, terminal places, initial marking, profile,
-  or transition bound conflicts;
+- same run ID with different supported admission inputs conflicts; unsupported
+  retained profiles are incompatible, not a changed caller admission;
 - revision zero retained before owner invocation;
 - routing-only and Task marking revision advancement;
 - cyclic execution bounded by the admitted transition limit;
 - pending request recovery with replay-safe rematerialization and the exact same
   input metadata, occurrence, attempt, binding, firer, and SDK request
   digest, with mismatch failing before owner invocation;
-- output and evidence reference substitutions rejected at equal cardinality;
-- committed-step restart with no owner, input materialization, or output
-  admission;
-- terminal owner-free replay;
+- unavailable or changed pending inputs leave the exact prefix unchanged,
+  while a definite pre-request input failure has no request link;
+- restart after payload admission with a fresh runtime and the same durable
+  authority: exact repeat, changed success, changed outcome, ambiguous receipt,
+  and equal-content locator or binding substitution; no replacement admission;
+- lose an admission response and hold the original write open across restart.
+  With no receipt visible and the repeated owner configured to reject or
+  raise, require `INDETERMINATE`, zero owner calls, zero new admission writes
+  and an unchanged pending prefix. Release the delayed commit: the next
+  explicit resume must see `FOUND`, never a contradictory failure settlement.
+  As a control, a definitive rollback of all attempts permits `ABSENT`;
+- committed-step restart with no owner, input materialization or output
+  admission for that step; verify a subsequent distinct Task's ordinal,
+  occurrence and marking against the in-memory path;
+- owner-free replay of every prefix cut, including a pending request and a
+  final marking before settlement. Assert zero runtime, authority and write
+  calls, not just a matching result;
+- structurally valid, re-digested contradictions: false completion with an
+  enabled Task or quiescent marking, incorrect CPN evidence, an undeclared
+  input, missing output, reordered evidence or excessive result codes;
 - exact-limit completion classified before exhaustion;
 - workflow failure separated from repository outcomes;
-- append rollback and indeterminate readback;
+- every load and append outcome above, including rollback, lost confirmation
+  before and after commit, a historical request below a completed Task,
+  conflicting successors and failed readback. Check exact call counts,
+  unchanged retained rows and no implicit retry or invocation on readback;
 - tampered event, predecessor, binding, marking, reference, result kind, and
   failure code rejection;
-- architecture enforcement for nominal ABCs, compiler-only plan provenance, one
-  scheduler, direct `execution.pure` naming, and absence of retired imports; and
+- extend the architecture checks into `execution/pure/durable/`, not only
+  top-level pure modules: nominal ABCs, compiler-only plan provenance, one
+  scheduler, explicit loops, private ownership and owner-free replay; and
 - bounded evidence claims that do not imply owner adoption, effects, durable
   multi-worker safety, production readiness, release, or deployment.
 
 ## Explicit exclusions
 
-This design does not add effectful methods, child Workflow execution, retries,
-compensation, parallel firing, claims, leases, queues, daemons, remote workers,
-HTTP APIs, owner codecs, scientific validation, external-owner adoption, SDK
-version changes, package relocation, release, deployment, or cleanup of any
-historical branch or worktree.
+This design does not add effectful methods, child Workflow execution, automatic
+retries, compensation, parallel firing, claims, leases, queues, daemons,
+remote workers, HTTP APIs, owner codecs, scientific validation, external-owner
+adoption, SDK version changes, package relocation, release, deployment, or
+cleanup of any historical branch or worktree.
 
-## Design review conclusion
+## DPE-3A scope
 
-The historical durable overlay contains useful crash-window and event-ordering
-ideas, but cannot be implemented directly. The current design removes retired
-names and contracts, prohibits owner payload bodies in Workflow history, uses
-transition-limit bounds that remain valid for cyclic CPNs, preserves nominal
-runtime interfaces, and states the weaker but honest pure-reinvocation contract.
-
-`ReviewOutcome: NO_BLOCKING_FINDINGS` for beginning DPE-1 after separate
-implementation authorization.
+The design separates compact state from inline history, pending recovery from
+initial input failure, semantic replay from structural loading, and a receipt
+from permission to invoke. The verification cases above are requirements for
+later checkpoints, not evidence that a durable executor has passed them.
