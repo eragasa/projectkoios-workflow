@@ -61,6 +61,13 @@ class AdmittedTaskOutputs(records.BaseTypedRecord):
             raise TypeError("evidence_references requires exact records")
         if type(self.external_output_binding) is not binding.BindingState:
             raise TypeError("external_output_binding must be exact")
+        if any(
+            type(item) is not binding.BindingVariableState
+            for item in self.external_output_binding.variables
+        ):
+            raise TypeError(
+                "external output requires exact binding assignments"
+            )
         references: tuple[task_payloads.WorkflowDomainPayloadReference, ...]
         for references in (self.output_references, self.evidence_references):
             if len(references) > firing_metadata.MAX_PAYLOAD_COUNT or len(

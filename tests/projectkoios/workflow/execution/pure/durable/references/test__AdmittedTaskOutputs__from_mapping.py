@@ -6,6 +6,8 @@ No owner admission, live firing or scientific validity is demonstrated.
 from __future__ import annotations
 
 import pytest
+from projectkoios.petrinet.cpn.binding import state as binding
+from projectkoios.petrinet.cpn.transition import name
 from projectkoios.serialization import mapping_json, typed_values
 from projectkoios.workflow.execution.pure.durable import references
 
@@ -60,6 +62,37 @@ class TestAdmittedTaskOutputs:
             references.AdmittedTaskOutputs.from_mapping(values=state)
         )
         assert codec.serialize(record=admitted.to_dict()) == expected
+
+    def test__from_mapping__derived_assignment__rejects_before_append(
+        self,
+    ) -> None:
+        """Reject an external assignment whose runtime type cannot survive JSON.
+
+        Pass an already constructed binding. A raw mapping would reconstruct
+        the base assignment and never exercise the nominal input boundary.
+        """
+
+        class DerivedAssignment(binding.BindingVariableState):
+            """Model an otherwise identical assignment with a distinct type."""
+
+            __slots__ = ()
+
+        external: binding.BindingState = binding.BindingState(
+            transition_name=name.CpnTransitionName(value="fire"),
+            variables=(
+                DerivedAssignment.from_mapping(
+                    values={"variable": "n", "kind": "integer", "value": 1}
+                ),
+            ),
+        )
+        with pytest.raises(expected_exception=TypeError, match="assignment"):
+            references.AdmittedTaskOutputs.from_mapping(
+                values={
+                    "output_references": (),
+                    "evidence_references": (),
+                    "external_output_binding": external,
+                }
+            )
 
     @pytest.mark.parametrize(
         argnames=("kind", "value"),

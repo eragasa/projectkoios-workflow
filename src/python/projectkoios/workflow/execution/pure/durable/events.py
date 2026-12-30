@@ -65,6 +65,12 @@ class RoutingCommitted(records.BaseTypedRecord):
         super().__post_init__()
         if type(self.selected_binding) is not state.BindingState:
             raise TypeError("routing requires an exact binding state")
+        # Readback always rebuilds the base assignment, never a subclass.
+        if any(
+            type(item) is not state.BindingVariableState
+            for item in self.selected_binding.variables
+        ):
+            raise TypeError("routing requires exact binding assignments")
         self.selected_binding.to_binding()
 
     def _mapping(self) -> _field_reader.RecordMapping:

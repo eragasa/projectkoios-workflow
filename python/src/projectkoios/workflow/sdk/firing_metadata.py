@@ -6,12 +6,14 @@ hash domains. Digest equality does not prove availability of the original bytes.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, NamedTuple
+from typing import NamedTuple
 
-from projectkoios.workflow.sdk import WORKFLOW_SDK_VERSION, _validation, identities
-
-if TYPE_CHECKING:
-    from projectkoios.workflow.sdk import firing
+from projectkoios.workflow.sdk import (
+    WORKFLOW_SDK_VERSION,
+    _validation,
+    firing,
+    identities,
+)
 
 __all__ = [
     "FiringMetadataHasher",

@@ -11,6 +11,10 @@ from projectkoios.serialization.records import BaseTypedRecord
 from projectkoios.serialization.typed_values import SerializableValue
 
 from . import WORKFLOW_SDK_VERSION, firing_metadata
+
+# Payloads use firing_metadata, whose annotations name this module. Look
+# up payload classes only after all three modules have finished loading.
+from . import payloads as payload_records
 from ._typed_record_values import (
     require_fields,
     require_integer,
@@ -41,11 +45,6 @@ from .identities import (
     WorkflowOccurrenceIdentity,
     WorkflowTransitionBindingIdentity,
     WorkflowTransitionIdentity,
-)
-from .payloads import (
-    WorkflowInlinePayload,
-    WorkflowPayloadContract,
-    payload_contract_state,
 )
 
 
@@ -118,9 +117,9 @@ class WorkflowFirerDescriptor(BaseTypedRecord):
 
     identity: WorkflowFirerIdentity
     implementation_identity: WorkflowFirerImplementationIdentity
-    input_contracts: tuple[WorkflowPayloadContract, ...]
-    output_contracts: tuple[WorkflowPayloadContract, ...]
-    evidence_contracts: tuple[WorkflowPayloadContract, ...]
+    input_contracts: tuple[payload_records.WorkflowPayloadContract, ...]
+    output_contracts: tuple[payload_records.WorkflowPayloadContract, ...]
+    evidence_contracts: tuple[payload_records.WorkflowPayloadContract, ...]
     bounds: WorkflowFiringBounds
     sdk_contract_version: str = WORKFLOW_SDK_VERSION
 
@@ -142,7 +141,7 @@ class WorkflowFirerDescriptor(BaseTypedRecord):
             contracts = getattr(self, name)
             _require_exact_tuple(
                 contracts,
-                WorkflowPayloadContract,
+                payload_records.WorkflowPayloadContract,
                 name,
                 MAX_CONTRACTS,
             )
@@ -437,7 +436,7 @@ class WorkflowFiringRequest(BaseTypedRecord):
     context: WorkflowOccurrenceContext
     binding_identity: WorkflowTransitionBindingIdentity
     firer_identity: WorkflowFirerIdentity
-    inputs: tuple[WorkflowInlinePayload, ...]
+    inputs: tuple[payload_records.WorkflowInlinePayload, ...]
     sdk_contract_version: str = WORKFLOW_SDK_VERSION
 
     def __post_init__(self) -> None:
@@ -452,7 +451,7 @@ class WorkflowFiringRequest(BaseTypedRecord):
             raise TypeError("firer_identity must be WorkflowFirerIdentity")
         _require_exact_tuple(
             self.inputs,
-            WorkflowInlinePayload,
+            payload_records.WorkflowInlinePayload,
             "inputs",
             MAX_PAYLOAD_COUNT,
         )
@@ -533,7 +532,7 @@ class WorkflowFiringResult(BaseTypedRecord, ABC):
     occurrence_identity: WorkflowOccurrenceIdentity
     attempt_identity: WorkflowAttemptIdentity
     firer_identity: WorkflowFirerIdentity
-    evidence: tuple[WorkflowInlinePayload, ...]
+    evidence: tuple[payload_records.WorkflowInlinePayload, ...]
     sdk_contract_version: str
 
     def _mapping(self) -> Mapping[str, SerializableValue]:
@@ -558,8 +557,8 @@ class WorkflowFiringSucceeded(WorkflowFiringResult):
     occurrence_identity: WorkflowOccurrenceIdentity
     attempt_identity: WorkflowAttemptIdentity
     firer_identity: WorkflowFirerIdentity
-    outputs: tuple[WorkflowInlinePayload, ...]
-    evidence: tuple[WorkflowInlinePayload, ...]
+    outputs: tuple[payload_records.WorkflowInlinePayload, ...]
+    evidence: tuple[payload_records.WorkflowInlinePayload, ...]
     sdk_contract_version: str = WORKFLOW_SDK_VERSION
 
     def __post_init__(self) -> None:
@@ -619,7 +618,7 @@ class WorkflowFiringRejected(WorkflowFiringResult):
     attempt_identity: WorkflowAttemptIdentity
     firer_identity: WorkflowFirerIdentity
     reason_codes: tuple[str, ...]
-    evidence: tuple[WorkflowInlinePayload, ...]
+    evidence: tuple[payload_records.WorkflowInlinePayload, ...]
     sdk_contract_version: str = WORKFLOW_SDK_VERSION
 
     def __post_init__(self) -> None:
@@ -683,7 +682,7 @@ class WorkflowFiringFailed(WorkflowFiringResult):
     attempt_identity: WorkflowAttemptIdentity
     firer_identity: WorkflowFirerIdentity
     failure_codes: tuple[str, ...]
-    evidence: tuple[WorkflowInlinePayload, ...]
+    evidence: tuple[payload_records.WorkflowInlinePayload, ...]
     sdk_contract_version: str = WORKFLOW_SDK_VERSION
 
     def __post_init__(self) -> None:
@@ -774,7 +773,7 @@ def _result_common_from_mapping(
     WorkflowOccurrenceIdentity,
     WorkflowAttemptIdentity,
     WorkflowFirerIdentity,
-    tuple[WorkflowInlinePayload, ...],
+    tuple[payload_records.WorkflowInlinePayload, ...],
     str,
 ]:
     return (
@@ -871,9 +870,18 @@ def descriptor_state(value: WorkflowFirerDescriptor) -> list[object]:
     return [
         value.identity.value,
         value.implementation_identity.value,
-        [payload_contract_state(item) for item in value.input_contracts],
-        [payload_contract_state(item) for item in value.output_contracts],
-        [payload_contract_state(item) for item in value.evidence_contracts],
+        [
+            payload_records.payload_contract_state(item)
+            for item in value.input_contracts
+        ],
+        [
+            payload_records.payload_contract_state(item)
+            for item in value.output_contracts
+        ],
+        [
+            payload_records.payload_contract_state(item)
+            for item in value.evidence_contracts
+        ],
         bounds_state(value.bounds),
         value.sdk_contract_version,
     ]
@@ -934,11 +942,11 @@ def _result_identity(
 
 def _payload_contracts_from_value(
     *, value: SerializableValue, label: str
-) -> tuple[WorkflowPayloadContract, ...]:
+) -> tuple[payload_records.WorkflowPayloadContract, ...]:
     if type(value) is not tuple:
         raise TypeError(f"{label} must be a tuple")
     return tuple(
-        WorkflowPayloadContract.from_dict(
+        payload_records.WorkflowPayloadContract.from_dict(
             require_mapping(value=item, label=f"{label} item")
         )
         for item in value
@@ -947,11 +955,11 @@ def _payload_contracts_from_value(
 
 def _payloads_from_value(
     *, value: SerializableValue, label: str
-) -> tuple[WorkflowInlinePayload, ...]:
+) -> tuple[payload_records.WorkflowInlinePayload, ...]:
     if type(value) is not tuple:
         raise TypeError(f"{label} must be a tuple")
     return tuple(
-        WorkflowInlinePayload.from_dict(
+        payload_records.WorkflowInlinePayload.from_dict(
             require_mapping(value=item, label=f"{label} item")
         )
         for item in value
@@ -979,7 +987,9 @@ def _validate_result_common(
 
 
 def _require_payload_tuple(values: object, label: str) -> None:
-    _require_exact_tuple(values, WorkflowInlinePayload, label, MAX_PAYLOAD_COUNT)
+    _require_exact_tuple(
+        values, payload_records.WorkflowInlinePayload, label, MAX_PAYLOAD_COUNT
+    )
     assert type(values) is tuple
     unique(tuple(value.role for value in values), f"{label} roles")
     if sum(value.byte_length for value in values) > MAX_TOTAL_PAYLOAD_BYTES:
@@ -1001,8 +1011,8 @@ def _require_exact_tuple(
 
 
 def _validate_payload_sequence(
-    payloads: tuple[WorkflowInlinePayload, ...],
-    contracts: tuple[WorkflowPayloadContract, ...],
+    payloads: tuple[payload_records.WorkflowInlinePayload, ...],
+    contracts: tuple[payload_records.WorkflowPayloadContract, ...],
     *,
     exact: bool,
     label: str,

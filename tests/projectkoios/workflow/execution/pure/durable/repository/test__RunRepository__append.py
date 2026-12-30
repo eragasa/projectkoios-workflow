@@ -10,6 +10,7 @@ import dataclasses
 from typing import TYPE_CHECKING
 
 import pytest
+from projectkoios.petrinet.cpn.binding import state
 from projectkoios.workflow.execution.pure.durable import (
     digests,
     events,
@@ -70,6 +71,82 @@ class TestRunRepository:
         assert result.event == event
         assert result.outcome is outcome
         assert probe.proposals == [(event, expected)]
+
+    @pytest.mark.parametrize(
+        argnames=("position", "transition"),
+        argvalues=[
+            pytest.param(1, "move", id="selected-routing-binding"),
+            pytest.param(3, "fire", id="external-task-binding"),
+        ],
+    )
+    @pytest.mark.parametrize(
+        argnames="outcome",
+        argvalues=[
+            pytest.param(repository.AppendOutcome.APPENDED, id="new-write"),
+            pytest.param(
+                repository.AppendOutcome.IDEMPOTENT, id="exact-repeat"
+            ),
+        ],
+    )
+    def test__append__nonempty_binding__accepts_reconstructed_event(
+        self,
+        *,
+        probe: conftest.RepositoryProbe,
+        run_prefix: tuple[events.RunEvent, ...],
+        position: int,
+        transition: str,
+        outcome: repository.AppendOutcome,
+    ) -> None:
+        """Require exact acknowledgement after rebuilding a typed assignment.
+
+        Parameters
+        ----------
+        probe
+            Scripted adapter returning a fresh record decoded from bytes.
+        run_prefix, position, transition
+            Synthetic commit and the transition whose binding is populated.
+            This checks repository correlation, not CPN execution.
+        outcome
+            Each confirmed outcome must preserve the entire proposal.
+        """
+        binding: state.BindingState = state.BindingState.from_mapping(
+            values={
+                "transition": transition,
+                "assignments": (
+                    {"variable": "n", "kind": "integer", "value": 1},
+                ),
+            }
+        )
+        original: events.RunEvent = run_prefix[position]
+        payload: events.RoutingCommitted | events.TaskCommitted
+        if position == 1:
+            assert type(original.payload) is events.RoutingCommitted
+            payload = dataclasses.replace(
+                original.payload, selected_binding=binding
+            )
+        else:
+            assert type(original.payload) is events.TaskCommitted
+            payload = dataclasses.replace(
+                original.payload,
+                admitted_outputs=dataclasses.replace(
+                    original.payload.admitted_outputs,
+                    external_output_binding=binding,
+                ),
+            )
+        proposal: events.RunEvent = dataclasses.replace(
+            original, payload=payload
+        )
+        probe.append_result = repository.RunAppendResult(
+            outcome=outcome,
+            event=events.RunEvent.from_json(wire=proposal.to_json()),
+        )
+        result: repository.RunAppendResult = probe.append(
+            event=proposal,
+            expected_predecessor_digest=run_prefix[position - 1].digest,
+        )
+        assert result.outcome is outcome
+        assert result.event == proposal
+        assert result.event is not proposal
 
     @pytest.mark.parametrize(
         argnames="outcome",
