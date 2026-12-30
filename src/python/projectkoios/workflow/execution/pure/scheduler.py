@@ -7,6 +7,7 @@ firing, effectful dispatch, owner invocation, persistence, or replay mutation.
 
 from __future__ import annotations
 
+from projectkoios.petrinet.cpn import markings
 from projectkoios.workflow.compilation.execution_plan_bindings import (
     WorkflowTaskImplementationBinding,
 )
@@ -87,10 +88,39 @@ class SequentialCpnScheduler:
             raise TypeError("plan must be WorkflowPurePlan")
         if type(state) is not WorkflowPureExecutionState:
             raise TypeError("state must be WorkflowPureExecutionState")
+        return self.decide_for_marking(plan=plan, marking=state.marking)
+
+    def decide_for_marking(
+        self, *, plan: WorkflowPurePlan, marking: markings.CpnMarking
+    ) -> WorkflowPureSchedulingDecision:
+        """Select the next decision without requiring an execution history.
+
+        Parameters
+        ----------
+        plan, marking
+            Admitted compiler plan and current CPN marking. The shared
+            kernel owns enablement, selection and route classification.
+
+        Returns
+        -------
+        WorkflowPureSchedulingDecision
+            A route, compiler-bound Task, empty selection or failure.
+
+        Raises
+        ------
+        TypeError
+            The plan or marking has the wrong nominal type.
+        RuntimeError
+            The kernel produced an unsupported observation.
+        """
+        if type(plan) is not WorkflowPurePlan:
+            raise TypeError("plan must be WorkflowPurePlan")
+        if type(marking) is not markings.CpnMarking:
+            raise TypeError("marking must be CpnMarking")
         observation: WorkflowSequentialSchedulingObservation = (
             WorkflowSequentialSchedulingKernel().execute(
                 definition=plan.definition,
-                marking=state.marking,
+                marking=marking,
                 routing_transition_names=(
                     plan.execution_plan.routing_transition_names
                 ),

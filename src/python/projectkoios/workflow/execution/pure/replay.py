@@ -7,6 +7,7 @@ from projectkoios.petrinet.cpn.firing.result.record import (
     CpnFiringResult,
 )
 from projectkoios.petrinet.cpn.markings import CpnMarking
+from projectkoios.workflow.execution.pure import correlation, firing, records
 from projectkoios.workflow.sdk.firing import (
     WorkflowOccurrenceContext,
     WorkflowTransitionFirerBinding,
@@ -14,7 +15,6 @@ from projectkoios.workflow.sdk.firing import (
 from projectkoios.workflow.sdk.workflow.identities import WorkflowRunIdentity
 
 from ._advancement import WorkflowPureStateAdvancer
-from ._correlation import WorkflowPureInvocationCorrelator
 from .records import (
     WorkflowPureExecutionResult,
     WorkflowPureExecutionState,
@@ -28,8 +28,6 @@ from .records import (
     WorkflowPureTaskStep,
 )
 from .scheduler import SequentialCpnScheduler
-
-_MAX_TRANSITIONS: int = 100_000
 
 
 class WorkflowPureReplay:
@@ -53,7 +51,7 @@ class WorkflowPureReplay:
             The bound is not an exact integer in `1..100000`.
         """
         if type(maximum_transition_count) is not int or not (
-            1 <= maximum_transition_count <= _MAX_TRANSITIONS
+            1 <= maximum_transition_count <= records.MAX_TRANSITIONS
         ):
             raise ValueError("maximum_transition_count must be in 1..100000")
         self._maximum_transition_count = maximum_transition_count
@@ -138,8 +136,11 @@ class WorkflowPureReplay:
             raise ValueError("expected result must be a settled completion")
 
         advancer: WorkflowPureStateAdvancer = WorkflowPureStateAdvancer()
-        correlator: WorkflowPureInvocationCorrelator = (
-            WorkflowPureInvocationCorrelator()
+        correlator: correlation.TaskInvocationCorrelator = (
+            correlation.TaskInvocationCorrelator()
+        )
+        transition_firer: firing.PureTransitionFirer = (
+            firing.PureTransitionFirer()
         )
         state: WorkflowPureExecutionState = advancer.initial_state(
             marking=initial_marking
@@ -238,8 +239,10 @@ class WorkflowPureReplay:
             expected_context: WorkflowOccurrenceContext = (
                 correlator.occurrence_context(
                     plan=plan,
-                    run_identity=run_identity,
-                    state=state,
+                    run_id=run_identity,
+                    marking=state.marking,
+                    marking_revision=state.marking_revision,
+                    next_task_step_ordinal=state.next_task_step_ordinal,
                     decision=decision,
                 )
             )
@@ -257,12 +260,10 @@ class WorkflowPureReplay:
                     state=state,
                     code="replay_task_request_mismatch",
                 )
-            task_firing: CpnFiringResult = advancer.fire_selected(
+            task_firing: CpnFiringResult = transition_firer.fire_selected(
                 plan=plan,
-                state=state,
-                enablement_result=decision.enablement_result,
-                selection_result=decision.selection_result,
-                selected_binding=decision.selected_binding,
+                marking=state.marking,
+                decision=decision,
                 external_output_binding=(
                     step.admitted_outputs.external_output_binding
                 ),
