@@ -132,7 +132,7 @@ class _FixtureFirer(Firer):
         descriptor
             Exact descriptor emitted into the compiler binding.
         outcome
-            Synthetic closed owner outcome selected by the owning test.
+            Nominal owner outcome or the requested success digest fault.
         outputs
             Exact successful inline outputs returned by the fixture.
         """
@@ -167,8 +167,8 @@ class _FixtureFirer(Firer):
         Returns
         -------
         WorkflowFiringResult
-            Synthetic success, rejection, or known failure with exact request,
-            occurrence, attempt, and firer correlation.
+            Correlated synthetic success, rejection or known failure. A
+            success can carry a deliberately missing or substituted digest.
         """
         self.requests.append(request)
         if self._outcome == "rejected":
@@ -189,7 +189,7 @@ class _FixtureFirer(Firer):
                 failure_codes=("fixture_failed",),
                 evidence=(),
             )
-        return WorkflowFiringSucceeded(
+        success: WorkflowFiringSucceeded = WorkflowFiringSucceeded(
             request_identity=request.identity,
             occurrence_identity=request.context.occurrence_identity,
             attempt_identity=request.context.attempt_identity,
@@ -197,6 +197,13 @@ class _FixtureFirer(Firer):
             outputs=self._outputs,
             evidence=(),
         )
+        if self._outcome == "missing-digest":
+            object.__delattr__(success, "identity")
+        elif self._outcome == "wrong-digest":
+            object.__setattr__(
+                success, "identity", type(success.identity)(value="f" * 64)
+            )
+        return success
 
 
 class PureExecutionFixtureRuntime(WorkflowPureTaskRuntime):
@@ -830,7 +837,7 @@ class PureExecutionFixture:
         plan
             Exact compiler root plan under test.
         outcome
-            Synthetic closed owner outcome for each isolated adapter.
+            Synthetic owner outcome, optionally with a damaged success digest.
         fail_input
             Whether each adapter raises during input materialization.
         fail_admission

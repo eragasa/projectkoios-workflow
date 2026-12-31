@@ -2,12 +2,14 @@
 
 ## Status and authority
 
-**Status: DPE-3A design only.** DPE-1 records and the DPE-2 repository are
-implemented locally. The executor, runtime, replay and action results below are
-proposed contracts, not available APIs.
+**Status: DPE-3D implementation candidate.** DPE-1 through DPE-3C are local
+checkpoints. DPE-3D requires descriptor-bound firing for all pure callers.
+This supersedes the earlier optional-keyword proposal. The candidate is not
+cleared for a checkpoint or publication.
 
 | Item | Exact value |
 | --- | --- |
+| DPE-3D design base (DPE-3C) | `1c33c3b51bbe7efd4bbd3874ebd28a2cf4a90049` |
 | DPE-3A review base | `0ef6c253e37c214da85ed720435625ae1d84778c` |
 | Original design base | `8ec19745d4c2cb3ab56f918d98590bbc78ab4b99` |
 | In-memory milestone | PR #22, pure Workflow execution Slice 1 |
@@ -241,12 +243,27 @@ scheduled `WorkflowPureTaskDecision`.
 | `DurableTaskRuntime.admit_success_idempotently(*, state, decision, request, result)` | `RunExecutor.start()` or `RunExecutor.resume()` after a correlated owner success | `AdmittedTaskOutputs` |
 
 These are not module-level helpers. `RunReplay` has no runtime dependency.
-Check unique and exact runtime coverage against the compiler bindings before
-creating a run or continuing an unfinished one. Capture the selected `Firer`,
-check its complete descriptor against the selected binding and call that same
-object's checked `Firer.fire(request=...)`, never its implementation hook.
-A missing or substituted deployment is a configuration error, not evidence
-that a Task ran. No runtime is required to observe an already settled run.
+Before creating a run or continuing an unfinished one, `RunExecutor._deployments()`
+checks unique and exact runtime coverage against the compiler bindings. Require
+real ABC inheritance, but do not equate it or `callable()` with a usable port.
+For every selected adapter, capture all three bound operations in the table.
+Without invoking them, verify that each is a synchronous instance method bound
+to that adapter and accepts the complete call shown, using exactly those
+keywords and no other arguments. Check the actual callable, not just the ABC,
+a wrapped function or an advertised signature. Reject coroutine and generator
+methods, missing keywords, positional-only substitutes, additional required
+arguments and any binding that cannot be verified. This checks the call shape,
+not the behavior or return value of the method.
+
+Retain those checked bound methods in the action's `TaskDeployment` and use
+them without resolving replacements on the adapter. In particular, preflight
+does not perform a lookup; only `RunExecutor.resume()` may call the captured
+lookup after matching the pending request. Capture each nominal SDK `Firer`
+once per action, require the inherited checked template and compare its
+complete descriptor with the compiler binding. A failed preflight returns
+`DEPLOYMENT` before any proposal, materialization, lookup, owner invocation or
+admission write. It is not an input failure or authority outcome. An identical
+`start()` and observation of a settled run bypass deployment entirely.
 
 Materialization is side-effect-free and repeatable for the same predecessor
 and decision. Validate the exact inline tuple and descriptor contracts,
@@ -287,6 +304,14 @@ not detect an earlier admission. The read-only lookup returns an
 | `INDETERMINATE` | Admission history is uncertain or an earlier write may still commit. No receipt. Return indeterminate without invocation or append. |
 | `ERROR` | Invalid lookup or inconsistent receipt evidence. Return an action error without invocation or append. |
 
+On return from the authority, `AdmissionLookup.checked_copy()` checks the
+exact envelope and reconstructs the full `FOUND` receipt, including nested
+records and derived digests. Compare the reconstructed evidence with the
+original and use only the checked copy. A malformed response means `RECOVERY`,
+not permission to invoke. Only an explicit `ABSENT` without a receipt or a
+validated `FOUND` for this run, request, descriptor and transition permits
+invocation. A lost lookup response remains indeterminate.
+
 An empty read is not proof of `ABSENT`. The guarantee covers **all** earlier
 admission attempts for that key, including writes whose responses were lost.
 If the authority cannot establish continuity across restart or cannot rule out
@@ -317,6 +342,116 @@ including a lost response, returns indeterminate. Never infer a refusal from
 an unclassified exception. There is no transaction across the payload authority
 and run repository, no new event kind and no receipt in the SQLite schema.
 
+### Mandatory descriptor-bound SDK firing
+
+**Why the check belongs in the SDK.** `Firer.fire()` reads `self.descriptor`
+after the executor's preflight. The request carries a
+firer ID, not the complete implementation, contracts and bounds. A subsequent
+read can therefore select different bounds or a different implementation
+under the same ID. A getter exception can also look like an owner exception
+when no owner was called. Another caller-side read cannot close either gap.
+
+**One required keyword on the existing template.** The signature in
+`projectkoios.workflow.sdk.firing` is:
+
+```python
+class Firer(ABC):
+    def fire(
+        self,
+        *,
+        request: WorkflowFiringRequest,
+        expected_descriptor: WorkflowFirerDescriptor,
+    ) -> WorkflowFiringResult: ...
+```
+
+The request-only Python API is removed. Omission raises `TypeError` at
+argument binding. `None` is not a descriptor and raises `Firer.DeploymentError`
+before reading the live declaration. Existing owners still implement only
+`descriptor` and `_fire(*, request)`. Keep `fire` non-overridable. There is
+no alternate dispatcher or compatibility mode.
+
+`WorkflowPureExecutor.execute()` captures each checked firer at preflight and
+passes the descriptor from the scheduled implementation binding on every
+call. `ExperimentalWorkflowPureActionInvocationService.execute()` selects the
+firer at the validated manifest position of the plan's output mapping
+descriptor and passes that plan-selected declaration. Neither uses a second
+runtime lookup to supply its expectation. A dispatch-time deployment fault is
+a configuration error in memory and a worker rejection for the experimental
+service, never a raised owner exception.
+
+**Durable call site.** `PreparedTask.invoke()` is the only durable caller. It
+must take `selected` from `decision.implementation_binding.firer_descriptor`
+and require its exact `WorkflowFirerDescriptor` type before the call. Never
+pass `None`, a runtime-derived expectation or just a firer ID. Call
+`Firer.fire(self=captured_firer, request=request, expected_descriptor=selected)`
+on the same instance captured at deployment. This uses the checked class
+template even if an instance attribute shadows `fire`. Do not call `_fire`
+from Workflow, substitute a wrapper owner, or patch the descriptor. Remove
+the redundant coordinator read immediately before dispatch; retain deployment
+preflight. The call is allowed only after a fresh request acknowledgement or
+verified pending recovery with `ABSENT` or a validated `FOUND` receipt.
+
+**SDK responsibilities.** `Firer.fire()` owns three disjoint stages:
+
+1. **Before invocation:** require exact request and expected descriptor types.
+   Read `self.descriptor` **once inside the template**. Require the exact
+   descriptor type and full value equality with the expectation, including
+   firer and implementation IDs, ordered input, output and evidence contracts,
+   all bounds and SDK contract version. Accept a separately constructed equal
+   value. Validate the request against this same immutable descriptor. Resolve
+   the implementation hook once on this owner. Before calling it, verify it
+   is bound to that instance and accepts `request=` with no other arguments.
+   An unavailable, noncallable, incompatible or unverifiable hook is a
+   deployment fault, not evidence that the owner ran. This check concerns
+   only the declared SDK hook, not Task authoring or discovery.
+2. **Invocation:** call that checked hook exactly once with the original
+   request. Only an exception from this call is an invocation failure. Never
+   retry to diagnose an error or inspect exception text or traceback frames.
+3. **After return:** validate the exact supported variant, complete correlation,
+   payload contracts and bounds against the **same** local descriptor.
+   Recompute the result digest from the returned fields for every variant;
+   require the exact SDK digest type and value. Never repair an invalid result
+   or reread the property for validation. Return only an existing checked
+   `WorkflowFiringResult`. The single-read rule concerns SDK validation, not
+   arbitrary code inside the owner; a matching declaration does not attest to
+   the implementation's behavior.
+
+**Failure ownership.** `Firer` owns three nominal `Exception` subclasses,
+not new result variants or module exports. The SDK wraps
+ordinary exceptions at the stage that raised them, including a getter or hook
+raising an exception of a different stage's type. Classify by the enclosing
+stage, never by the inner exception's type. Use the base `Firer`'s error
+classes, not attributes of the adapter or subclass. Keep messages bounded and
+constant. Do not catch process-control `BaseException`s as workflow failures.
+
+| Source | SDK signal | `PreparedTask.invoke()` decision |
+| --- | --- | --- |
+| Descriptor read, comparison, request check or hook preparation fails | `Firer.DeploymentError` | `DEPLOYMENT`; zero owner calls. |
+| Checked owner hook raises | `Firer.InvocationError` | Fresh request or definitive `ABSENT`: propose linked `INVOCATION` / `owner_invocation_error`. After `FOUND`: `RECOVERY`, never replace the prior success. |
+| Hook returns an unsupported, uncorrelated or out-of-contract response | `Firer.InvalidResultError` | `RECOVERY`; do not admit or settle. |
+| Validated response cannot be compacted or contradicts the plan or prior receipt | No SDK error; durable validation fails | `RECOVERY`; do not admit or settle. |
+| Unexpected, unclassified call exception | No recognized SDK signal | Nonsettling `RECOVERY`; never infer an owner exception. |
+
+`DEPLOYMENT` and `RECOVERY` here are `WorkflowDurablePureError` reasons. They
+leave the request pending, with no subsequent append, admission write, CPN
+firing or advance. No exception object, text or traceback enters an observation
+or event. A checked nominal rejection or failure is a **return**, not an
+exception. The prior-admission rules still govern all three nominal variants.
+
+**Compatibility boundary.** The required keyword and stage-specific errors
+change the Python call contract, not the wire format. Preserve the SDK root,
+firing and payload `__all__` inventories, abstract obligations, public records,
+canonical bytes, digest preimages and replay of retained histories. Existing
+clients must migrate; do not infer the selection from the live owner.
+
+`RunExecutor._deployments()` must check that the installed SDK's base `Firer`
+requires the keyword and provides all three error classes together. Absent or
+unverifiable support means `DEPLOYMENT` before creating or continuing a run.
+Do not infer support from the unchanged wire version, probe by invoking an
+owner, or fall back to request-only firing. Keep the check local to live
+preflight: importing replay or reading a settled run must not require the new
+errors. No SDK release or version decision is made here.
+
 ## Crash contract
 
 For a newly selected Task with remaining budget and no pending request:
@@ -325,7 +460,8 @@ For a newly selected Task with remaining budget and no pending request:
    compact request commitment;
 2. append `TASK_REQUESTED` against the verified head; only a fresh `APPENDED`
    continues directly to invocation in this call;
-3. invoke the compiler-bound pure owner `Firer` once for that request;
+3. use descriptor-bound `Firer.fire()` for that request; a pre-dispatch
+   configuration fault stops without invoking the owner;
 4. for a correlated success, admit outputs and evidence idempotently;
 5. check the admitted references and transition, then fire the selected CPN
    transition without publishing its successor; and
@@ -334,8 +470,8 @@ For a newly selected Task with remaining budget and no pending request:
    append before advancing or reporting settlement.
 
 For a fresh request, or on recovery only after definitive `ABSENT`, propose a
-linked `INVOCATION` settlement for an owner exception or an `OWNER` settlement
-for a nominal rejection or failure.
+linked `INVOCATION` settlement only for `Firer.InvocationError`, or an `OWNER`
+settlement for a checked nominal rejection or failure.
 Preserve the nominal result summary when present. A binding for another
 transition cannot fire. A definite `output_binding_transition_mismatch`
 uses `OUTPUT`; an actual CPN firing failure uses `TASK_FIRING` with the
@@ -684,12 +820,12 @@ exact envelope-to-`Revision` correlation. No owner invocation.
 | DPE-3A | This design correction only. No implementation or change to stored formats. |
 | DPE-3B | `RunState` and shared marking-based decisions, classification, correlation and firing. Prove parity with in-memory semantics, including after a committed Task. |
 | DPE-3C | `RunReplay`, compact observations and semantic checks over the complete prefix. No live runtime, invocation, payload-authority access or writes. |
-| DPE-3D | `DurableTaskRuntime` and explicit `RunExecutor.start` / `resume`, including admission, checked append/readback and pending recovery. Synthetic runtimes only. |
+| DPE-3D | `DurableTaskRuntime` and explicit `RunExecutor.start` / `resume`, including descriptor-bound SDK firing, admission, checked append/readback and pending recovery. Synthetic runtimes only. |
 | DPE-3E | Crash and fault verification across the live and replay boundaries, including restart with independently retained admission evidence. |
 
-Each implementation checkpoint requires separate authorization. Do not alter
-version-one event bytes, digest preimages, SDK contracts, the repository ABC
-or SQLite schema to accommodate these operations.
+Each implementation checkpoint requires separate authorization. The DPE-3D
+change to the pure Python firing API does not authorize changes to version-one
+event bytes, digest preimages, the repository ABC or SQLite schema.
 
 ### DPE-4 — closure validation
 
@@ -706,6 +842,34 @@ Verification must include:
 - same run ID with different supported admission inputs conflicts; unsupported
   retained profiles are incompatible, not a changed caller admission;
 - revision zero retained before owner invocation;
+- reject missing and null descriptor arguments before owner interaction;
+  exercise success, rejection, failure and stage errors through the real SDK
+  template with synthetic owners. Check every local caller supplies the
+  independently selected declaration. Preserve non-overridability, exports,
+  historical serialization vectors and golden event bytes;
+- exercise absent `start()` and pending `resume()` with a missing or
+  noncallable operation and with callable but incompatible overrides: omit
+  `decision` on materialization, require an extra lookup argument, and make
+  admission positional-only. Include asynchronous and unverifiable methods
+  and a wrapper whose advertised signature hides an incompatible call.
+  Require `DEPLOYMENT`, unchanged absence or exact pending history, no
+  proposals and zero operational calls. Verify that a valid deployment uses
+  the captured operations even if later attribute reads would substitute
+  them. An identical start and a settled resume must not consult deployment;
+- reject an unsupported SDK before any live work. For fresh dispatch and
+  pending `ABSENT` and `FOUND`, change the descriptor
+  **between preflight and SDK dispatch**. Exercise getter failure, wrong type,
+  changed ID, same-ID implementation, ordered contracts and bound changes.
+  Require `DEPLOYMENT`, zero hook calls, no admission write and no append
+  beyond the pending request. A new equal descriptor must pass. Count SDK
+  reads independently of owner reads and trap a result-time reread. Replace
+  the candidate's third-read fault injection when the redundant read is
+  removed: assert the deployment-to-dispatch change, not a stale read index;
+- distinguish the same exception raised by a getter and by a hook, including
+  a misleading SDK error raised by either. Check missing or misbound hooks,
+  genuine owner exceptions, wrong result type, correlation and bounds, and
+  compact projection errors against the stage table. Assert exact call counts,
+  preserved prior receipts and no raw exception details in retained evidence;
 - routing-only and Task marking revision advancement;
 - cyclic execution bounded by the admitted transition limit;
 - pending request recovery with replay-safe rematerialization and the exact same

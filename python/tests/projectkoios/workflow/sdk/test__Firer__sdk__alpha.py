@@ -252,7 +252,9 @@ def test_firer_validates_and_returns_one_correlated_success() -> None:
     binding = _binding(descriptor)
     request = _request(descriptor, binding)
 
-    result = _SuccessfulFirer(descriptor).fire(request=request)
+    result = _SuccessfulFirer(descriptor).fire(
+        request=request, expected_descriptor=descriptor
+    )
 
     assert type(result) is WorkflowFiringSucceeded
     assert result.request_identity == request.identity
@@ -270,7 +272,13 @@ def test_firer_template_method_is_runtime_non_overridable() -> None:
             def descriptor(self) -> WorkflowFirerDescriptor:
                 return _descriptor()
 
-            def fire(self, *, request: WorkflowFiringRequest) -> WorkflowFiringResult:
+            # Even a signature-compatible replacement must be rejected.
+            def fire(
+                self,
+                *,
+                request: firing_module.WorkflowFiringRequest,
+                expected_descriptor: firing_module.WorkflowFirerDescriptor,
+            ) -> firing_module.WorkflowFiringResult:
                 return WorkflowFiringRejected(
                     request_identity=request.identity,
                     occurrence_identity=request.context.occurrence_identity,
@@ -308,8 +316,8 @@ def test_firer_rejects_unknown_result_class_and_wrong_correlation() -> None:
         def _fire(self, *, request: WorkflowFiringRequest) -> WorkflowFiringResult:
             return _UnknownResult()
 
-    with pytest.raises(TypeError, match="unsupported result type"):
-        _UnknownResultFirer().fire(request=request)
+    with pytest.raises(expected_exception=firing_module.Firer.InvalidResultError):
+        _UnknownResultFirer().fire(request=request, expected_descriptor=descriptor)
 
     class _WrongCorrelationFirer(Firer):
         @property
@@ -326,8 +334,8 @@ def test_firer_rejects_unknown_result_class_and_wrong_correlation() -> None:
                 evidence=(),
             )
 
-    with pytest.raises(ValueError, match="correlation differs"):
-        _WrongCorrelationFirer().fire(request=request)
+    with pytest.raises(expected_exception=firing_module.Firer.InvalidResultError):
+        _WrongCorrelationFirer().fire(request=request, expected_descriptor=descriptor)
 
 
 def test_pure_profile_uses_actual_projectkoios_typed_records() -> None:
@@ -381,7 +389,9 @@ def test_all_canonical_codecs_round_trip() -> None:
     descriptor = _descriptor()
     binding = _binding(descriptor)
     request = _request(descriptor, binding)
-    success = _SuccessfulFirer(descriptor).fire(request=request)
+    success = _SuccessfulFirer(descriptor).fire(
+        request=request, expected_descriptor=descriptor
+    )
     rejected = WorkflowFiringRejected(
         request_identity=request.identity,
         occurrence_identity=request.context.occurrence_identity,

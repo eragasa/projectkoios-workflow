@@ -7,6 +7,7 @@ External failures are correlated assertions, not independently reproduced.
 
 from __future__ import annotations
 
+import dataclasses
 from typing import final
 
 from projectkoios.petrinet.cpn import markings
@@ -28,7 +29,34 @@ from projectkoios.workflow.execution.pure.durable import (
 from projectkoios.workflow.execution.pure.durable import repository as storage
 from projectkoios.workflow.sdk.workflow import identities
 
-__all__ = ("RunReplay",)
+__all__ = ("RunReplay", "RunSnapshot")
+
+
+@final
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class RunSnapshot:
+    """Capture one checked read for replay and exact prefix comparison.
+
+    Parameters
+    ----------
+    repository, run_id
+        Source and requested stream. The result is never caller-supplied.
+        This in-process observation is not a lease or a continuation token.
+    """
+
+    repository: storage.RunRepository
+    run_id: identities.WorkflowRunIdentity
+    result: storage.RunLoadResult = dataclasses.field(init=False)
+
+    def __post_init__(self) -> None:
+        """Read once through the nominal repository's checked load method."""
+        if storage.RunRepository not in type(self.repository).__mro__:
+            raise TypeError("expected a RunRepository")
+        # Keep the checked template even if an adapter instance shadows load.
+        result: storage.RunLoadResult = storage.RunRepository.load(
+            self=self.repository, run_id=self.run_id
+        )
+        object.__setattr__(self, "result", result)
 
 
 @final
@@ -62,6 +90,7 @@ class RunReplay:
         *,
         plan: records.WorkflowPurePlan,
         run_id: identities.WorkflowRunIdentity,
+        snapshot: RunSnapshot | None = None,
     ) -> observations.RunObservation:
         """Verify from admission through the observed head, without retry.
 
@@ -70,6 +99,10 @@ class RunReplay:
         plan, run_id
             Caller-supplied immutable compiler admission and stream key.
             The initial marking and transition limit come from the stream.
+        snapshot
+            A checked read of this repository and run for the current action.
+            Verify that exact observation without a second read. When omitted,
+            load once. Neither case authorizes work at a later head.
 
         Returns
         -------
@@ -81,12 +114,23 @@ class RunReplay:
         ------
         TypeError
             A caller argument has the wrong nominal type.
+        ValueError
+            The supplied snapshot belongs to another repository or run.
         """
         if type(plan) is not records.WorkflowPurePlan:
             raise TypeError("expected an exact pure plan")
         if type(run_id) is not identities.WorkflowRunIdentity:
             raise TypeError("expected an exact run identifier")
-        loaded = self._repository.load(run_id=run_id)
+        if snapshot is None:
+            snapshot = RunSnapshot(repository=self._repository, run_id=run_id)
+        elif type(snapshot) is not RunSnapshot:
+            raise TypeError("expected an exact run snapshot")
+        elif (
+            snapshot.repository is not self._repository
+            or snapshot.run_id != run_id
+        ):
+            raise ValueError("snapshot belongs to another repository or run")
+        loaded: storage.RunLoadResult = snapshot.result
         if loaded.outcome is storage.LoadOutcome.INDETERMINATE:
             return observations.WorkflowDurablePureIndeterminate(run_id=run_id)
         if loaded.outcome is not storage.LoadOutcome.LOADED:

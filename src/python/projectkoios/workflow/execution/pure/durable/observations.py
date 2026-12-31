@@ -41,6 +41,9 @@ class RunErrorReason(enums.StrWireEnum):
     INCOMPATIBLE = "incompatible"
     CORRUPT = "corrupt"
     STORAGE = "storage"
+    ADMISSION = "admission"
+    DEPLOYMENT = "deployment"
+    RECOVERY = "recovery"
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)

@@ -13,12 +13,12 @@ from projectkoios.workflow.compilation.execution_plan_bindings import (
     WorkflowTaskImplementationBinding,
 )
 from projectkoios.workflow.execution.pure import correlation, firing, records
+from projectkoios.workflow.sdk import firing as sdk
 from projectkoios.workflow.sdk.firing import (
     Firer,
     WorkflowFiringFailed,
     WorkflowFiringRejected,
     WorkflowFiringRequest,
-    WorkflowFiringResult,
     WorkflowFiringSucceeded,
     WorkflowOccurrenceContext,
     WorkflowTransitionFirerBinding,
@@ -255,6 +255,7 @@ class WorkflowPureExecutor:
                 "task runtimes must exactly cover compiler-emitted "
                 "pure bindings"
             )
+        owners: dict[WorkflowTaskImplementationBindingIdentity, sdk.Firer] = {}
         identity: WorkflowTaskImplementationBindingIdentity
         runtime: WorkflowPureTaskRuntime
         for identity, runtime in self._runtimes.items():
@@ -262,13 +263,21 @@ class WorkflowPureExecutor:
                 raise ValueError(
                     "task runtime substituted its implementation binding"
                 )
-            firer: Firer = runtime.firer
-            if not isinstance(firer, Firer):
+            firer: sdk.Firer = runtime.firer
+            if (
+                sdk.Firer not in type(firer).__mro__
+                or type(firer).fire is not sdk.Firer.fire
+            ):
                 raise TypeError("task runtime firer must implement Firer")
-            if firer.descriptor != expected_bindings[identity].firer_descriptor:
+            declared: sdk.WorkflowFirerDescriptor = firer.descriptor
+            if (
+                type(declared) is not sdk.WorkflowFirerDescriptor
+                or declared != expected_bindings[identity].firer_descriptor
+            ):
                 raise ValueError(
                     "task runtime firer differs from compiler binding"
                 )
+            owners[identity] = firer
 
         advancer: WorkflowPureStateAdvancer = WorkflowPureStateAdvancer()
         correlator: correlation.TaskInvocationCorrelator = (
@@ -384,13 +393,24 @@ class WorkflowPureExecutor:
                 firer_identity=decision.implementation_binding.firer_descriptor.identity,
                 inputs=inputs,
             )
+            selected: WorkflowTaskImplementationBinding = (
+                decision.implementation_binding
+            )
             try:
-                owner_result: WorkflowFiringResult = (
-                    selected_runtime.firer.fire(request=request)
+                owner_result: sdk.WorkflowFiringResult = sdk.Firer.fire(
+                    self=owners[selected.identity],
+                    request=request,
+                    expected_descriptor=selected.firer_descriptor,
                 )
-            # A raised owner exception carries no admitted success evidence, so
-            # preserve the predecessor marking and classify it without retry.
-            except Exception:
+            except sdk.Firer.DeploymentError as error:
+                raise ValueError("invalid Task firing deployment") from error
+            except sdk.Firer.InvalidResultError:
+                return self._failed_result(
+                    run_identity=run_identity,
+                    state=state,
+                    code="owner_result_unsupported",
+                )
+            except sdk.Firer.InvocationError:
                 return self._failed_result(
                     run_identity=run_identity,
                     state=state,

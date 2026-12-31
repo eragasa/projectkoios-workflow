@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import annotationlib
+import dataclasses
+import inspect
+import types
 from abc import ABC, abstractmethod
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Self
 
@@ -831,34 +835,127 @@ class Firer(ABC):
     def descriptor(self) -> WorkflowFirerDescriptor:
         """Return the exact immutable descriptor for this firer."""
 
-    def fire(self, *, request: WorkflowFiringRequest) -> WorkflowFiringResult:
-        """Validate, invoke, and correlate one pure firing request."""
-        if type(request) is not WorkflowFiringRequest:
-            raise TypeError("request must be WorkflowFiringRequest")
-        descriptor = self.descriptor
-        if type(descriptor) is not WorkflowFirerDescriptor:
-            raise TypeError("descriptor must be WorkflowFirerDescriptor")
-        if request.firer_identity != descriptor.identity:
-            raise ValueError("request firer identity differs from descriptor")
-        _validate_payload_sequence(
-            request.inputs,
-            descriptor.input_contracts,
-            exact=True,
-            label="inputs",
-        )
-        if len(request.inputs) > descriptor.bounds.maximum_input_count:
-            raise ValueError("request input count exceeds descriptor bounds")
-        input_bytes = sum(value.byte_length for value in request.inputs)
-        if input_bytes > descriptor.bounds.maximum_input_bytes:
-            raise ValueError("request input bytes exceed descriptor bounds")
-        if input_bytes > descriptor.bounds.maximum_total_bytes:
-            raise ValueError("request bytes exceed descriptor total bound")
+    class DeploymentError(Exception):
+        """Bound dispatch could not prepare a verified owner call."""
 
-        result = self._fire(request=request)
-        if type(result) not in _ALLOWED_RESULT_TYPES:
-            raise TypeError("firer returned an unsupported result type")
-        _validate_result_correlation(descriptor, request, result)
+    class InvocationError(Exception):
+        """The prepared owner hook raised during bound dispatch."""
+
+    class InvalidResultError(Exception):
+        """The hook returned a result that failed bound SDK validation."""
+
+    def fire(
+        self,
+        *,
+        request: WorkflowFiringRequest,
+        expected_descriptor: WorkflowFirerDescriptor,
+    ) -> WorkflowFiringResult:
+        """Validate and dispatch once against a single descriptor observation.
+
+        Parameters
+        ----------
+        request
+            Exact request for this pure integration.
+        expected_descriptor
+            Complete declaration selected by the caller independently of the
+            live firer. Neither omission nor None enables unchecked dispatch.
+
+        Returns
+        -------
+        WorkflowFiringResult
+            Exact supported response correlated to this request.
+
+        Raises
+        ------
+        Firer.DeploymentError
+            Descriptor, input validation or hook preparation failed.
+        Firer.InvocationError
+            The prepared hook raised an ordinary exception.
+        Firer.InvalidResultError
+            The returned response violated the selected contract.
+        """
+        try:
+            if type(request) is not WorkflowFiringRequest:
+                raise TypeError("request must be WorkflowFiringRequest")
+            if type(expected_descriptor) is not WorkflowFirerDescriptor:
+                raise TypeError("expected an exact firer descriptor")
+            descriptor: WorkflowFirerDescriptor = self.descriptor
+            if type(descriptor) is not WorkflowFirerDescriptor:
+                raise TypeError("descriptor must be WorkflowFirerDescriptor")
+            if descriptor != expected_descriptor:
+                raise ValueError("selected descriptor differs from deployment")
+            if request.firer_identity != descriptor.identity:
+                raise ValueError("request firer identity differs from descriptor")
+            _validate_payload_sequence(
+                payloads=request.inputs,
+                contracts=descriptor.input_contracts,
+                exact=True,
+                label="inputs",
+            )
+            if len(request.inputs) > descriptor.bounds.maximum_input_count:
+                raise ValueError("request input count exceeds descriptor bounds")
+            input_bytes: int = sum(value.byte_length for value in request.inputs)
+            if input_bytes > descriptor.bounds.maximum_input_bytes:
+                raise ValueError("request input bytes exceed descriptor bounds")
+            if input_bytes > descriptor.bounds.maximum_total_bytes:
+                raise ValueError("request bytes exceed descriptor total bound")
+            hook: Callable[..., WorkflowFiringResult] = self._fire
+            Firer._check_bound_hook(self=self, hook=hook, request=request)
+        except Exception:
+            raise Firer.DeploymentError("could not prepare firing") from None
+
+        # Only the call belongs here. A getter or result validator can raise
+        # the same exception class without the owner having raised it.
+        try:
+            result: WorkflowFiringResult = hook(request=request)
+        except Exception:
+            raise Firer.InvocationError("owner invocation failed") from None
+
+        try:
+            if type(result) not in _ALLOWED_RESULT_TYPES:
+                raise TypeError("firer returned an unsupported result type")
+            _validate_result_correlation(
+                descriptor=descriptor, request=request, result=result
+            )
+        except Exception:
+            raise Firer.InvalidResultError("invalid firing result") from None
         return result
+
+    def _check_bound_hook(
+        self,
+        *,
+        hook: Callable[..., WorkflowFiringResult],
+        request: WorkflowFiringRequest,
+    ) -> None:
+        """Check the actual synchronous call target without entering owner code.
+
+        Parameters
+        ----------
+        hook, request
+            Captured implementation method and the exact intended argument.
+
+        Raises
+        ------
+        TypeError, ValueError
+            The implementation cannot be verified for this call shape.
+        """
+        if (
+            Firer not in type(self).__mro__
+            or type(hook) is not types.MethodType
+            or hook.__self__ is not self
+            or type(hook.__func__) is not types.FunctionType
+            or hasattr(hook.__func__, "__signature__")
+            or hasattr(hook.__func__, "__text_signature__")
+            or inspect.iscoroutinefunction(obj=hook)
+            or inspect.isgeneratorfunction(obj=hook)
+            or inspect.isasyncgenfunction(obj=hook)
+        ):
+            raise TypeError("expected a synchronous bound firing hook")
+        inspect.signature(
+            obj=hook.__func__,
+            follow_wrapped=False,
+            annotation_format=annotationlib.Format.STRING,
+        ).bind(self, request=request)
 
     @abstractmethod
     def _fire(self, *, request: WorkflowFiringRequest) -> WorkflowFiringResult:
@@ -1047,7 +1144,7 @@ def _validate_result_correlation(
     request: WorkflowFiringRequest,
     result: WorkflowFiringResult,
 ) -> None:
-    assert type(result) in _ALLOWED_RESULT_TYPES
+    assert isinstance(result, _ALLOWED_RESULT_TYPES)
     if (
         result.request_identity != request.identity
         or result.occurrence_identity != request.context.occurrence_identity
@@ -1089,6 +1186,15 @@ def _validate_result_correlation(
     evidence_bytes = sum(item.byte_length for item in evidence)
     if output_bytes + evidence_bytes > descriptor.bounds.maximum_total_bytes:
         raise ValueError("result bytes exceed descriptor total bound")
+    # The template already required an exact supported variant. Reconstruct
+    # it to derive its init=False digest from the returned fields. Never
+    # repair a damaged response or publish the reconstruction instead.
+    if (
+        type(result.identity) is not WorkflowFiringResultIdentity
+        or type(result.identity.value) is not str
+        or result.identity != dataclasses.replace(result).identity
+    ):
+        raise ValueError("result identity differs from semantic content")
 
 
 __all__ = [

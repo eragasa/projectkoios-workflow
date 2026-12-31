@@ -209,6 +209,48 @@ class TestWorkflowPureExecutionBoundary:
                     isinstance(node, ast.For)
                     for node in ast.walk(node=operation)
                 )
+            if path == root / "durable/executor.py":
+                live: dict[str, ast.FunctionDef] = {
+                    node.name: node
+                    for node in ast.walk(node=tree)
+                    if isinstance(node, ast.FunctionDef)
+                }
+                entry: str
+                for entry in ("start", "resume"):
+                    assert any(
+                        isinstance(n, ast.While)
+                        for n in ast.walk(node=live[entry])
+                    )
+                # Preflight may capture the bound operation. Only resume
+                # may call it, never through a second adapter lookup.
+                uses: list[tuple[str, str]] = []
+                name: str
+                method: ast.FunctionDef
+                parent: ast.AST
+                node: ast.AST
+                for name, method in live.items():
+                    for parent, node in (
+                        (candidate, child)
+                        for candidate in ast.walk(node=method)
+                        for child in ast.iter_child_nodes(node=candidate)
+                        if isinstance(child, ast.Attribute)
+                        and child.attr == "lookup_admission"
+                    ):
+                        if isinstance(parent, ast.Call):
+                            assert parent.func is node
+                            assert (
+                                ast.unparse(ast_obj=node.value)
+                                == "prepared.deployment"
+                            )
+                            uses.append((name, "invoke"))
+                        else:
+                            assert isinstance(parent, ast.keyword)
+                            assert parent.arg == "lookup_admission"
+                            uses.append((name, "preflight"))
+                assert sorted(uses) == [
+                    ("_deployments", "preflight"),
+                    ("resume", "invoke"),
+                ]
             declared.update(
                 node.name
                 for node in ast.walk(node=tree)
@@ -241,6 +283,13 @@ class TestWorkflowPureExecutionBoundary:
             "WorkflowInlinePayload",
             "DurableTaskRuntime",
             "RunExecutor",
+            "RunJournal",
+            "PreparedTask",
+            "_journal",
+            "_task",
+            "runtime",
+            "AdmissionLookup",
+            "AdmissionReceipt",
             "executor",
             "fire",
             "materialize_inputs",
