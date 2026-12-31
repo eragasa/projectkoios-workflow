@@ -80,13 +80,12 @@ from runtime adoption.
     [pure Workflow execution Slice 1](pure_workflow_execution_slice_1.md).
     Keep the CPN marking as the sole scheduling truth, admit only pure Task
     methods, retain exact compiler-bound Task steps, and replay without owner
-    invocation. Durable persistence and package cleanup remain later slices.
-15. Use the documentation-only
-    [durable pure Workflow execution design](durable_pure_workflow_execution_design.md)
-    to add append-only restart and compact owner-free replay without retaining
-    owner payload bodies, creating a second scheduler, or conflating repository
-    failures with Workflow outcomes. Implement its DPE checkpoints only under
-    separate authorization.
+    invocation. That slice did not include persistence or package cleanup.
+15. The [durable pure Workflow execution design](durable_pure_workflow_execution_design.md)
+    records local checkpoints through DPE-3E and the DPE-4 verification results.
+    It covers append-only SQLite history, explicit restart and compact owner-free
+    replay. Verification uses synthetic Task and admission implementations;
+    production adoption and integration remain separate decisions.
 16. EEA-1 established the [effectful runtime identity and history architecture](effectful_runtime_identity_and_history_architecture.md).
     Workflow derives occurrence and attempt identities and owns generic history
     semantics. Owner journals remain separate.

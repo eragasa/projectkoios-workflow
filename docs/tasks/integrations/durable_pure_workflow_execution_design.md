@@ -2,13 +2,17 @@
 
 ## Status and authority
 
-**Status: DPE-3D implementation candidate.** DPE-1 through DPE-3C are local
-checkpoints. DPE-3D requires descriptor-bound firing for all pure callers.
-This supersedes the earlier optional-keyword proposal. The candidate is not
-cleared for a checkpoint or publication.
+**Status: DPE-4 local closure validation.** DPE-1 through DPE-3E and the
+subsequent boundary corrections are local checkpoints. All pure callers
+must supply the selected descriptor to `Firer.fire()`. This supersedes the
+optional-keyword proposal without changing stored histories. See the
+[verification results](#local-verification-results) for scope and limitations.
 
 | Item | Exact value |
 | --- | --- |
+| Implementation verified by DPE-4 | `338aa0997c2cbd28616b064ba1c9f0caf5ef1414` |
+| Crash and restart verification (DPE-3E) | `c93859059013a5f6a982269dfc6f5c6df7658083` |
+| Durable execution (DPE-3D) | `2b553c7644b0484c365b506f5a8fbe476740e5ad` |
 | DPE-3D design base (DPE-3C) | `1c33c3b51bbe7efd4bbd3874ebd28a2cf4a90049` |
 | DPE-3A review base | `0ef6c253e37c214da85ed720435625ae1d84778c` |
 | Original design base | `8ec19745d4c2cb3ab56f918d98590bbc78ab4b99` |
@@ -18,9 +22,8 @@ cleared for a checkpoint or publication.
 | Governing Mothership revision | `e04fd9a715f3cd8546186fec7fb07bbda41238b1` |
 | Original design outcome | `NO_BLOCKING_FINDINGS` for beginning DPE-1 only |
 
-This review authorizes no implementation, commit, push, pull request, merge,
-release, deployment, owner adoption, or worktree cleanup. Each implementation
-checkpoint remains separately gated.
+Local verification does not authorize integration, publication, deployment,
+owner adoption or worktree cleanup. Each checkpoint remains separately gated.
 
 ## Objective
 
@@ -853,6 +856,32 @@ standalone SDK sdist tests, diff validation, and independent read-only review.
 
 Each checkpoint requires separate commit and publication authorization.
 
+#### Local verification results
+
+The following software checks cover `ed084454bd3095ef287a08e0d0ad215e35bf0c4f`
+through `338aa0997c2cbd28616b064ba1c9f0caf5ef1414` on macOS arm64 with Python
+3.14.6, SQLite 3.53.4 and the pinned Mothership revision above. Counts overlap;
+the focused and installed runs are not additional source-suite cases.
+
+| Check | Result |
+| --- | --- |
+| Source tests (pytest 9.1.1) | 1,203 service and 419 SDK passed; 590 durable and architecture tests also passed with warnings treated as errors. |
+| Static checks | Ruff 0.16.8 lint and format passed on 511 files. MyPy 2.3.1 passed configured scopes (149 service, 219 SDK) and strict checks on all 106 added or modified Python files (98 service, 8 SDK). |
+| Patch and test layout | `git diff --check` passed. Bootstrap checked 59 applicable service and 4 applicable SDK test paths over the full range. |
+| Packaging | Built both source distributions and wheels offline from an archive of the verified commit. Checked Apache-2.0 licenses, dependency metadata and disjoint wheel contents against source (151 service and 120 SDK files including typing markers). |
+| Clean wheel installation | Installed both wheels with the exact core revision in an isolated Python 3.14 environment. `uv pip check`, isolated imports and byte checks for five golden events passed. All 581 durable tests passed with warnings treated as errors in a separate wheel-only test environment without either source tree. |
+| Standalone SDK | Installed the extracted SDK source distribution in a third environment without the service. All 419 tests passed using the original Git repository only for the historical source check. |
+
+`uv lock --check` passed offline with uv 0.11.25. The full CI workspace sync
+with all extras could not finish: the offline cache lacked the locked Ruff
+0.16.8 wheel. Source checks used the existing read-only environment with that
+exact version. Isolated installs used lock-constrained dependencies, not an
+all-extras sync. These results do not establish a clean hosted CI run.
+
+Crash tests use real SQLite transactions and synthetic Task and admission
+implementations. They do not demonstrate physical power-loss durability,
+production authority continuity, or safe concurrent execution.
+
 ## Required verification
 
 Verification must include:
@@ -935,9 +964,9 @@ remote workers, HTTP APIs, owner codecs, scientific validation, external-owner
 adoption, SDK version changes, package relocation, release, deployment, or
 cleanup of any historical branch or worktree.
 
-## DPE-3A scope
+## Historical DPE-3A scope
 
-The design separates compact state from inline history, pending recovery from
+DPE-3A separated compact state from inline history, pending recovery from
 initial input failure, semantic replay from structural loading, and a receipt
-from permission to invoke. The verification cases above are requirements for
-later checkpoints, not evidence that a durable executor has passed them.
+from permission to invoke. That design checkpoint defined requirements;
+the DPE-4 results above describe the checks run on the implementation.
