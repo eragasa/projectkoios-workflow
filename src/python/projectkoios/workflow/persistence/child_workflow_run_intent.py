@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from hashlib import sha256
 
 from projectkoios.workflow.core.identities import stable_identity
+from projectkoios.workflow.persistence import store as revisions
 from projectkoios.workflow.runtime.child_workflow_run_intent import (
     ExperimentalWorkflowChildRunCreationPermit,
     ExperimentalWorkflowChildRunCreationPermitValidationResult,
@@ -21,7 +22,6 @@ from projectkoios.workflow.runtime.child_workflow_run_intent import (
 )
 
 from .store import (
-    AtomicRevisionStore,
     Revision,
     RevisionCommit,
     RevisionCommitResult,
@@ -48,14 +48,20 @@ class ExperimentalAtomicRevisionChildRunIntentRepository(
 ):
     """Retain exact child Workflow run intent in an opaque revision store."""
 
-    store: AtomicRevisionStore
+    store: revisions.AtomicRevisionStore
+    _operations: revisions.BoundRevisionOperations = field(
+        init=False, repr=False, compare=False
+    )
     codec: ExperimentalWorkflowChildRunIntentJsonCodec = field(
         default_factory=ExperimentalWorkflowChildRunIntentJsonCodec
     )
 
     def __post_init__(self) -> None:
-        if not isinstance(self.store, AtomicRevisionStore):
-            raise TypeError("store must implement AtomicRevisionStore")
+        object.__setattr__(
+            self,
+            "_operations",
+            revisions.AtomicRevisionStore.bind_operations(self=self.store),
+        )
         if type(self.codec) is not ExperimentalWorkflowChildRunIntentJsonCodec:
             raise TypeError(
                 "codec must be ExperimentalWorkflowChildRunIntentJsonCodec"
@@ -78,8 +84,8 @@ class ExperimentalAtomicRevisionChildRunIntentRepository(
             payload=payload,
         )
         try:
-            result = self.store.commit(
-                RevisionCommit(
+            result: RevisionCommitResult = self._operations.commit(
+                commit=RevisionCommit(
                     expected_revision_identity=None,
                     candidate=candidate,
                     idempotency_identity=intent.idempotency_identity.value,
@@ -155,8 +161,8 @@ class ExperimentalAtomicRevisionChildRunIntentRepository(
         stream_identity = _stream_identity(intent_identity)
         revision_identity = _revision_identity(intent_identity)
         try:
-            result = self.store.read(
-                RevisionReadRequest(
+            result: RevisionReadResult = self._operations.read(
+                request=RevisionReadRequest(
                     request_identity=stable_identity(
                         _READ_IDENTITY_DOMAIN,
                         intent_identity.value,

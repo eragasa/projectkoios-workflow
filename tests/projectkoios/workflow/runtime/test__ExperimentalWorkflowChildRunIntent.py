@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import sqlite3
 from dataclasses import replace
@@ -19,6 +20,7 @@ from projectkoios.workflow.core import (
 from projectkoios.workflow.persistence import (
     ExperimentalAtomicRevisionChildRunIntentRepository,
     SQLiteAtomicRevisionStore,
+    store,
 )
 from projectkoios.workflow.persistence.store import (
     Revision,
@@ -122,17 +124,23 @@ class _StructuralRepositoryOnly:
         return identity
 
 
-class _RaisingRevisionStore:
-    def commit(self, commit: object) -> object:
+class _RaisingRevisionStore(store.AtomicRevisionStore):
+    """Raise on both operations to exercise intent uncertainty handling."""
+
+    def commit(self, commit: RevisionCommit) -> RevisionCommitResult:
+        """Simulate losing the outcome of the intent append."""
         del commit
         raise OSError("unknown commit outcome")
 
-    def read(self, request: object) -> object:
+    def read(self, request: RevisionReadRequest) -> RevisionReadResult:
+        """Simulate an unavailable intent read."""
         del request
         raise OSError("read failed")
 
 
-class _ClosedUncertaintyRevisionStore:
+class _ClosedUncertaintyRevisionStore(store.AtomicRevisionStore):
+    """Return closed uncertainty instead of raising an exception."""
+
     def commit(self, commit: RevisionCommit) -> RevisionCommitResult:
         return RevisionCommitResult(
             status=RevisionCommitStatus.INDETERMINATE,
@@ -150,7 +158,9 @@ class _ClosedUncertaintyRevisionStore:
         )
 
 
-class _ForeignSchemaRevisionStore:
+class _ForeignSchemaRevisionStore(store.AtomicRevisionStore):
+    """Return a revision belonging to an unsupported schema."""
+
     def commit(self, commit: RevisionCommit) -> RevisionCommitResult:
         raise AssertionError(commit)
 
@@ -306,8 +316,8 @@ class TestExperimentalWorkflowChildRunIntent:
         )
         with pytest.raises(TypeError, match="must implement"):
             ExperimentalWorkflowChildRunIntentService(
-                _StructuralRepositoryOnly()
-            )  # type: ignore[arg-type]
+                _StructuralRepositoryOnly()  # type: ignore[arg-type]
+            )
 
     def test_sqlite_retains_before_returning_orchestration_permit(
         self, tmp_path: Path
@@ -381,7 +391,7 @@ class TestExperimentalWorkflowChildRunIntent:
 
     def test_store_exceptions_fail_closed_without_a_permit(self) -> None:
         repository = ExperimentalAtomicRevisionChildRunIntentRepository(
-            _RaisingRevisionStore()  # type: ignore[arg-type]
+            store=_RaisingRevisionStore()
         )
         intent = _intent()
 
@@ -464,7 +474,12 @@ class TestExperimentalWorkflowChildRunIntent:
         )
         intent = _intent()
         assert repository.retain(intent).permit is not None
-        with sqlite3.connect(database) as connection:
+        with (
+            contextlib.closing(
+                sqlite3.connect(database=database)
+            ) as connection,
+            connection,
+        ):
             connection.execute(
                 "UPDATE revisions SET payload = ?",
                 (b"corrupt",),
@@ -486,7 +501,9 @@ class TestExperimentalWorkflowChildRunIntent:
             SQLiteAtomicRevisionStore(database)
         )
         assert repository.retain(_intent()).permit is not None
-        with sqlite3.connect(database) as connection:
+        with contextlib.closing(
+            sqlite3.connect(database=database)
+        ) as connection:
             payload = connection.execute(
                 "SELECT payload FROM revisions"
             ).fetchone()[0]

@@ -554,7 +554,7 @@ Only later replay can establish that scheduling and CPN firing were correct.
 
 `durable.sqlite_repository.SQLiteRunRepository` privately composes the exact
 concrete `SQLiteAtomicRevisionStore`. The new durable executor and repository
-interfaces do not depend on the existing `AtomicRevisionStore` protocol. The
+interfaces do not depend on the generic `AtomicRevisionStore` ABC. The
 store's `max_payload_bytes` sets the codec's inclusive limit. The default
 store accepts 1 MiB; configure 64 MiB for the full version-one profile.
 Larger capacities are rejected before opening the database.

@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from hashlib import sha256
 
 from projectkoios.workflow.core.identities import stable_identity
+from projectkoios.workflow.persistence import store as revisions
 from projectkoios.workflow.runtime.child_workflow_run_creation import (
     ExperimentalWorkflowChildRunCreationAttempt,
     ExperimentalWorkflowChildRunCreationAttemptIdentity,
@@ -29,7 +30,6 @@ from ._child_workflow_run_atomic import (
     validate_revision,
 )
 from .store import (
-    AtomicRevisionStore,
     Revision,
     RevisionCommitStatus,
     RevisionReadStatus,
@@ -71,7 +71,10 @@ class ExperimentalAtomicRevisionChildRunCreationRepository(
 ):
     """Retain immutable creation attempts and observations in opaque streams."""
 
-    store: AtomicRevisionStore
+    store: revisions.AtomicRevisionStore
+    _operations: revisions.BoundRevisionOperations = field(
+        init=False, repr=False, compare=False
+    )
     attempt_codec: ExperimentalWorkflowChildRunCreationAttemptJsonCodec = field(
         default_factory=ExperimentalWorkflowChildRunCreationAttemptJsonCodec
     )
@@ -80,8 +83,11 @@ class ExperimentalAtomicRevisionChildRunCreationRepository(
     )
 
     def __post_init__(self) -> None:
-        if not isinstance(self.store, AtomicRevisionStore):
-            raise TypeError("store must implement AtomicRevisionStore")
+        object.__setattr__(
+            self,
+            "_operations",
+            revisions.AtomicRevisionStore.bind_operations(self=self.store),
+        )
         if (
             type(self.attempt_codec)
             is not ExperimentalWorkflowChildRunCreationAttemptJsonCodec
@@ -117,9 +123,9 @@ class ExperimentalAtomicRevisionChildRunCreationRepository(
             payload=payload,
         )
         result = commit_initial(
-            self.store,
-            candidate,
-            attempt.operation_identity.value,
+            operations=self._operations,
+            candidate=candidate,
+            idempotency_identity=attempt.operation_identity.value,
         )
         status = _retention_status(result)
         if status not in {
@@ -159,9 +165,9 @@ class ExperimentalAtomicRevisionChildRunCreationRepository(
         stream_identity = _attempt_stream(operation_identity)
         revision_identity = _attempt_revision(operation_identity)
         result = read_explicit(
-            self.store,
-            stream_identity,
-            revision_identity,
+            operations=self._operations,
+            stream_identity=stream_identity,
+            revision_identity=revision_identity,
             request_identity_domain=_READ_IDENTITY_DOMAIN,
         )
         if result.status is not RevisionReadStatus.FOUND:
@@ -231,9 +237,9 @@ class ExperimentalAtomicRevisionChildRunCreationRepository(
             payload=payload,
         )
         result = commit_initial(
-            self.store,
-            candidate,
-            observation.attempt_identity.value,
+            operations=self._operations,
+            candidate=candidate,
+            idempotency_identity=observation.attempt_identity.value,
         )
         status = _retention_status(result)
         if status not in {
@@ -275,9 +281,9 @@ class ExperimentalAtomicRevisionChildRunCreationRepository(
         stream_identity = _observation_stream(attempt_identity)
         revision_identity = _observation_revision(attempt_identity)
         result = read_explicit(
-            self.store,
-            stream_identity,
-            revision_identity,
+            operations=self._operations,
+            stream_identity=stream_identity,
+            revision_identity=revision_identity,
             request_identity_domain=_READ_IDENTITY_DOMAIN,
         )
         if result.status is not RevisionReadStatus.FOUND:

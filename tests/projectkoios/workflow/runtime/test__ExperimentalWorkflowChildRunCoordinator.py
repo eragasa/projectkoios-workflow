@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import sqlite3
 from dataclasses import dataclass, replace
@@ -29,6 +30,7 @@ from projectkoios.workflow.persistence import (
     RevisionReadResult,
     SQLiteAtomicRevisionStore,
 )
+from projectkoios.workflow.persistence import store as revisions
 from projectkoios.workflow.runtime import (
     ExperimentalWorkflowBackedTaskBinding,
     ExperimentalWorkflowChildDefinitionIdentity,
@@ -234,7 +236,9 @@ class _Observer(ExperimentalWorkflowChildRunRegistryObserver):
         )
 
 
-class _UnavailableStore:
+class _UnavailableStore(revisions.AtomicRevisionStore):
+    """Signal storage loss before a child run can be dispatched."""
+
     def read(self, request: RevisionReadRequest) -> RevisionReadResult:
         del request
         raise OSError("storage unavailable")
@@ -683,7 +687,12 @@ class TestExperimentalWorkflowChildRunCoordinator:
         fixture = _fixture(database)
         result = fixture.coordinator.dispatch(fixture.permit)
         assert result.dispatch is not None
-        with sqlite3.connect(database) as connection:
+        with (
+            contextlib.closing(
+                sqlite3.connect(database=database)
+            ) as connection,
+            connection,
+        ):
             connection.execute(
                 "UPDATE revisions SET payload = ? WHERE schema_identity = ?",
                 (
@@ -734,8 +743,10 @@ class TestExperimentalWorkflowChildRunCoordinator:
         database = tmp_path / "coordination.sqlite"
         fixture = _fixture(database)
         assert fixture.coordinator.dispatch(fixture.permit).evidence is not None
-        with sqlite3.connect(database) as connection:
-            payloads = b"\n".join(
+        with contextlib.closing(
+            sqlite3.connect(database=database)
+        ) as connection:
+            payloads: bytes = b"\n".join(
                 row[0]
                 for row in connection.execute(
                     "SELECT payload FROM revisions"

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import sqlite3
 from hashlib import sha256
@@ -20,6 +21,7 @@ from projectkoios.workflow.persistence import (
     ExperimentalAtomicRevisionChildRunIntentRepository,
     SQLiteAtomicRevisionStore,
 )
+from projectkoios.workflow.persistence import store as revisions
 from projectkoios.workflow.runtime import (
     ExperimentalWorkflowBackedTaskBinding,
     ExperimentalWorkflowChildDefinitionIdentity,
@@ -173,12 +175,20 @@ class _StructuralCreationRepository:
         return identity
 
 
-class _RaisingRevisionStore:
-    def commit(self, commit: object) -> object:
+class _RaisingRevisionStore(revisions.AtomicRevisionStore):
+    """Raise on both operations to exercise creation uncertainty handling."""
+
+    def commit(
+        self, commit: revisions.RevisionCommit
+    ) -> revisions.RevisionCommitResult:
+        """Simulate losing the outcome of the creation append."""
         del commit
         raise OSError("creation commit outcome unknown")
 
-    def read(self, request: object) -> object:
+    def read(
+        self, request: revisions.RevisionReadRequest
+    ) -> revisions.RevisionReadResult:
+        """Simulate an unavailable creation read."""
         del request
         raise OSError("creation read failed")
 
@@ -568,7 +578,7 @@ class TestExperimentalWorkflowChildRunCreation:
         )
         assert prepared.attempt is not None
         repository = ExperimentalAtomicRevisionChildRunCreationRepository(
-            _RaisingRevisionStore()  # type: ignore[arg-type]
+            store=_RaisingRevisionStore()
         )
 
         retained = repository.retain_attempt(prepared.attempt)
@@ -594,7 +604,12 @@ class TestExperimentalWorkflowChildRunCreation:
             ExperimentalWorkflowChildRunIdentity("child-workflow-run-1"),
         )
         assert prepared.attempt is not None
-        with sqlite3.connect(database) as connection:
+        with (
+            contextlib.closing(
+                sqlite3.connect(database=database)
+            ) as connection,
+            connection,
+        ):
             connection.execute(
                 "UPDATE revisions SET payload = ? WHERE schema_identity = ?",
                 (
@@ -628,8 +643,10 @@ class TestExperimentalWorkflowChildRunCreation:
             ).observation
             is not None
         )
-        with sqlite3.connect(database) as connection:
-            payloads = b"\n".join(
+        with contextlib.closing(
+            sqlite3.connect(database=database)
+        ) as connection:
+            payloads: bytes = b"\n".join(
                 row[0]
                 for row in connection.execute(
                     "SELECT payload FROM revisions"
