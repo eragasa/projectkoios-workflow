@@ -2,10 +2,7 @@
 
 from __future__ import annotations
 
-import annotationlib
 import dataclasses
-import inspect
-import types
 from collections.abc import Callable
 from typing import final
 
@@ -63,9 +60,18 @@ class ValidatedTaskDeployment:
 
         Raises
         ------
+        ImportError
+            The installed SDK lacks live method validation.
         TypeError, ValueError
             A method is unverifiable or cannot accept the intended call.
         """
+        # Only live deployment needs this SDK capability. Older installations
+        # must still be able to replay and observe already settled histories.
+        from projectkoios.workflow.sdk import bound_methods
+
+        validator: bound_methods.SynchronousMethodValidator = (
+            bound_methods.SynchronousMethodValidator()
+        )
         operation: Callable[..., object]
         keywords: tuple[str, ...]
         for operation, keywords in (
@@ -76,24 +82,9 @@ class ValidatedTaskDeployment:
                 ("state", "decision", "request", "result"),
             ),
         ):
-            if (
-                type(operation) is not types.MethodType
-                or operation.__self__ is not adapter
-                or type(operation.__func__) is not types.FunctionType
-                or hasattr(operation.__func__, "__signature__")
-                or hasattr(operation.__func__, "__text_signature__")
-                or inspect.iscoroutinefunction(obj=operation)
-                or inspect.isgeneratorfunction(obj=operation)
-                or inspect.isasyncgenfunction(obj=operation)
-            ):
-                raise TypeError("expected a synchronous bound runtime method")
-            # Bind the receiver too: hiding the first parameter could miss a
-            # collision between its name and a supplied keyword.
-            inspect.signature(
-                obj=operation.__func__,
-                follow_wrapped=False,
-                annotation_format=annotationlib.Format.STRING,
-            ).bind(adapter, **dict.fromkeys(keywords))
+            validator.validate(
+                receiver=adapter, method=operation, keyword_names=keywords
+            )
 
 
 @final

@@ -2,10 +2,7 @@
 
 from __future__ import annotations
 
-import annotationlib
 import dataclasses
-import inspect
-import types
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -13,6 +10,8 @@ from typing import Self
 
 from projectkoios.serialization.records import BaseTypedRecord
 from projectkoios.serialization.typed_values import SerializableValue
+
+from projectkoios.workflow.sdk import bound_methods
 
 from . import WORKFLOW_SDK_VERSION, firing_metadata
 
@@ -900,7 +899,11 @@ class Firer(ABC):
             if input_bytes > descriptor.bounds.maximum_total_bytes:
                 raise ValueError("request bytes exceed descriptor total bound")
             hook: Callable[..., WorkflowFiringResult] = self._fire
-            Firer._check_bound_hook(self=self, hook=hook, request=request)
+            if Firer not in type(self).__mro__:
+                raise TypeError("expected a nominal Firer")
+            bound_methods.SynchronousMethodValidator().validate(
+                receiver=self, method=hook, keyword_names=("request",)
+            )
         except Exception:
             raise Firer.DeploymentError("could not prepare firing") from None
 
@@ -920,42 +923,6 @@ class Firer(ABC):
         except Exception:
             raise Firer.InvalidResultError("invalid firing result") from None
         return result
-
-    def _check_bound_hook(
-        self,
-        *,
-        hook: Callable[..., WorkflowFiringResult],
-        request: WorkflowFiringRequest,
-    ) -> None:
-        """Check the actual synchronous call target without entering owner code.
-
-        Parameters
-        ----------
-        hook, request
-            Captured implementation method and the exact intended argument.
-
-        Raises
-        ------
-        TypeError, ValueError
-            The implementation cannot be verified for this call shape.
-        """
-        if (
-            Firer not in type(self).__mro__
-            or type(hook) is not types.MethodType
-            or hook.__self__ is not self
-            or type(hook.__func__) is not types.FunctionType
-            or hasattr(hook.__func__, "__signature__")
-            or hasattr(hook.__func__, "__text_signature__")
-            or inspect.iscoroutinefunction(obj=hook)
-            or inspect.isgeneratorfunction(obj=hook)
-            or inspect.isasyncgenfunction(obj=hook)
-        ):
-            raise TypeError("expected a synchronous bound firing hook")
-        inspect.signature(
-            obj=hook.__func__,
-            follow_wrapped=False,
-            annotation_format=annotationlib.Format.STRING,
-        ).bind(self, request=request)
 
     @abstractmethod
     def _fire(self, *, request: WorkflowFiringRequest) -> WorkflowFiringResult:
