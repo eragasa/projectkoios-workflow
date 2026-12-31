@@ -10,12 +10,11 @@ over those records. The former `0.1.0a1` bytes are retained only as historical
 comparison evidence and are not a compatibility promise.
 
 The distribution depends on Mothership distribution `projectkoios==0.2.1`.
-This repository's workspace and SDK `uv` source select immutable Mothership
-`main` revision `e04fd9a715f3cd8546186fec7fb07bbda41238b1`, merged by
-Mothership PR #21. That revision retains the reviewed Task, typed-record, and
-canonical `projectkoios.docs.semantic` APIs and additively introduces the
-repository Task semantic-transcript projection; Workflow does not consume that
-new projection as an execution contract. An external artifact gate must bind
+The workspace and SDK `uv` sources pin Mothership revision
+`44c809723a1e073970b9698a4d998e9c62901f6a`. Workflow uses the Task,
+typed-record, and canonical `projectkoios.docs.semantic` APIs. The repository
+Task semantic-transcript projection is not an execution contract.
+An external artifact gate must bind
 the SDK wheel to the exact Mothership artifact used to satisfy that dependency.
 Wheel metadata alone cannot prove the Git source.
 

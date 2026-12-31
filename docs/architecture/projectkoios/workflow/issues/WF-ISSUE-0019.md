@@ -23,13 +23,15 @@ Mothership PR #19 then established the `projectkoios==0.2.0` semantic-document c
 
 Mothership PR #20 subsequently established the human-authorized compatible patch boundary `projectkoios==0.2.1` without a callable, record, schema, renderer, or wire-profile change. Workflow pinned exact validated revision `3ed348bb2dfd06ed5795ee2da836844007410035`, merged as `19c342457e419f54ae9f4a0b639c587ee4a90549`.
 
-Mothership PR #21 then additively introduced repository Task semantic-transcript composition without changing the `projectkoios==0.2.1` version or the Task, typed-record, serialization, or semantic-document contracts consumed by Workflow. Workflow now pins exact `main` revision `e04fd9a715f3cd8546186fec7fb07bbda41238b1`, tree `b3b590181fdd34a31b886877887880263e58d316`. The new repository-console projection remains outside Workflow execution authority.
+Mothership PR #21 then additively introduced repository Task semantic-transcript composition without changing the `projectkoios==0.2.1` version or the Task, typed-record, serialization, or semantic-document contracts consumed by Workflow. Workflow then pinned `main` revision `e04fd9a715f3cd8546186fec7fb07bbda41238b1`, tree `b3b590181fdd34a31b886877887880263e58d316`. The repository-console projection remains outside Workflow execution authority.
+
+The workspace, SDK, shared lockfile, and isolated wheel check now select Mothership revision `44c809723a1e073970b9698a4d998e9c62901f6a`, tree `430c31529f6c84d4ba468c8bfabbc10f45b2c996`. The distribution requirement remains `projectkoios==0.2.1`.
 
 This proves development-source compatibility only. The Git source pin is not a designated SDK dependency artifact, Mothership release, or external-owner adoption statement. Workflow does not own Mothership versioning, tagging, release, or artifact policy.
 
 ## Consequence
 
-The exact owner-supplied Mothership source dependency is no longer a Workflow integration blocker. The SDK and service can reproduce the nominal Task hierarchy, cooperative typed-record validation, canonical serialization, and public reconstruction boundary from `e04fd9a715f3cd8546186fec7fb07bbda41238b1` without a duplicate root or compatibility shim.
+The exact owner-supplied Mothership source dependency is no longer a Workflow integration blocker. The SDK and service can reproduce the nominal Task hierarchy, cooperative typed-record validation, canonical serialization, and public reconstruction boundary from `44c809723a1e073970b9698a4d998e9c62901f6a` without a duplicate root or compatibility shim.
 
 This source integration does not create a Mothership version, tag, package-index release, or external-owner adoption statement. Those remain under Mothership and consuming-owner authority.
 
@@ -41,7 +43,7 @@ Composition rather than inheritance remains an architecture fallback only if the
 
 ## Resolution gate
 
-The source-integration portion is satisfied: Workflow records and locks exact Mothership `main` revision `e04fd9a715f3cd8546186fec7fb07bbda41238b1`, merged by PR #21, while retaining the `projectkoios==0.2.1` dependency boundary. It installs the Mothership and Workflow wheels in isolation and verifies the reviewed subclass, serialization, and additive repository-console import invariants. The record remains narrowed rather than claiming a package-index release or external adoption. A later dependency form change requires the same isolated integration checks against the newly owner-designated artifact.
+The source-integration portion is satisfied: Workflow records and locks exact Mothership revision `44c809723a1e073970b9698a4d998e9c62901f6a` while retaining the `projectkoios==0.2.1` dependency boundary. It installs the Mothership and Workflow wheels in isolation and verifies the reviewed subclass, serialization, and additive repository-console import invariants. The record remains narrowed rather than claiming a package-index release or external adoption. A later dependency form change requires the same isolated integration checks against the newly owner-designated artifact.
 
 ## Affected architecture
 
