@@ -17,6 +17,7 @@ from projectkoios.workflow.core.identities import (
     WorkflowRunIdentity,
     WorkflowStateIdentity,
 )
+from projectkoios.workflow.persistence import store
 from projectkoios.workflow.persistence.sqlite import SQLiteAtomicRevisionStore
 from projectkoios.workflow.persistence.store import (
     Revision,
@@ -45,7 +46,7 @@ from projectkoios.workflow.runtime.serialization import (
 class TestWorkflowRuntimeStateSnapshot:
     """Own verification of state snapshots in the runtime event chain."""
 
-    class _MismatchedSchemaStore:
+    class _MismatchedSchemaStore(store.AtomicRevisionStore):
         """Return one valid payload under the wrong revision schema."""
 
         def __init__(self, revision: Revision) -> None:

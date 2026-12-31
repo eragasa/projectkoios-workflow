@@ -7,9 +7,11 @@ remains in the runtime repository.
 
 from __future__ import annotations
 
+import abc
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Protocol, runtime_checkable
+from typing import final
 
 _MAX_IDENTIFIER_CHARACTERS = 4_096
 _MAX_DIAGNOSTICS = 32
@@ -216,14 +218,108 @@ class RevisionCommitResult:
             )
 
 
-@runtime_checkable
-class AtomicRevisionStore(Protocol):
-    """Structural boundary for opaque atomic revision storage."""
+@dataclass(frozen=True, slots=True, kw_only=True)
+class BoundRevisionOperations:
+    """Keep the exact methods admitted for one repository's lifetime.
 
+    Attributes
+    ----------
+    read, commit
+        Bound targets for the ``request=`` and ``commit=`` calls. Callable
+        annotations cannot express keyword names; admission checks both.
+    """
+
+    read: Callable[..., RevisionReadResult]
+    commit: Callable[..., RevisionCommitResult]
+
+
+class AtomicRevisionStore(abc.ABC):
+    """Own the nominal boundary for opaque atomic revision storage.
+
+    Repositories bind through the base class, not a store-supplied validator.
+    The original positional and named call forms remain available to clients.
+    """
+
+    __slots__ = ()
+
+    @final
+    def bind_operations(self) -> BoundRevisionOperations:
+        """Capture and check both store methods without a trial read or write.
+
+        Returns
+        -------
+        BoundRevisionOperations
+            The original methods, ready for keyword dispatch. This does not
+            certify backend behavior or the contents of a future response.
+
+        Raises
+        ------
+        TypeError
+            The receiver lacks real inheritance or either call is unusable.
+        """
+        # Ask type directly: virtual registration, reported __class__ and
+        # metaclass-provided __mro__ attributes do not establish inheritance.
+        if not any(
+            base is AtomicRevisionStore for base in type.mro(type(self))
+        ):
+            raise TypeError("store must inherit AtomicRevisionStore")
+
+        try:
+            # SQLite-backed durable replay never binds the generic interface
+            # and must remain importable with an older SDK.
+            from projectkoios.workflow.sdk import bound_methods
+
+            validator: bound_methods.SynchronousMethodValidator = (
+                bound_methods.SynchronousMethodValidator()
+            )
+            operations: BoundRevisionOperations = BoundRevisionOperations(
+                read=self.read, commit=self.commit
+            )
+            validator.validate(
+                receiver=self,
+                method=operations.read,
+                keyword_names=("request",),
+            )
+            validator.validate(
+                receiver=self,
+                method=operations.commit,
+                keyword_names=("commit",),
+            )
+            return operations
+        except Exception:
+            # Raise outside the handler: even `from None` retains the private
+            # adapter failure in __context__.
+            pass
+        raise TypeError("unusable AtomicRevisionStore operations")
+
+    @abc.abstractmethod
     def read(self, request: RevisionReadRequest) -> RevisionReadResult:
-        """Observe one latest or explicit revision."""
-        ...
+        """Observe the latest or one explicit revision.
 
+        Parameters
+        ----------
+        request
+            Exact stream, selector and optional historical revision.
+
+        Returns
+        -------
+        RevisionReadResult
+            Closed observation correlated to the request.
+        """
+        raise NotImplementedError
+
+    @abc.abstractmethod
     def commit(self, commit: RevisionCommit) -> RevisionCommitResult:
-        """Compare and append one complete candidate revision."""
-        ...
+        """Compare the stream head and append one complete candidate.
+
+        Parameters
+        ----------
+        commit
+            Candidate bound to its expected predecessor and idempotency key.
+
+        Returns
+        -------
+        RevisionCommitResult
+            Closed append outcome, including exact idempotent replay.
+        """
+        raise NotImplementedError

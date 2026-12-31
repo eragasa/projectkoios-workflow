@@ -509,7 +509,13 @@ class TestWorkflowPureExecutionBoundary:
                 )
             )
         module: str
-        for module in ("firing", "firing_metadata", "payloads", "identities"):
+        for module in (
+            "bound_methods",
+            "firing",
+            "firing_metadata",
+            "payloads",
+            "identities",
+        ):
             source: pathlib.Path = sdk / f"{module}.py"
             tree = ast.parse(source=source.read_text(encoding="utf-8"))
             exports: set[str] = set()

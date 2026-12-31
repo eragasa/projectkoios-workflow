@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from hashlib import sha256
 
 from projectkoios.workflow.core.identities import stable_identity
+from projectkoios.workflow.persistence import store as revisions
 from projectkoios.workflow.runtime.child_workflow_run_coordination import (
     ExperimentalWorkflowChildRunCoordinationEvidence,
     ExperimentalWorkflowChildRunCoordinationEvidenceJsonCodec,
@@ -31,7 +32,6 @@ from ._child_workflow_run_atomic import (
     validate_revision,
 )
 from .store import (
-    AtomicRevisionStore,
     Revision,
     RevisionCommitStatus,
     RevisionReadStatus,
@@ -74,13 +74,19 @@ class ExperimentalAtomicRevisionChildRunCoordinationRepository(
 ):
     """Retain one dispatch per request and one evidence record per attempt."""
 
-    store: AtomicRevisionStore
+    store: revisions.AtomicRevisionStore
+    _operations: revisions.BoundRevisionOperations = field(
+        init=False, repr=False, compare=False
+    )
     dispatch_codec: _DispatchCodec = field(default_factory=_DispatchCodec)
     evidence_codec: _EvidenceCodec = field(default_factory=_EvidenceCodec)
 
     def __post_init__(self) -> None:
-        if not isinstance(self.store, AtomicRevisionStore):
-            raise TypeError("store must implement AtomicRevisionStore")
+        object.__setattr__(
+            self,
+            "_operations",
+            revisions.AtomicRevisionStore.bind_operations(self=self.store),
+        )
         if (
             type(self.dispatch_codec)
             is not ExperimentalWorkflowChildRunCreationDispatchJsonCodec
@@ -114,9 +120,9 @@ class ExperimentalAtomicRevisionChildRunCoordinationRepository(
             payload=payload,
         )
         result = commit_initial(
-            self.store,
-            candidate,
-            stable_identity(
+            operations=self._operations,
+            candidate=candidate,
+            idempotency_identity=stable_identity(
                 _DISPATCH_IDEMPOTENCY_DOMAIN,
                 dispatch.creation_request_identity.value,
             ),
@@ -156,7 +162,11 @@ class ExperimentalAtomicRevisionChildRunCoordinationRepository(
             )
         stream_identity = _dispatch_stream(request_identity)
         revision_identity = _dispatch_revision(request_identity)
-        result = read_explicit(self.store, stream_identity, revision_identity)
+        result = read_explicit(
+            operations=self._operations,
+            stream_identity=stream_identity,
+            revision_identity=revision_identity,
+        )
         if result.status is not RevisionReadStatus.FOUND:
             return ExperimentalWorkflowChildRunDispatchLoadResult(
                 status=_load_status(result.status),
@@ -219,9 +229,9 @@ class ExperimentalAtomicRevisionChildRunCoordinationRepository(
             payload=payload,
         )
         result = commit_initial(
-            self.store,
-            candidate,
-            stable_identity(
+            operations=self._operations,
+            candidate=candidate,
+            idempotency_identity=stable_identity(
                 _EVIDENCE_IDEMPOTENCY_DOMAIN,
                 evidence.attempt_identity.value,
             ),
@@ -261,7 +271,11 @@ class ExperimentalAtomicRevisionChildRunCoordinationRepository(
             )
         stream_identity = _evidence_stream(attempt_identity)
         revision_identity = _evidence_revision(attempt_identity)
-        result = read_explicit(self.store, stream_identity, revision_identity)
+        result = read_explicit(
+            operations=self._operations,
+            stream_identity=stream_identity,
+            revision_identity=revision_identity,
+        )
         if result.status is not RevisionReadStatus.FOUND:
             return ExperimentalWorkflowChildRunEvidenceLoadResult(
                 status=_load_status(result.status),

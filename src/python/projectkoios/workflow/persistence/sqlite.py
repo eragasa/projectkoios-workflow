@@ -8,6 +8,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
+from projectkoios.workflow.persistence import store
+
 from ._sqlite_private import (
     SQLiteStoreFault as _StoreFault,
 )
@@ -125,7 +127,7 @@ def _revision_from_row(
 
 
 @dataclass(frozen=True, slots=True)
-class SQLiteAtomicRevisionStore:
+class SQLiteAtomicRevisionStore(store.AtomicRevisionStore):
     """Retain opaque revisions atomically in an explicit private SQLite file."""
 
     database_path: Path

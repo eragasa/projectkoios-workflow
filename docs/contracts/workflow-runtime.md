@@ -359,6 +359,22 @@ them. A later slice MUST add its event semantics and conformance vectors before
 use. An implementation MAY use more specific internal records, but it MUST map
 them to accepted semantics without deleting or rewriting prior evidence.
 
+### Atomic revision store admission
+
+The local runtime history and the child-run intent, creation, and coordination
+repositories require an actual subclass of `AtomicRevisionStore`. Structural
+lookalikes, virtual registration and a reported `__class__` are insufficient.
+Implementations provide synchronous instance methods `read(request)` and
+`commit(commit)`. Existing positional calls remain supported; repositories
+supply `request=` and `commit=` by name.
+
+At construction each repository calls the base `bind_operations` method and
+keeps the two captured methods. The SDK's `SynchronousMethodValidator` checks
+the receiver and keyword calls without performing a trial read or append.
+Missing validation support or unusable methods cause `TypeError` before use.
+This check does not certify storage behavior. It changes neither persisted
+records nor the exact concrete SQLite requirement of durable pure execution.
+
 ### Atomic append
 
 Appending events for one run MUST use compare-and-append against the exact

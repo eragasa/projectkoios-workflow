@@ -6,9 +6,9 @@ from dataclasses import dataclass
 from hashlib import sha256
 
 from projectkoios.workflow.core.identities import stable_identity
+from projectkoios.workflow.persistence import store as revisions
 
 from .store import (
-    AtomicRevisionStore,
     Revision,
     RevisionCommit,
     RevisionCommitResult,
@@ -41,14 +41,14 @@ class ClosedReadResult:
 
 
 def commit_initial(
-    store: AtomicRevisionStore,
+    operations: revisions.BoundRevisionOperations,
     candidate: Revision,
     idempotency_identity: str,
 ) -> ClosedCommitResult:
     """Commit one immutable initial revision and close backend exceptions."""
     try:
-        result = store.commit(
-            RevisionCommit(
+        result: RevisionCommitResult = operations.commit(
+            commit=RevisionCommit(
                 expected_revision_identity=None,
                 candidate=candidate,
                 idempotency_identity=idempotency_identity,
@@ -72,7 +72,7 @@ def commit_initial(
 
 
 def read_explicit(
-    store: AtomicRevisionStore,
+    operations: revisions.BoundRevisionOperations,
     stream_identity: str,
     revision_identity: str,
     *,
@@ -80,8 +80,8 @@ def read_explicit(
 ) -> ClosedReadResult:
     """Read one exact revision and close backend exceptions."""
     try:
-        result = store.read(
-            RevisionReadRequest(
+        result: RevisionReadResult = operations.read(
+            request=RevisionReadRequest(
                 request_identity=stable_identity(
                     request_identity_domain,
                     stream_identity,

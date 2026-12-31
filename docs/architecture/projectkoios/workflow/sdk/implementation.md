@@ -19,6 +19,18 @@ post-authoring selections, intents, outcomes, and deterministic admission/replay
 functions. These values describe and correlate an effect but never execute,
 persist, schedule, authorize, retry, cancel, or reconcile it by themselves.
 
+`sdk.bound_methods.SynchronousMethodValidator` checks whether an already
+captured Python method is bound to the selected receiver and accepts a specific
+set of keywords synchronously. It does not discover or invoke implementations.
+`Firer.fire()` and durable Task deployment each retain nominal admission,
+selection, and failure classification. Both dispatch the same methods they
+checked. The validator is not re-exported from the SDK root.
+
+Durable execution requires this SDK capability only for live Task deployment.
+An older SDK without it cannot validate a new Task deployment; the executor
+returns `DEPLOYMENT` rather than dispatching unchecked. Owner-free replay and
+observation of settled runs do not require the validator.
+
 Concrete records validate in chained `__post_init__` methods and reconstruct
 wire values explicitly in public `from_mapping`. Concrete `__post_init__`
 methods call `super().__post_init__()` before owner invariants. Closed fields use exact concrete

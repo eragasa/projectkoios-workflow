@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import os
 import sqlite3
@@ -142,7 +143,12 @@ def test__sqlite_store__reports_tampered_payload_as_corrupt(
     selected = store(tmp_path)
     first = revision("revision:1", None, b"first")
     selected.commit(RevisionCommit(None, first, "commit:1"))
-    with sqlite3.connect(selected.database_path) as connection:
+    with (
+        contextlib.closing(
+            sqlite3.connect(database=selected.database_path)
+        ) as connection,
+        connection,
+    ):
         connection.execute(
             "UPDATE revisions SET payload = ? WHERE revision_identity = ?",
             (b"tampered", first.revision_identity),
@@ -168,7 +174,12 @@ def test__sqlite_store__reports_changed_schema_as_incompatible(
     selected.read(
         RevisionReadRequest("read:create", "run:test", RevisionSelector.LATEST)
     )
-    with sqlite3.connect(selected.database_path) as connection:
+    with (
+        contextlib.closing(
+            sqlite3.connect(database=selected.database_path)
+        ) as connection,
+        connection,
+    ):
         connection.execute("ALTER TABLE heads ADD COLUMN unexpected TEXT")
 
     result = selected.read(

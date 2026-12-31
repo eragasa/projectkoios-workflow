@@ -6,8 +6,8 @@ import hashlib
 from dataclasses import dataclass
 from enum import StrEnum
 
+from projectkoios.workflow.persistence import store as revisions
 from projectkoios.workflow.persistence.store import (
-    AtomicRevisionStore,
     Revision,
     RevisionCommit,
     RevisionCommitResult,
@@ -130,15 +130,15 @@ class WorkflowRuntimeRepository:
 
     def __init__(
         self,
-        store: AtomicRevisionStore,
+        store: revisions.AtomicRevisionStore,
         serializer: WorkflowRuntimeEventSerializer | None = None,
     ) -> None:
-        if not isinstance(store, AtomicRevisionStore):
-            raise TypeError("store must satisfy AtomicRevisionStore")
+        self._operations: revisions.BoundRevisionOperations = (
+            revisions.AtomicRevisionStore.bind_operations(self=store)
+        )
         selected = serializer or WorkflowRuntimeEventSerializer()
         if type(selected) is not WorkflowRuntimeEventSerializer:
             raise TypeError("serializer must be WorkflowRuntimeEventSerializer")
-        self._store = store
         self._serializer = selected
 
     def append(
@@ -176,8 +176,8 @@ class WorkflowRuntimeRepository:
             payload,
         )
         try:
-            result = self._store.commit(
-                RevisionCommit(
+            result: RevisionCommitResult = self._operations.commit(
+                commit=RevisionCommit(
                     revision.predecessor_revision_identity,
                     revision,
                     idempotency_identity,
@@ -226,8 +226,8 @@ class WorkflowRuntimeRepository:
         if type(stream_identity) is not str or not stream_identity:
             raise ValueError("stream_identity must be nonempty")
         try:
-            latest = self._store.read(
-                RevisionReadRequest(
+            latest: RevisionReadResult = self._operations.read(
+                request=RevisionReadRequest(
                     _read_identity(stream_identity, "latest"),
                     stream_identity,
                     RevisionSelector.LATEST,
@@ -329,8 +329,8 @@ class WorkflowRuntimeRepository:
             if predecessor is None:
                 break
             try:
-                prior = self._store.read(
-                    RevisionReadRequest(
+                prior: RevisionReadResult = self._operations.read(
+                    request=RevisionReadRequest(
                         _read_identity(stream_identity, predecessor),
                         stream_identity,
                         RevisionSelector.EXPLICIT,
