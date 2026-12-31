@@ -13,6 +13,7 @@ from projectkoios.petrinet.cpn.definitions import (
 from projectkoios.petrinet.cpn.markings import (
     CpnBinding,
 )
+from projectkoios.workflow import actions
 from projectkoios.workflow.actions import (
     ExperimentalWorkflowAsciiOutputMapper,
     ExperimentalWorkflowMappedActionResult,
@@ -30,8 +31,8 @@ from projectkoios.workflow.runtime.pure_action_reservation import (
     ExperimentalWorkflowPureActionReserveStatus,
     ExperimentalWorkflowPureActionRevalidationStatus,
 )
+from projectkoios.workflow.sdk import firing as sdk
 from projectkoios.workflow.sdk.firing import (
-    Firer,
     WorkflowFiringFailed,
     WorkflowFiringRejected,
     WorkflowFiringRequest,
@@ -282,7 +283,20 @@ class ExperimentalWorkflowPureActionInvocationService:
                 manifest=bindings.integration_manifest,
                 integration=integration,
             )
-            firer = _select_firer(firers, request)
+            # The validator checks manifest order. Select by the retained
+            # plan, not by rereading a potentially changed live descriptor.
+            mapping: actions.ExperimentalWorkflowAsciiOutputMappingDescriptor
+            mapping = bindings.execution_plan.output_mapping_descriptor
+            selected: sdk.WorkflowFirerDescriptor = mapping.firer_descriptor
+            position: int = (
+                bindings.integration_manifest.firer_descriptors.index(selected)
+            )
+            firer: sdk.Firer = firers[position]
+            if (
+                sdk.Firer not in type(firer).__mro__
+                or type(firer).fire is not sdk.Firer.fire
+            ):
+                raise TypeError("expected a checked SDK firer")
         except Exception:
             return _outcome(
                 status=(
@@ -318,9 +332,27 @@ class ExperimentalWorkflowPureActionInvocationService:
             )
         owner_request = _round_trip_request(request)
         try:
-            result = _round_trip_result(firer.fire(request=owner_request))
+            result: sdk.WorkflowFiringResult = _round_trip_result(
+                sdk.Firer.fire(
+                    self=firer,
+                    request=owner_request,
+                    expected_descriptor=selected,
+                )
+            )
             if _round_trip_request(owner_request) != request:
                 raise ValueError("owner mutated its isolated request")
+        except sdk.Firer.DeploymentError:
+            return _outcome(
+                status=(
+                    ExperimentalWorkflowPureActionInvocationStatus.WORKER_REJECTED
+                ),
+                reservation=reservation,
+                authorized=authorized,
+                request=request,
+                result=None,
+                mapped=None,
+                diagnostics=("worker_integration_rejected",),
+            )
         except Exception:
             source_status = self._reservation_service.revalidate_sources(
                 authorized
@@ -387,7 +419,6 @@ class ExperimentalWorkflowPureActionInvocationService:
             )
         if type(result) is not WorkflowFiringSucceeded:
             raise TypeError("closed SDK result is not a recognized variant")
-        mapping = bindings.execution_plan.output_mapping_descriptor
         try:
             mapped = ExperimentalWorkflowAsciiOutputMapper().execute(
                 mapping=mapping,
@@ -438,20 +469,6 @@ def _outcome(
         mapped_result=mapped,
         diagnostics=diagnostics,
     )
-
-
-def _select_firer(
-    firers: tuple[Firer, ...],
-    request: WorkflowFiringRequest,
-) -> Firer:
-    matches = tuple(
-        firer
-        for firer in firers
-        if firer.descriptor.identity == request.firer_identity
-    )
-    if len(matches) != 1:
-        raise ValueError("worker integration does not resolve one exact firer")
-    return matches[0]
 
 
 def _stale_diagnostics(

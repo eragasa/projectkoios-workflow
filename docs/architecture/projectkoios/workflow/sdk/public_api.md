@@ -237,17 +237,44 @@ pure alpha because the firer cannot enter an external effect.
 
 - an abstract read-only `descriptor` property returning
   `WorkflowFirerDescriptor`;
-- a concrete `fire(*, request: WorkflowFiringRequest) -> WorkflowFiringResult`
-  template method; and
+- a concrete `fire(*, request: WorkflowFiringRequest, expected_descriptor: WorkflowFirerDescriptor) -> WorkflowFiringResult` template method; and
 - an abstract `_fire(*, request: WorkflowFiringRequest) -> WorkflowFiringResult`
   implementation hook.
 
 `fire()` validates the exact request type, descriptor type and identity,
-contracts, bounds, exact result variant, and complete request/result
-correlation before returning. `Firer.__init_subclass__()` rejects a subclass
+contracts, bounds, exact result variant and complete request/result
+correlation. For success, rejection and failure it recomputes the result digest
+from the returned fields. A missing, mistyped or mismatched digest raises
+`Firer.InvalidResultError`; the SDK never repairs or replaces the response.
+`Firer.__init_subclass__()` rejects a subclass
 that replaces `fire()`, making the validated template method non-overridable at
 runtime. Consumer-owned integration ABCs extend `Firer` and encapsulate their
 owner-specific request and result operations behind `_fire()`.
+
+**Every firing requires the selected descriptor.** Callers must supply
+`expected_descriptor` from their independent selection, not by asking the live
+owner for the expected value. The request-only API is removed. Omission raises
+`TypeError`; explicit `None` fails with `Firer.DeploymentError`. Neither case
+invokes the owner. The SDK reads the owner's declaration once and
+requires complete value equality, including implementation, ordered contracts,
+bounds and SDK version, not just a matching firer ID. It checks the request
+and returned result against that same declaration. The implementation hook
+must be a verifiable synchronous method bound to this instance and accepting
+`request=`. It receives no new argument.
+
+Bound firing classifies ordinary exceptions by stage, not by the exception
+raised by the integration:
+
+| Error on `Firer` | Meaning |
+| --- | --- |
+| `Firer.DeploymentError` | Declaration, request or hook preparation failed before invocation. |
+| `Firer.InvocationError` | The checked implementation hook raised during its call. |
+| `Firer.InvalidResultError` | The hook returned an unsupported, uncorrelated or invalid result. |
+
+These nested exception classes are not result variants, module exports or
+serialized evidence. Valid rejections and failures remain nominal results.
+This breaking Python call change adds no owner ABC obligation and changes no
+record, wire version or digest.
 
 ## `projectkoios.workflow.sdk.integration`
 

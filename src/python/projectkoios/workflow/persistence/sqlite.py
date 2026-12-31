@@ -146,6 +146,32 @@ class SQLiteAtomicRevisionStore:
 
     def read(self, request: RevisionReadRequest) -> RevisionReadResult:
         """Read one revision without guessing through failures."""
+        result, _ = self.read_with_idempotency_key(request=request)
+        return result
+
+    def read_with_idempotency_key(
+        self, *, request: RevisionReadRequest
+    ) -> tuple[RevisionReadResult, str | None]:
+        """Read the revision and its store-global key from the same envelope.
+
+        Parameters
+        ----------
+        request
+            Latest head or exact historical revision in one stream.
+
+        Returns
+        -------
+        tuple of RevisionReadResult and str or None
+            Only FOUND includes a key. The envelope checksum covers the key;
+            the caller still verifies its application-specific derivation.
+            A retained stream with a missing, dangling or superseded head is
+            CORRUPT. Explicit reads do not consult the head.
+
+        Raises
+        ------
+        TypeError
+            The request is not an exact revision read request.
+        """
         if type(request) is not RevisionReadRequest:
             raise TypeError("request must be RevisionReadRequest")
         connection: sqlite3.Connection | None = None
@@ -157,16 +183,11 @@ class SQLiteAtomicRevisionStore:
             phase = "observe"
             connection.execute("BEGIN")
             if request.selector is RevisionSelector.LATEST:
-                head = connection.execute(
-                    "SELECT revision_identity FROM heads "
-                    "WHERE stream_identity = ?",
-                    (request.stream_identity,),
-                ).fetchone()
-                if head is None:
+                revision_identity: str | None = self._head_revision_id(
+                    connection=connection, stream=request.stream_identity
+                )
+                if revision_identity is None:
                     return self._read_result(request, RevisionReadStatus.ABSENT)
-                if len(head) != 1 or type(head[0]) is not str:
-                    raise _StoreFault("invalid_head")
-                revision_identity = head[0]
             else:
                 assert request.revision_identity is not None
                 revision_identity = request.revision_identity
@@ -180,11 +201,10 @@ class SQLiteAtomicRevisionStore:
             ).fetchone()
             if row is None:
                 return self._read_result(request, RevisionReadStatus.ABSENT)
-            revision, _ = _revision_from_row(tuple(row), self.max_payload_bytes)
             return self._read_result(
                 request,
                 RevisionReadStatus.FOUND,
-                revision=revision,
+                found=_revision_from_row(tuple(row), self.max_payload_bytes),
             )
         except _StoreFault as error:
             status = (
@@ -198,12 +218,15 @@ class SQLiteAtomicRevisionStore:
                 else RevisionReadStatus.CORRUPT
                 if error.code
                 in {
+                    "dangling_head",
                     "envelope_digest_mismatch",
                     "invalid_head",
                     "invalid_predecessor_identity",
                     "invalid_revision",
                     "invalid_revision_identity",
                     "invalid_revision_payload",
+                    "missing_head",
+                    "non_tip_head",
                     "payload_limit",
                 }
                 else RevisionReadStatus.ERROR
@@ -248,6 +271,10 @@ class SQLiteAtomicRevisionStore:
             phase = "compare"
             connection.execute("BEGIN IMMEDIATE")
             transaction_open = True
+            # Neither an old receipt nor a new append may mask a broken head.
+            observed_head: str | None = self._head_revision_id(
+                connection=connection, stream=commit.candidate.stream_identity
+            )
             replay = connection.execute(
                 "SELECT stream_identity, revision_identity, "
                 "predecessor_revision_identity, schema_identity, "
@@ -278,13 +305,6 @@ class SQLiteAtomicRevisionStore:
                     RevisionCommitStatus.CONFLICT,
                     diagnostics=("idempotency_collision",),
                 )
-            head_row = connection.execute(
-                "SELECT revision_identity FROM heads WHERE stream_identity = ?",
-                (commit.candidate.stream_identity,),
-            ).fetchone()
-            observed_head = None if head_row is None else head_row[0]
-            if observed_head is not None and type(observed_head) is not str:
-                raise _StoreFault("invalid_head")
             if observed_head != commit.expected_revision_identity:
                 connection.execute("ROLLBACK")
                 transaction_open = False
@@ -362,6 +382,58 @@ class SQLiteAtomicRevisionStore:
                     rollback_quietly(connection)
                 connection.close()
 
+    @staticmethod
+    def _head_revision_id(
+        *, connection: sqlite3.Connection, stream: str
+    ) -> str | None:
+        """Check the stream pointer inside the caller's transaction.
+
+        Parameters
+        ----------
+        connection, stream
+            Active read or compare-and-append transaction and selected stream.
+
+        Returns
+        -------
+        str or None
+            Existing revision identifier, or None only for an empty stream.
+
+        Raises
+        ------
+        _StoreFault
+            The retained stream's head is missing, malformed, dangling or
+            already has a successor in that stream.
+        """
+        head: tuple[object, object] | None = connection.execute(
+            "SELECT h.revision_identity, r.revision_identity FROM heads AS h "
+            "LEFT JOIN revisions AS r ON r.stream_identity = h.stream_identity "
+            "AND r.revision_identity = h.revision_identity "
+            "WHERE h.stream_identity = ?",
+            (stream,),
+        ).fetchone()
+        if head is None:
+            retained: tuple[int] | None = connection.execute(
+                "SELECT 1 FROM revisions WHERE stream_identity = ? LIMIT 1",
+                (stream,),
+            ).fetchone()
+            if retained is not None:
+                raise _StoreFault("missing_head")
+            return None
+        revision_id, target = head
+        if type(revision_id) is not str or not revision_id:
+            raise _StoreFault("invalid_head")
+        if target is None:
+            raise _StoreFault("dangling_head")
+        # A rewound pointer can satisfy the foreign key but expose old work.
+        successor: tuple[int] | None = connection.execute(
+            "SELECT 1 FROM revisions WHERE stream_identity = ? "
+            "AND predecessor_revision_identity = ? LIMIT 1",
+            (stream, revision_id),
+        ).fetchone()
+        if successor is not None:
+            raise _StoreFault("non_tip_head")
+        return revision_id
+
     def _connect(self) -> sqlite3.Connection:
         return connect_private_database(
             self.database_path,
@@ -386,16 +458,19 @@ class SQLiteAtomicRevisionStore:
         request: RevisionReadRequest,
         status: RevisionReadStatus,
         *,
-        revision: Revision | None = None,
+        found: tuple[Revision, str] | None = None,
         diagnostics: tuple[str, ...] = (),
-    ) -> RevisionReadResult:
-        return RevisionReadResult(
-            status,
-            request.request_identity,
-            request.stream_identity,
-            diagnostics,
-            revision,
+    ) -> tuple[RevisionReadResult, str | None]:
+        """Keep the verified row and its key together for FOUND only."""
+        revision, key = found if found is not None else (None, None)
+        result: RevisionReadResult = RevisionReadResult(
+            status=status,
+            request_identity=request.request_identity,
+            stream_identity=request.stream_identity,
+            diagnostics=diagnostics,
+            revision=revision,
         )
+        return result, key
 
     @staticmethod
     def _commit_result(

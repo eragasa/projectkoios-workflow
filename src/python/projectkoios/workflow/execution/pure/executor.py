@@ -12,13 +12,15 @@ from projectkoios.petrinet.cpn.markings import CpnMarking
 from projectkoios.workflow.compilation.execution_plan_bindings import (
     WorkflowTaskImplementationBinding,
 )
+from projectkoios.workflow.execution.pure import correlation, firing, records
+from projectkoios.workflow.sdk import firing as sdk
 from projectkoios.workflow.sdk.firing import (
     Firer,
     WorkflowFiringFailed,
     WorkflowFiringRejected,
     WorkflowFiringRequest,
-    WorkflowFiringResult,
     WorkflowFiringSucceeded,
+    WorkflowOccurrenceContext,
     WorkflowTransitionFirerBinding,
 )
 from projectkoios.workflow.sdk.payloads import WorkflowInlinePayload
@@ -28,7 +30,6 @@ from projectkoios.workflow.sdk.workflow.identities import (
 )
 
 from ._advancement import WorkflowPureStateAdvancer
-from ._correlation import WorkflowPureInvocationCorrelator
 from .records import (
     WorkflowPureAdmittedOutputs,
     WorkflowPureExecutionResult,
@@ -43,8 +44,6 @@ from .records import (
     WorkflowPureTaskStep,
 )
 from .scheduler import SequentialCpnScheduler
-
-_MAX_TRANSITIONS: int = 100_000
 
 
 class WorkflowPureTaskRuntime(ABC):
@@ -169,7 +168,7 @@ class WorkflowPureExecutor:
                 "task_runtimes must be a tuple of WorkflowPureTaskRuntime"
             )
         if type(maximum_transition_count) is not int or not (
-            1 <= maximum_transition_count <= _MAX_TRANSITIONS
+            1 <= maximum_transition_count <= records.MAX_TRANSITIONS
         ):
             raise ValueError("maximum_transition_count must be in 1..100000")
         identities: tuple[WorkflowTaskImplementationBindingIdentity, ...] = (
@@ -256,6 +255,7 @@ class WorkflowPureExecutor:
                 "task runtimes must exactly cover compiler-emitted "
                 "pure bindings"
             )
+        owners: dict[WorkflowTaskImplementationBindingIdentity, sdk.Firer] = {}
         identity: WorkflowTaskImplementationBindingIdentity
         runtime: WorkflowPureTaskRuntime
         for identity, runtime in self._runtimes.items():
@@ -263,17 +263,28 @@ class WorkflowPureExecutor:
                 raise ValueError(
                     "task runtime substituted its implementation binding"
                 )
-            firer: Firer = runtime.firer
-            if not isinstance(firer, Firer):
+            firer: sdk.Firer = runtime.firer
+            if (
+                sdk.Firer not in type(firer).__mro__
+                or type(firer).fire is not sdk.Firer.fire
+            ):
                 raise TypeError("task runtime firer must implement Firer")
-            if firer.descriptor != expected_bindings[identity].firer_descriptor:
+            declared: sdk.WorkflowFirerDescriptor = firer.descriptor
+            if (
+                type(declared) is not sdk.WorkflowFirerDescriptor
+                or declared != expected_bindings[identity].firer_descriptor
+            ):
                 raise ValueError(
                     "task runtime firer differs from compiler binding"
                 )
+            owners[identity] = firer
 
         advancer: WorkflowPureStateAdvancer = WorkflowPureStateAdvancer()
-        correlator: WorkflowPureInvocationCorrelator = (
-            WorkflowPureInvocationCorrelator()
+        correlator: correlation.TaskInvocationCorrelator = (
+            correlation.TaskInvocationCorrelator()
+        )
+        transition_firer: firing.PureTransitionFirer = (
+            firing.PureTransitionFirer()
         )
         state: WorkflowPureExecutionState = advancer.initial_state(
             marking=initial_marking
@@ -332,6 +343,16 @@ class WorkflowPureExecutor:
                     state=state,
                     code="unsupported_scheduling_decision",
                 )
+            # Reject stale scheduler evidence before consulting the selected
+            # runtime, including its input materializer.
+            context: WorkflowOccurrenceContext = correlator.occurrence_context(
+                plan=plan,
+                run_id=run_identity,
+                marking=state.marking,
+                marking_revision=state.marking_revision,
+                next_task_step_ordinal=state.next_task_step_ordinal,
+                decision=decision,
+            )
             selected_runtime: WorkflowPureTaskRuntime | None = (
                 self._runtimes.get(decision.implementation_binding.identity)
             )
@@ -367,23 +388,29 @@ class WorkflowPureExecutor:
                 correlator.transition_binding(plan=plan, decision=decision)
             )
             request: WorkflowFiringRequest = WorkflowFiringRequest(
-                context=correlator.occurrence_context(
-                    plan=plan,
-                    run_identity=run_identity,
-                    state=state,
-                    decision=decision,
-                ),
+                context=context,
                 binding_identity=transition_binding.identity,
                 firer_identity=decision.implementation_binding.firer_descriptor.identity,
                 inputs=inputs,
             )
+            selected: WorkflowTaskImplementationBinding = (
+                decision.implementation_binding
+            )
             try:
-                owner_result: WorkflowFiringResult = (
-                    selected_runtime.firer.fire(request=request)
+                owner_result: sdk.WorkflowFiringResult = sdk.Firer.fire(
+                    self=owners[selected.identity],
+                    request=request,
+                    expected_descriptor=selected.firer_descriptor,
                 )
-            # A raised owner exception carries no admitted success evidence, so
-            # preserve the predecessor marking and classify it without retry.
-            except Exception:
+            except sdk.Firer.DeploymentError as error:
+                raise ValueError("invalid Task firing deployment") from error
+            except sdk.Firer.InvalidResultError:
+                return self._failed_result(
+                    run_identity=run_identity,
+                    state=state,
+                    code="owner_result_unsupported",
+                )
+            except sdk.Firer.InvocationError:
                 return self._failed_result(
                     run_identity=run_identity,
                     state=state,
@@ -437,12 +464,10 @@ class WorkflowPureExecutor:
                     state=state,
                     code="output_binding_transition_mismatch",
                 )
-            task_firing: CpnFiringResult = advancer.fire_selected(
+            task_firing: CpnFiringResult = transition_firer.fire_selected(
                 plan=plan,
-                state=state,
-                enablement_result=decision.enablement_result,
-                selection_result=decision.selection_result,
-                selected_binding=decision.selected_binding,
+                marking=state.marking,
+                decision=decision,
                 external_output_binding=admitted.external_output_binding,
             )
             if task_firing.outcome is CpnFiringOutcomeKind.FAILURE:

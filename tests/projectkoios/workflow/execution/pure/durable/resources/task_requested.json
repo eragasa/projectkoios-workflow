@@ -1,0 +1,33 @@
+{
+  "committed_task_count": 0,
+  "contract_version": 1,
+  "event_ordinal": 2,
+  "identity": "44c2452edce2759db0c447efa8fc4cf383dd623c52bc01b31df68ad7839d0deb",
+  "kind": "task_requested",
+  "marking_revision": 1,
+  "payload": {
+    "binding_identity": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "context": {
+      "attempt_identity": "attempt",
+      "attempt_ordinal": 0,
+      "definition_identity": "plan",
+      "net_instance_identity": "net",
+      "occurrence_identity": "occ",
+      "predecessor_marking_identity": "mark",
+      "predecessor_revision": 1,
+      "selected_binding_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "transition_identity": "fire"
+    },
+    "firer_identity": "run",
+    "implementation_binding_identity": "projectkoios.workflow.task-implementation-binding:1:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "inputs": {
+      "__projectkoios_type__": "tuple",
+      "items": []
+    },
+    "request_identity": "3e67d8c732c21845ae1b9691dad4335e91a537a75e58df42229a4dd31ce2345b",
+    "task_step_ordinal": 0
+  },
+  "predecessor_event_identity": "52c2a19c3aa491623dd5a3902e6f39b77e0a821ed2d0e033da8150e228aa165c",
+  "run_header_identity": "36b4e1deeffc594b4d20a39db7ebda46e3d6b582a07dfdde47553f44ca4de140",
+  "run_identity": "run"
+}

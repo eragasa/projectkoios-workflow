@@ -12,6 +12,7 @@ from typing import Self
 from projectkoios.serialization.records import BaseTypedRecord
 from projectkoios.serialization.typed_values import SerializableValue
 
+from . import firing_metadata
 from ._typed_record_values import (
     require_fields,
     require_integer,
@@ -21,7 +22,6 @@ from ._validation import (
     MAX_INLINE_PAYLOAD_BYTES,
     validate_media_type,
     validate_positive_int,
-    validate_sha256,
     validate_token,
 )
 from .identities import (
@@ -133,22 +133,39 @@ class WorkflowInlinePayload(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         super().__post_init__()
-        validate_token(self.role, "role")
+        firing_metadata.FiringMetadataValidator().validate_payload_metadata(
+            role=self.role,
+            media_type=self.media_type,
+            byte_length=self.byte_length,
+            payload_sha256=self.payload_sha256,
+        )
         _require_payload_identity_types(self)
-        validate_media_type(self.media_type)
         if type(self.payload) is not bytes:
             raise TypeError("payload must be built-in bytes")
-        if not self.payload or len(self.payload) > MAX_INLINE_PAYLOAD_BYTES:
-            raise ValueError(
-                f"payload must contain 1..{MAX_INLINE_PAYLOAD_BYTES} bytes"
-            )
-        if type(self.byte_length) is not int:
-            raise TypeError("byte_length must be a built-in int")
         if self.byte_length != len(self.payload):
             raise ValueError("byte_length differs from payload")
-        validate_sha256(self.payload_sha256, "payload_sha256")
-        if self.payload_sha256 != hashlib.sha256(self.payload).hexdigest():
+        if self.payload_sha256 != hashlib.sha256(data=self.payload).hexdigest():
             raise ValueError("payload_sha256 differs from payload")
+
+    def to_sdk_digest_fields(self) -> firing_metadata.PayloadDigestFields:
+        """Project validated inline content to its ordered SDK hash inputs.
+
+        Returns
+        -------
+        PayloadDigestFields
+            Role, format and content metadata, never the inline bytes.
+        """
+        return firing_metadata.PayloadDigestFields(
+            role=self.role,
+            owner=self.owner_identity.value,
+            payload_type=self.payload_type_identity.value,
+            schema=self.schema_identity.value,
+            codec=self.codec_identity.value,
+            representation=self.representation_identity.value,
+            media_type=self.media_type,
+            byte_length=self.byte_length,
+            payload_sha256=self.payload_sha256,
+        )
 
     def _mapping(self) -> Mapping[str, SerializableValue]:
         return {
@@ -249,21 +266,6 @@ def payload_contract_state(value: WorkflowPayloadContract) -> list[object]:
         value.representation_identity.value,
         value.media_type,
         value.maximum_byte_length,
-    ]
-
-
-def payload_state(value: WorkflowInlinePayload) -> list[object]:
-    """Return private canonical semantic state excluding inline byte duplication."""
-    return [
-        value.role,
-        value.owner_identity.value,
-        value.payload_type_identity.value,
-        value.schema_identity.value,
-        value.codec_identity.value,
-        value.representation_identity.value,
-        value.media_type,
-        value.byte_length,
-        value.payload_sha256,
     ]
 
 

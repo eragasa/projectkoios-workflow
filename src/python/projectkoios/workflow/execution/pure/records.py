@@ -50,7 +50,7 @@ from projectkoios.workflow.sdk.workflow.identities import (
     WorkflowTaskImplementationBindingIdentity,
 )
 
-_MAX_TRANSITIONS: int = 100_000
+MAX_TRANSITIONS: int = 100_000
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -211,11 +211,39 @@ class WorkflowPurePlan:
         """
         if type(state) is not WorkflowPureExecutionState:
             raise TypeError("state must be WorkflowPureExecutionState")
-        if state.marking.definition_name != self.definition.name:
+        return self.classify_settled_marking(marking=state.marking)
+
+    def classify_settled_marking(
+        self, *, marking: CpnMarking
+    ) -> WorkflowPureResultKind:
+        """Apply the terminal policy after the scheduler finds no binding.
+
+        Parameters
+        ----------
+        marking
+            Complete settled marking. This operation does not schedule it.
+
+        Returns
+        -------
+        WorkflowPureResultKind
+            Completed, quiescent or deadlocked, independent of Task history.
+
+        Raises
+        ------
+        TypeError
+            The marking is not an exact CPN marking.
+        ValueError
+            The marking belongs to another definition or omits a terminal.
+        """
+        if type(marking) is not CpnMarking:
+            raise TypeError("marking must be CpnMarking")
+        if marking.definition_name != self.definition.name:
             raise ValueError("state marking belongs to another definition")
         by_name: dict[CpnPlaceName, tuple[CpnToken, ...]] = {
-            item.place_name: item.tokens for item in state.marking.places
+            item.place_name: item.tokens for item in marking.places
         }
+        if not set(self.terminal_place_names).issubset(by_name):
+            raise ValueError("marking omits a terminal place")
         if all(by_name[item] for item in self.terminal_place_names):
             return WorkflowPureResultKind.COMPLETED
         if not any(tokens for tokens in by_name.values()):
@@ -283,7 +311,7 @@ class WorkflowPureTaskStep:
         """
         if (
             type(self.ordinal) is not int
-            or not 0 <= self.ordinal < _MAX_TRANSITIONS
+            or not 0 <= self.ordinal < MAX_TRANSITIONS
         ):
             raise ValueError("ordinal must be a bounded nonnegative integer")
         if type(self.implementation_binding_identity) is not (
@@ -396,7 +424,7 @@ class WorkflowPureExecutionState:
         if type(self.marking) is not CpnMarking:
             raise TypeError("marking must be CpnMarking")
         if type(self.marking_revision) is not int or not (
-            0 <= self.marking_revision <= _MAX_TRANSITIONS
+            0 <= self.marking_revision <= MAX_TRANSITIONS
         ):
             raise ValueError(
                 "marking_revision must be a bounded nonnegative integer"
@@ -412,7 +440,7 @@ class WorkflowPureExecutionState:
         ):
             raise ValueError("Task step ordinals must be contiguous from zero")
         if type(self.next_task_step_ordinal) is not int or not (
-            0 <= self.next_task_step_ordinal <= _MAX_TRANSITIONS
+            0 <= self.next_task_step_ordinal <= MAX_TRANSITIONS
         ):
             raise ValueError(
                 "next_task_step_ordinal must be a bounded nonnegative integer"

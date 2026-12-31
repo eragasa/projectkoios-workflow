@@ -1,0 +1,23 @@
+{
+  "committed_task_count": 0,
+  "contract_version": 1,
+  "event_ordinal": 1,
+  "identity": "52c2a19c3aa491623dd5a3902e6f39b77e0a821ed2d0e033da8150e228aa165c",
+  "kind": "routing_committed",
+  "marking_revision": 1,
+  "payload": {
+    "firing_identity": "5555555555555555555555555555555555555555555555555555555555555555",
+    "selected_binding": {
+      "assignments": {
+        "__projectkoios_type__": "tuple",
+        "items": []
+      },
+      "transition": "move"
+    },
+    "selection_identity": "4444444444444444444444444444444444444444444444444444444444444444",
+    "successor_marking_identifier": "mark"
+  },
+  "predecessor_event_identity": "863f277fabea0e86f9fc5e600b7454e257f011b5f8e89dcaee1cde69c8766fba",
+  "run_header_identity": "36b4e1deeffc594b4d20a39db7ebda46e3d6b582a07dfdde47553f44ca4de140",
+  "run_identity": "run"
+}

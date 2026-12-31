@@ -2,15 +2,23 @@
 
 from __future__ import annotations
 
+import annotationlib
+import dataclasses
+import inspect
+import types
 from abc import ABC, abstractmethod
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Self
 
 from projectkoios.serialization.records import BaseTypedRecord
 from projectkoios.serialization.typed_values import SerializableValue
 
-from . import WORKFLOW_SDK_VERSION
+from . import WORKFLOW_SDK_VERSION, firing_metadata
+
+# Payloads use firing_metadata, whose annotations name this module. Look
+# up payload classes only after all three modules have finished loading.
+from . import payloads as payload_records
 from ._typed_record_values import (
     require_fields,
     require_integer,
@@ -41,12 +49,6 @@ from .identities import (
     WorkflowOccurrenceIdentity,
     WorkflowTransitionBindingIdentity,
     WorkflowTransitionIdentity,
-)
-from .payloads import (
-    WorkflowInlinePayload,
-    WorkflowPayloadContract,
-    payload_contract_state,
-    payload_state,
 )
 
 
@@ -119,9 +121,9 @@ class WorkflowFirerDescriptor(BaseTypedRecord):
 
     identity: WorkflowFirerIdentity
     implementation_identity: WorkflowFirerImplementationIdentity
-    input_contracts: tuple[WorkflowPayloadContract, ...]
-    output_contracts: tuple[WorkflowPayloadContract, ...]
-    evidence_contracts: tuple[WorkflowPayloadContract, ...]
+    input_contracts: tuple[payload_records.WorkflowPayloadContract, ...]
+    output_contracts: tuple[payload_records.WorkflowPayloadContract, ...]
+    evidence_contracts: tuple[payload_records.WorkflowPayloadContract, ...]
     bounds: WorkflowFiringBounds
     sdk_contract_version: str = WORKFLOW_SDK_VERSION
 
@@ -143,7 +145,7 @@ class WorkflowFirerDescriptor(BaseTypedRecord):
             contracts = getattr(self, name)
             _require_exact_tuple(
                 contracts,
-                WorkflowPayloadContract,
+                payload_records.WorkflowPayloadContract,
                 name,
                 MAX_CONTRACTS,
             )
@@ -438,7 +440,7 @@ class WorkflowFiringRequest(BaseTypedRecord):
     context: WorkflowOccurrenceContext
     binding_identity: WorkflowTransitionBindingIdentity
     firer_identity: WorkflowFirerIdentity
-    inputs: tuple[WorkflowInlinePayload, ...]
+    inputs: tuple[payload_records.WorkflowInlinePayload, ...]
     sdk_contract_version: str = WORKFLOW_SDK_VERSION
 
     def __post_init__(self) -> None:
@@ -453,7 +455,7 @@ class WorkflowFiringRequest(BaseTypedRecord):
             raise TypeError("firer_identity must be WorkflowFirerIdentity")
         _require_exact_tuple(
             self.inputs,
-            WorkflowInlinePayload,
+            payload_records.WorkflowInlinePayload,
             "inputs",
             MAX_PAYLOAD_COUNT,
         )
@@ -465,9 +467,11 @@ class WorkflowFiringRequest(BaseTypedRecord):
             self,
             "identity",
             WorkflowFiringRequestIdentity(
-                semantic_sha256(
-                    "workflow-sdk-firing-request:1",
-                    request_state(self),
+                value=firing_metadata.FiringMetadataHasher().request_digest(
+                    context=self.context,
+                    binding=self.binding_identity,
+                    firer=self.firer_identity,
+                    inputs=tuple(item.to_sdk_digest_fields() for item in self.inputs),
                 )
             ),
         )
@@ -532,7 +536,7 @@ class WorkflowFiringResult(BaseTypedRecord, ABC):
     occurrence_identity: WorkflowOccurrenceIdentity
     attempt_identity: WorkflowAttemptIdentity
     firer_identity: WorkflowFirerIdentity
-    evidence: tuple[WorkflowInlinePayload, ...]
+    evidence: tuple[payload_records.WorkflowInlinePayload, ...]
     sdk_contract_version: str
 
     def _mapping(self) -> Mapping[str, SerializableValue]:
@@ -557,8 +561,8 @@ class WorkflowFiringSucceeded(WorkflowFiringResult):
     occurrence_identity: WorkflowOccurrenceIdentity
     attempt_identity: WorkflowAttemptIdentity
     firer_identity: WorkflowFirerIdentity
-    outputs: tuple[WorkflowInlinePayload, ...]
-    evidence: tuple[WorkflowInlinePayload, ...]
+    outputs: tuple[payload_records.WorkflowInlinePayload, ...]
+    evidence: tuple[payload_records.WorkflowInlinePayload, ...]
     sdk_contract_version: str = WORKFLOW_SDK_VERSION
 
     def __post_init__(self) -> None:
@@ -618,13 +622,15 @@ class WorkflowFiringRejected(WorkflowFiringResult):
     attempt_identity: WorkflowAttemptIdentity
     firer_identity: WorkflowFirerIdentity
     reason_codes: tuple[str, ...]
-    evidence: tuple[WorkflowInlinePayload, ...]
+    evidence: tuple[payload_records.WorkflowInlinePayload, ...]
     sdk_contract_version: str = WORKFLOW_SDK_VERSION
 
     def __post_init__(self) -> None:
         super().__post_init__()
         _validate_result_common(self)
-        _validate_codes(self.reason_codes, "reason_codes")
+        firing_metadata.FiringMetadataValidator().validate_result_codes(
+            codes=self.reason_codes, label="reason_codes"
+        )
         _require_payload_tuple(self.evidence, "evidence")
         object.__setattr__(self, "identity", _result_identity("rejected", self))
 
@@ -680,13 +686,15 @@ class WorkflowFiringFailed(WorkflowFiringResult):
     attempt_identity: WorkflowAttemptIdentity
     firer_identity: WorkflowFirerIdentity
     failure_codes: tuple[str, ...]
-    evidence: tuple[WorkflowInlinePayload, ...]
+    evidence: tuple[payload_records.WorkflowInlinePayload, ...]
     sdk_contract_version: str = WORKFLOW_SDK_VERSION
 
     def __post_init__(self) -> None:
         super().__post_init__()
         _validate_result_common(self)
-        _validate_codes(self.failure_codes, "failure_codes")
+        firing_metadata.FiringMetadataValidator().validate_result_codes(
+            codes=self.failure_codes, label="failure_codes"
+        )
         _require_payload_tuple(self.evidence, "evidence")
         object.__setattr__(self, "identity", _result_identity("failed", self))
 
@@ -769,7 +777,7 @@ def _result_common_from_mapping(
     WorkflowOccurrenceIdentity,
     WorkflowAttemptIdentity,
     WorkflowFirerIdentity,
-    tuple[WorkflowInlinePayload, ...],
+    tuple[payload_records.WorkflowInlinePayload, ...],
     str,
 ]:
     return (
@@ -827,34 +835,127 @@ class Firer(ABC):
     def descriptor(self) -> WorkflowFirerDescriptor:
         """Return the exact immutable descriptor for this firer."""
 
-    def fire(self, *, request: WorkflowFiringRequest) -> WorkflowFiringResult:
-        """Validate, invoke, and correlate one pure firing request."""
-        if type(request) is not WorkflowFiringRequest:
-            raise TypeError("request must be WorkflowFiringRequest")
-        descriptor = self.descriptor
-        if type(descriptor) is not WorkflowFirerDescriptor:
-            raise TypeError("descriptor must be WorkflowFirerDescriptor")
-        if request.firer_identity != descriptor.identity:
-            raise ValueError("request firer identity differs from descriptor")
-        _validate_payload_sequence(
-            request.inputs,
-            descriptor.input_contracts,
-            exact=True,
-            label="inputs",
-        )
-        if len(request.inputs) > descriptor.bounds.maximum_input_count:
-            raise ValueError("request input count exceeds descriptor bounds")
-        input_bytes = sum(value.byte_length for value in request.inputs)
-        if input_bytes > descriptor.bounds.maximum_input_bytes:
-            raise ValueError("request input bytes exceed descriptor bounds")
-        if input_bytes > descriptor.bounds.maximum_total_bytes:
-            raise ValueError("request bytes exceed descriptor total bound")
+    class DeploymentError(Exception):
+        """Bound dispatch could not prepare a verified owner call."""
 
-        result = self._fire(request=request)
-        if type(result) not in _ALLOWED_RESULT_TYPES:
-            raise TypeError("firer returned an unsupported result type")
-        _validate_result_correlation(descriptor, request, result)
+    class InvocationError(Exception):
+        """The prepared owner hook raised during bound dispatch."""
+
+    class InvalidResultError(Exception):
+        """The hook returned a result that failed bound SDK validation."""
+
+    def fire(
+        self,
+        *,
+        request: WorkflowFiringRequest,
+        expected_descriptor: WorkflowFirerDescriptor,
+    ) -> WorkflowFiringResult:
+        """Validate and dispatch once against a single descriptor observation.
+
+        Parameters
+        ----------
+        request
+            Exact request for this pure integration.
+        expected_descriptor
+            Complete declaration selected by the caller independently of the
+            live firer. Neither omission nor None enables unchecked dispatch.
+
+        Returns
+        -------
+        WorkflowFiringResult
+            Exact supported response correlated to this request.
+
+        Raises
+        ------
+        Firer.DeploymentError
+            Descriptor, input validation or hook preparation failed.
+        Firer.InvocationError
+            The prepared hook raised an ordinary exception.
+        Firer.InvalidResultError
+            The returned response violated the selected contract.
+        """
+        try:
+            if type(request) is not WorkflowFiringRequest:
+                raise TypeError("request must be WorkflowFiringRequest")
+            if type(expected_descriptor) is not WorkflowFirerDescriptor:
+                raise TypeError("expected an exact firer descriptor")
+            descriptor: WorkflowFirerDescriptor = self.descriptor
+            if type(descriptor) is not WorkflowFirerDescriptor:
+                raise TypeError("descriptor must be WorkflowFirerDescriptor")
+            if descriptor != expected_descriptor:
+                raise ValueError("selected descriptor differs from deployment")
+            if request.firer_identity != descriptor.identity:
+                raise ValueError("request firer identity differs from descriptor")
+            _validate_payload_sequence(
+                payloads=request.inputs,
+                contracts=descriptor.input_contracts,
+                exact=True,
+                label="inputs",
+            )
+            if len(request.inputs) > descriptor.bounds.maximum_input_count:
+                raise ValueError("request input count exceeds descriptor bounds")
+            input_bytes: int = sum(value.byte_length for value in request.inputs)
+            if input_bytes > descriptor.bounds.maximum_input_bytes:
+                raise ValueError("request input bytes exceed descriptor bounds")
+            if input_bytes > descriptor.bounds.maximum_total_bytes:
+                raise ValueError("request bytes exceed descriptor total bound")
+            hook: Callable[..., WorkflowFiringResult] = self._fire
+            Firer._check_bound_hook(self=self, hook=hook, request=request)
+        except Exception:
+            raise Firer.DeploymentError("could not prepare firing") from None
+
+        # Only the call belongs here. A getter or result validator can raise
+        # the same exception class without the owner having raised it.
+        try:
+            result: WorkflowFiringResult = hook(request=request)
+        except Exception:
+            raise Firer.InvocationError("owner invocation failed") from None
+
+        try:
+            if type(result) not in _ALLOWED_RESULT_TYPES:
+                raise TypeError("firer returned an unsupported result type")
+            _validate_result_correlation(
+                descriptor=descriptor, request=request, result=result
+            )
+        except Exception:
+            raise Firer.InvalidResultError("invalid firing result") from None
         return result
+
+    def _check_bound_hook(
+        self,
+        *,
+        hook: Callable[..., WorkflowFiringResult],
+        request: WorkflowFiringRequest,
+    ) -> None:
+        """Check the actual synchronous call target without entering owner code.
+
+        Parameters
+        ----------
+        hook, request
+            Captured implementation method and the exact intended argument.
+
+        Raises
+        ------
+        TypeError, ValueError
+            The implementation cannot be verified for this call shape.
+        """
+        if (
+            Firer not in type(self).__mro__
+            or type(hook) is not types.MethodType
+            or hook.__self__ is not self
+            or type(hook.__func__) is not types.FunctionType
+            or hasattr(hook.__func__, "__signature__")
+            or hasattr(hook.__func__, "__text_signature__")
+            or inspect.iscoroutinefunction(obj=hook)
+            or inspect.isgeneratorfunction(obj=hook)
+            or inspect.isasyncgenfunction(obj=hook)
+        ):
+            raise TypeError("expected a synchronous bound firing hook")
+        inspect.signature(
+            obj=hook.__func__,
+            follow_wrapped=False,
+            annotation_format=annotationlib.Format.STRING,
+        ).bind(self, request=request)
 
     @abstractmethod
     def _fire(self, *, request: WorkflowFiringRequest) -> WorkflowFiringResult:
@@ -866,9 +967,18 @@ def descriptor_state(value: WorkflowFirerDescriptor) -> list[object]:
     return [
         value.identity.value,
         value.implementation_identity.value,
-        [payload_contract_state(item) for item in value.input_contracts],
-        [payload_contract_state(item) for item in value.output_contracts],
-        [payload_contract_state(item) for item in value.evidence_contracts],
+        [
+            payload_records.payload_contract_state(value=item)
+            for item in value.input_contracts
+        ],
+        [
+            payload_records.payload_contract_state(value=item)
+            for item in value.output_contracts
+        ],
+        [
+            payload_records.payload_contract_state(value=item)
+            for item in value.evidence_contracts
+        ],
         bounds_state(value.bounds),
         value.sdk_contract_version,
     ]
@@ -887,21 +997,6 @@ def bounds_state(value: WorkflowFiringBounds) -> list[int]:
     ]
 
 
-def context_state(value: WorkflowOccurrenceContext) -> list[object]:
-    """Return private canonical occurrence-context state."""
-    return [
-        value.definition_identity.value,
-        value.net_instance_identity.value,
-        value.transition_identity.value,
-        value.predecessor_marking_identity.value,
-        value.predecessor_revision,
-        value.selected_binding_sha256,
-        value.occurrence_identity.value,
-        value.attempt_identity.value,
-        value.attempt_ordinal,
-    ]
-
-
 def binding_state(value: WorkflowTransitionFirerBinding) -> list[object]:
     """Return binding state excluding its derived identity."""
     return [
@@ -914,74 +1009,41 @@ def binding_state(value: WorkflowTransitionFirerBinding) -> list[object]:
     ]
 
 
-def request_state(value: WorkflowFiringRequest) -> list[object]:
-    """Return request state excluding its derived identity and inline duplication."""
-    return [
-        context_state(value.context),
-        value.binding_identity.value,
-        value.firer_identity.value,
-        [payload_state(item) for item in value.inputs],
-        value.sdk_contract_version,
-    ]
-
-
-def result_state(
-    outcome: str,
-    value: WorkflowFiringSucceeded | WorkflowFiringRejected | WorkflowFiringFailed,
-) -> list[object]:
-    """Return result state excluding its derived identity."""
-    common: list[object] = [
-        outcome,
-        value.request_identity.value,
-        value.occurrence_identity.value,
-        value.attempt_identity.value,
-        value.firer_identity.value,
-    ]
-    if type(value) is WorkflowFiringSucceeded:
-        common.extend(
-            [
-                [payload_state(item) for item in value.outputs],
-                [payload_state(item) for item in value.evidence],
-            ]
-        )
-    elif type(value) is WorkflowFiringRejected:
-        common.extend(
-            [
-                list(value.reason_codes),
-                [payload_state(item) for item in value.evidence],
-            ]
-        )
-    else:
-        assert type(value) is WorkflowFiringFailed
-        common.extend(
-            [
-                list(value.failure_codes),
-                [payload_state(item) for item in value.evidence],
-            ]
-        )
-    common.append(value.sdk_contract_version)
-    return common
-
-
 def _result_identity(
     outcome: str,
     value: WorkflowFiringSucceeded | WorkflowFiringRejected | WorkflowFiringFailed,
 ) -> WorkflowFiringResultIdentity:
+    """Project inline result bodies to the same SDK fields used by replay."""
+    outputs: tuple[firing_metadata.PayloadDigestFields, ...] = ()
+    codes: tuple[str, ...] = ()
+    if type(value) is WorkflowFiringSucceeded:
+        outputs = tuple(item.to_sdk_digest_fields() for item in value.outputs)
+    elif type(value) is WorkflowFiringRejected:
+        codes = value.reason_codes
+    else:
+        assert type(value) is WorkflowFiringFailed
+        codes = value.failure_codes
     return WorkflowFiringResultIdentity(
-        semantic_sha256(
-            f"workflow-sdk-firing-result-{outcome}:1",
-            result_state(outcome, value),
+        value=firing_metadata.FiringMetadataHasher().result_digest(
+            outcome=outcome,
+            request=value.request_identity,
+            occurrence=value.occurrence_identity,
+            attempt=value.attempt_identity,
+            firer=value.firer_identity,
+            outputs=outputs,
+            evidence=tuple(item.to_sdk_digest_fields() for item in value.evidence),
+            codes=codes,
         )
     )
 
 
 def _payload_contracts_from_value(
     *, value: SerializableValue, label: str
-) -> tuple[WorkflowPayloadContract, ...]:
+) -> tuple[payload_records.WorkflowPayloadContract, ...]:
     if type(value) is not tuple:
         raise TypeError(f"{label} must be a tuple")
     return tuple(
-        WorkflowPayloadContract.from_dict(
+        payload_records.WorkflowPayloadContract.from_dict(
             require_mapping(value=item, label=f"{label} item")
         )
         for item in value
@@ -990,11 +1052,11 @@ def _payload_contracts_from_value(
 
 def _payloads_from_value(
     *, value: SerializableValue, label: str
-) -> tuple[WorkflowInlinePayload, ...]:
+) -> tuple[payload_records.WorkflowInlinePayload, ...]:
     if type(value) is not tuple:
         raise TypeError(f"{label} must be a tuple")
     return tuple(
-        WorkflowInlinePayload.from_dict(
+        payload_records.WorkflowInlinePayload.from_dict(
             require_mapping(value=item, label=f"{label} item")
         )
         for item in value
@@ -1021,19 +1083,10 @@ def _validate_result_common(
     validate_sdk_version(value.sdk_contract_version, WORKFLOW_SDK_VERSION)
 
 
-def _validate_codes(values: tuple[str, ...], label: str) -> None:
-    if type(values) is not tuple:
-        raise TypeError(f"{label} must be a tuple")
-    if not values or len(values) > MAX_REASON_COUNT:
-        raise ValueError(f"{label} must contain 1..{MAX_REASON_COUNT} values")
-    for value in values:
-        validate_token(value, label)
-    if values != tuple(sorted(set(values))):
-        raise ValueError(f"{label} must be unique and canonically sorted")
-
-
 def _require_payload_tuple(values: object, label: str) -> None:
-    _require_exact_tuple(values, WorkflowInlinePayload, label, MAX_PAYLOAD_COUNT)
+    _require_exact_tuple(
+        values, payload_records.WorkflowInlinePayload, label, MAX_PAYLOAD_COUNT
+    )
     assert type(values) is tuple
     unique(tuple(value.role for value in values), f"{label} roles")
     if sum(value.byte_length for value in values) > MAX_TOTAL_PAYLOAD_BYTES:
@@ -1055,8 +1108,8 @@ def _require_exact_tuple(
 
 
 def _validate_payload_sequence(
-    payloads: tuple[WorkflowInlinePayload, ...],
-    contracts: tuple[WorkflowPayloadContract, ...],
+    payloads: tuple[payload_records.WorkflowInlinePayload, ...],
+    contracts: tuple[payload_records.WorkflowPayloadContract, ...],
     *,
     exact: bool,
     label: str,
@@ -1091,7 +1144,7 @@ def _validate_result_correlation(
     request: WorkflowFiringRequest,
     result: WorkflowFiringResult,
 ) -> None:
-    assert type(result) in _ALLOWED_RESULT_TYPES
+    assert isinstance(result, _ALLOWED_RESULT_TYPES)
     if (
         result.request_identity != request.identity
         or result.occurrence_identity != request.context.occurrence_identity
@@ -1133,6 +1186,15 @@ def _validate_result_correlation(
     evidence_bytes = sum(item.byte_length for item in evidence)
     if output_bytes + evidence_bytes > descriptor.bounds.maximum_total_bytes:
         raise ValueError("result bytes exceed descriptor total bound")
+    # The template already required an exact supported variant. Reconstruct
+    # it to derive its init=False digest from the returned fields. Never
+    # repair a damaged response or publish the reconstruction instead.
+    if (
+        type(result.identity) is not WorkflowFiringResultIdentity
+        or type(result.identity.value) is not str
+        or result.identity != dataclasses.replace(result).identity
+    ):
+        raise ValueError("result identity differs from semantic content")
 
 
 __all__ = [

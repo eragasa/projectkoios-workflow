@@ -1,0 +1,53 @@
+{
+  "committed_task_count": 1,
+  "contract_version": 1,
+  "event_ordinal": 3,
+  "identity": "fde2dbd58319e76575ba873d47ad42faabe6c500a1bb2f4edccf56d3c68abe6a",
+  "kind": "task_committed",
+  "marking_revision": 2,
+  "payload": {
+    "admission": {
+      "evidence_references": {
+        "__projectkoios_type__": "tuple",
+        "items": []
+      },
+      "external_output_binding": {
+        "assignments": {
+          "__projectkoios_type__": "tuple",
+          "items": []
+        },
+        "transition": "fire"
+      },
+      "output_references": {
+        "__projectkoios_type__": "tuple",
+        "items": []
+      }
+    },
+    "firing_identity": "6666666666666666666666666666666666666666666666666666666666666666",
+    "owner_result": {
+      "attempt_identity": "attempt",
+      "codes": {
+        "__projectkoios_type__": "tuple",
+        "items": []
+      },
+      "evidence": {
+        "__projectkoios_type__": "tuple",
+        "items": []
+      },
+      "firer_identity": "run",
+      "occurrence_identity": "occ",
+      "outcome": "succeeded",
+      "outputs": {
+        "__projectkoios_type__": "tuple",
+        "items": []
+      },
+      "request_identity": "3e67d8c732c21845ae1b9691dad4335e91a537a75e58df42229a4dd31ce2345b",
+      "result_identity": "88e52822ae22d12b51cb3f4a958df06ab0cf4de86661d9a5dbef93202b3d8e00"
+    },
+    "request_event_identity": "44c2452edce2759db0c447efa8fc4cf383dd623c52bc01b31df68ad7839d0deb",
+    "successor_marking_identifier": "end"
+  },
+  "predecessor_event_identity": "44c2452edce2759db0c447efa8fc4cf383dd623c52bc01b31df68ad7839d0deb",
+  "run_header_identity": "36b4e1deeffc594b4d20a39db7ebda46e3d6b582a07dfdde47553f44ca4de140",
+  "run_identity": "run"
+}
