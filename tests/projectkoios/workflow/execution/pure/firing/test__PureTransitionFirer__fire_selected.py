@@ -28,15 +28,19 @@ class TestPureTransitionFirer:
             A route is enabled before the synthetic Task. Its output binding
             is formed internally, never supplied by a runtime.
         """
-        fixture = pure_execution_fixture
+        fixture: _support.PureExecutionFixture = pure_execution_fixture
         closure, root = fixture.compile(workflow=fixture.routing_workflow())
-        plan = fixture.admitted_plan(closure=closure)
-        marking = fixture.marking(plan=root, token_place_suffix="/request")
-        route = scheduler.SequentialCpnScheduler().decide_for_marking(
-            plan=plan, marking=marking
+        plan: records.WorkflowPurePlan = fixture.admitted_plan(closure=closure)
+        marking: markings.CpnMarking = fixture.marking(
+            plan=root, token_place_suffix="/request"
+        )
+        route: records.WorkflowPureSchedulingDecision = (
+            scheduler.SequentialCpnScheduler().decide_for_marking(
+                plan=plan, marking=marking
+            )
         )
         assert type(route) is records.WorkflowPureRoutingDecision
-        external = markings.CpnBinding(
+        external: markings.CpnBinding = markings.CpnBinding(
             transition_name=route.selected_binding.transition_name, variables=()
         )
         with pytest.raises(expected_exception=ValueError, match="routing"):
@@ -60,21 +64,25 @@ class TestPureTransitionFirer:
             not a made-up success or a second scheduling decision.
         """
         closure, root = pure_execution_fixture.compile()
-        plan = pure_execution_fixture.admitted_plan(closure=closure)
-        marking = pure_execution_fixture.marking(
+        plan: records.WorkflowPurePlan = pure_execution_fixture.admitted_plan(
+            closure=closure
+        )
+        marking: markings.CpnMarking = pure_execution_fixture.marking(
             plan=root, token_place_suffix="/request"
         )
-        task = scheduler.SequentialCpnScheduler().decide_for_marking(
-            plan=plan, marking=marking
+        task: records.WorkflowPureSchedulingDecision = (
+            scheduler.SequentialCpnScheduler().decide_for_marking(
+                plan=plan, marking=marking
+            )
         )
         assert type(task) is records.WorkflowPureTaskDecision
-        firer = firing.PureTransitionFirer()
+        firer: firing.PureTransitionFirer = firing.PureTransitionFirer()
         with pytest.raises(
             expected_exception=TypeError, match="admitted output"
         ):
             firer.fire_selected(plan=plan, marking=marking, decision=task)
         assert task.selected_binding.variables
-        result = firer.fire_selected(
+        result: record.CpnFiringResult = firer.fire_selected(
             plan=plan,
             marking=marking,
             decision=task,

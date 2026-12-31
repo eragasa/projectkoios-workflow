@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from tests.projectkoios.workflow.execution.pure.durable import conftest
 
 
-class TestWorkflowDurablePureSettled:
+class TestSettledObservation:
     """Final marking contents cannot substitute for a settlement envelope."""
 
     def test__from_mapping__terminal_marking__requires_settlement_head(
@@ -30,7 +30,7 @@ class TestWorkflowDurablePureSettled:
             One request, one commit and one completion. The two last events
             agree on marking, revision and ordinal of the next Task.
         """
-        example = (
+        example: conftest.ReplayExample = (
             replay_examples.start()
             .request()
             .commit()
@@ -44,13 +44,17 @@ class TestWorkflowDurablePureSettled:
             "marking": state.CpnMarkingState(marking=example.marking),
             "task_events": (request, commit),
         }
-        owner = observations.WorkflowDurablePureSettled
-        valid = owner.from_mapping(values=values)
+        owner: type[observations.SettledObservation] = (
+            observations.SettledObservation
+        )
+        valid: observations.SettledObservation = owner.from_mapping(
+            values=values
+        )
         assert valid.to_dict() == values
         assert valid.settlement == settlement.payload
         with pytest.raises(expected_exception=ValueError, match="outcome"):
             owner.from_mapping(values={**values, "head": commit})
         with pytest.raises(expected_exception=ValueError, match="outcome"):
-            observations.WorkflowDurablePureInProgress.from_mapping(
+            observations.InProgressObservation.from_mapping(
                 values={**values, "outcome": "in_progress"}
             )

@@ -305,7 +305,7 @@ class FiringResultSummary(records.BaseTypedRecord):
         if success == bool(self.codes) or (not success and self.outputs):
             raise ValueError("outcome differs from codes or outputs")
         if not success:
-            firing_metadata.validate_result_codes(
+            firing_metadata.FiringMetadataValidator().validate_result_codes(
                 codes=self.codes, label="owner codes"
             )
         expected: str = firing_metadata.FiringMetadataHasher().result_digest(

@@ -14,6 +14,7 @@ from typing import Self, final
 from projectkoios.petrinet.cpn.marking import identifier
 from projectkoios.serialization import enums, records, typed_values
 from projectkoios.workflow.execution.pure.durable import (
+    _codec,
     _field_reader,
     digests,
     failures,
@@ -120,6 +121,34 @@ class RunLoadResult(records.BaseTypedRecord):
         if len(self.events) > start.maximum_event_count:
             raise ValueError("load exceeds the admitted event bound")
         self._validate_prefix(start=start)
+
+    def checked_copy(self) -> RunLoadResult:
+        """Recheck the returned partition, links and each bounded event.
+
+        Returns
+        -------
+        RunLoadResult
+            An independent observation for replay and exact readback.
+
+        Raises
+        ------
+        ValueError
+            The adapter returned incomplete or inconsistent evidence.
+        """
+        try:
+            # Enforce both count bounds and continuity before copying bodies.
+            checked: RunLoadResult = dataclasses.replace(self)
+            if not checked.events:
+                return checked
+            codec: _codec.RunEventCodec = _codec.RunEventCodec()
+            return RunLoadResult(
+                outcome=checked.outcome,
+                events=tuple(
+                    codec.checked_copy(event=item) for item in checked.events
+                ),
+            )
+        except Exception as error:
+            raise ValueError("invalid run load evidence") from error
 
     def _validate_prefix(self, *, start: header.RunHeader) -> None:
         """Check the facts available from adjacent records without refiring.
@@ -325,6 +354,30 @@ class RunAppendResult(records.BaseTypedRecord):
             raise TypeError("acknowledgement requires an exact RunEvent")
         self.outcome.validate_event_presence(has_event=self.event is not None)
 
+    def checked_copy(self) -> RunAppendResult:
+        """Recheck confirmation before inspecting any supplied event.
+
+        Returns
+        -------
+        RunAppendResult
+            A validated, detached response without an additional store call.
+
+        Raises
+        ------
+        ValueError
+            The response no longer satisfies the acknowledgement contract.
+        """
+        try:
+            checked: RunAppendResult = dataclasses.replace(self)
+            if checked.event is None:
+                return checked
+            return RunAppendResult(
+                outcome=checked.outcome,
+                event=_codec.RunEventCodec().checked_copy(event=checked.event),
+            )
+        except Exception as error:
+            raise ValueError("invalid run append evidence") from error
+
     def _mapping(self) -> _field_reader.RecordMapping:
         """Return the exact outcome and event or explicit null."""
         return {"outcome": self.outcome.to_wire(), "event": self.event}
@@ -417,12 +470,15 @@ class RunRepository(abc.ABC):
         """
         if type(run_id) is not identities.WorkflowRunIdentity:
             raise TypeError("expected an exact WorkflowRunIdentity")
-        result: RunLoadResult = self._load(run_id=run_id)
+        result: RunLoadResult = self._load(
+            run_id=identities.WorkflowRunIdentity(value=run_id.value)
+        )
         if type(result) is not RunLoadResult:
             raise TypeError("expected an exact RunLoadResult")
-        if result.events and result.events[0].run_id != run_id:
+        checked: RunLoadResult = result.checked_copy()
+        if checked.events and checked.events[0].run_id != run_id:
             raise ValueError("loaded prefix belongs to another run")
-        return result
+        return checked
 
     @final
     def append(
@@ -460,14 +516,25 @@ class RunRepository(abc.ABC):
             raise TypeError("expected an EventDigest or None")
         if event.predecessor_event_digest != expected_predecessor_digest:
             raise ValueError("proposal differs from the expected predecessor")
+        # An adapter may echo its argument in a receipt. Never expose the
+        # journal's comparison target or any part of the previous head.
+        try:
+            proposal: run_events.RunEvent = _codec.RunEventCodec().checked_copy(
+                event=event
+            )
+        except Exception:
+            # No storage call was made; the proposal could not be encoded.
+            return RunAppendResult(outcome=AppendOutcome.ERROR, event=None)
         result: RunAppendResult = self._append(
-            event=event, expected_predecessor_digest=expected_predecessor_digest
+            event=proposal,
+            expected_predecessor_digest=proposal.predecessor_event_digest,
         )
         if type(result) is not RunAppendResult:
             raise TypeError("expected an exact RunAppendResult")
-        if result.event is not None and result.event != event:
+        checked: RunAppendResult = result.checked_copy()
+        if checked.event is not None and checked.event != event:
             raise ValueError("acknowledgement names another event")
-        return result
+        return checked
 
     @abc.abstractmethod
     def _load(self, *, run_id: identities.WorkflowRunIdentity) -> RunLoadResult:

@@ -432,7 +432,7 @@ class RunEvent(records.BaseTypedRecord):
             self,
             "digest",
             digests.EventDigest(
-                value=_hashing.RecordHasher().compute_digest(
+                value=_hashing.DurableRecordHasher().compute_digest(
                     domain="event", fields=self._digest_fields()
                 )
             ),

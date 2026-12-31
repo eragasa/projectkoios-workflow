@@ -136,9 +136,9 @@ class TestSQLiteRunRepository:
 
         with monkeypatch.context() as patch:
             patch.setattr(
-                sqlite3,
-                "connect",
-                functools.partial(
+                target=sqlite3,
+                name="connect",
+                value=functools.partial(
                     sqlite3.connect, factory=InterruptedConnection
                 ),
             )

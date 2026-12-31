@@ -109,11 +109,11 @@ def damaged_store(
     """
     diagnostic: str = request.param
     with contextlib.closing(
-        sqlite3.connect(database=populated_store.database_path)
+        thing=sqlite3.connect(database=populated_store.database_path)
     ) as connection:
         connection.execute("PRAGMA foreign_keys = OFF")
         if diagnostic == "missing_head":
-            cursor = connection.execute(
+            cursor: sqlite3.Cursor = connection.execute(
                 "DELETE FROM heads WHERE stream_identity = 'stream:a'"
             )
         else:

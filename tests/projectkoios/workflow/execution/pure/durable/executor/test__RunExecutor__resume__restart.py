@@ -149,7 +149,7 @@ class TestRunExecutor:
             expected.extend(("admit", "repeat"))
         if change == "none":
             expected.extend(("task_committed", "run_settled"))
-            assert type(result) is observations.WorkflowDurablePureSettled
+            assert type(result) is observations.SettledObservation
             assert (
                 result.settlement.result_kind
                 is records.WorkflowPureResultKind.COMPLETED
@@ -157,7 +157,7 @@ class TestRunExecutor:
             assert result.state.marking == end.marking
             assert files.prefix() == end.prefix
         else:
-            assert result == observations.WorkflowDurablePureError(
+            assert result == observations.ErrorObservation(
                 run_id=end.head.run_id,
                 reason=observations.RunErrorReason.RECOVERY,
             )
@@ -197,11 +197,8 @@ class TestRunExecutor:
             busy.execute("BEGIN IMMEDIATE")
             assert files.ledger.rows() == prior
             live: restart.LiveRun = restart.LiveRun(files=files)
-            assert (
-                live.resume()
-                == observations.WorkflowDurablePureIndeterminate(
-                    run_id=end.head.run_id
-                )
+            assert live.resume() == observations.IndeterminateObservation(
+                run_id=end.head.run_id
             )
             assert live.trace == [
                 "load",
@@ -213,9 +210,7 @@ class TestRunExecutor:
             assert files.prefix() == end.prefix[:2]
             busy.execute("ROLLBACK")
         recovered: restart.LiveRun = restart.LiveRun(files=files)
-        assert (
-            type(recovered.resume()) is observations.WorkflowDurablePureSettled
-        )
+        assert type(recovered.resume()) is observations.SettledObservation
         assert recovered.trace.count("lookup:found") == 1
         assert files.prefix() == end.prefix and files.ledger.rows() == prior
 
@@ -260,11 +255,8 @@ class TestRunExecutor:
             before: bytes = files.path.read_bytes()
             uncertain: restart.LiveRun = restart.LiveRun(files=files)
             uncertain.active.owner.response = response
-            assert (
-                uncertain.resume()
-                == observations.WorkflowDurablePureIndeterminate(
-                    run_id=end.head.run_id
-                )
+            assert uncertain.resume() == observations.IndeterminateObservation(
+                run_id=end.head.run_id
             )
             assert uncertain.trace == [
                 "load",
@@ -290,7 +282,7 @@ class TestRunExecutor:
                 "lookup:found",
                 "invoke",
             ]
-            assert observed == observations.WorkflowDurablePureError(
+            assert observed == observations.ErrorObservation(
                 run_id=end.head.run_id,
                 reason=observations.RunErrorReason.RECOVERY,
             )
@@ -298,10 +290,7 @@ class TestRunExecutor:
                 files.prefix() == pending and files.ledger.rows() == submitted
             )
             recovered: restart.LiveRun = restart.LiveRun(files=files)
-            assert (
-                type(recovered.resume())
-                is observations.WorkflowDurablePureSettled
-            )
+            assert type(recovered.resume()) is observations.SettledObservation
             assert recovered.trace == [
                 "load",
                 "deployment",
@@ -328,7 +317,7 @@ class TestRunExecutor:
                 "invoke",
                 "run_settled",
             ]
-            assert type(observed) is observations.WorkflowDurablePureSettled
+            assert type(observed) is observations.SettledObservation
             assert (
                 observed.settlement.result_kind
                 is records.WorkflowPureResultKind.FAILED
@@ -413,7 +402,7 @@ class TestRunExecutor:
         assert hashlib.sha256(data=called.to_json()).hexdigest() == (
             "ca2a38076d89f9c5b30a013434c5393777aeed2a434e72f80623edc5dc66e826"
         )
-        assert type(observed) is observations.WorkflowDurablePureSettled
+        assert type(observed) is observations.SettledObservation
         assert (
             observed.settlement.result_kind
             is records.WorkflowPureResultKind.COMPLETED

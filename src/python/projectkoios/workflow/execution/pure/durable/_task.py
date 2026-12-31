@@ -32,7 +32,7 @@ __all__ = ()
 
 @final
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
-class TaskDeployment:
+class ValidatedTaskDeployment:
     """Keep the checked adapter and the same captured SDK object for one call.
 
     Parameters
@@ -98,7 +98,7 @@ class TaskDeployment:
 
 @final
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
-class PreparedTask:
+class PreparedTaskInvocation:
     """Hold inline inputs only for the current call, outside durable state.
 
     Parameters
@@ -113,11 +113,11 @@ class PreparedTask:
 
     view: state.RunState
     decision: records.WorkflowPureTaskDecision
-    deployment: TaskDeployment
+    deployment: ValidatedTaskDeployment
     request: sdk.WorkflowFiringRequest
     compact: firing.TaskRequested
 
-    def invoke(
+    def execute_and_commit(
         self,
         *,
         plan: records.WorkflowPurePlan,
@@ -141,8 +141,8 @@ class PreparedTask:
         """
         if journal.head.payload != self.compact:
             return self._recovery_error()
-        check: descriptor.FiringDescriptorValidator = (
-            descriptor.FiringDescriptorValidator(
+        check: descriptor.FiringContractValidator = (
+            descriptor.FiringContractValidator(
                 descriptor=self.decision.implementation_binding.firer_descriptor
             )
         )
@@ -170,7 +170,7 @@ class PreparedTask:
                 expected_descriptor=check.descriptor,
             )
         except sdk.Firer.DeploymentError:
-            return observations.WorkflowDurablePureError(
+            return observations.ErrorObservation(
                 run_id=self.view.run_id,
                 reason=observations.RunErrorReason.DEPLOYMENT,
             )
@@ -236,20 +236,23 @@ class PreparedTask:
         except Exception:
             # Includes AdmissionUnconfirmed. An unclassified exception cannot
             # establish that the authority did not retain this success.
-            return observations.WorkflowDurablePureIndeterminate(
+            return observations.IndeterminateObservation(
                 run_id=self.view.run_id
             )
         if type(admitted) is not references.AdmittedTaskOutputs:
             return self._recovery_error()
-        if previous is not None and admitted != previous.admitted_outputs:
-            return self._recovery_error()
         try:
+            admitted = admitted.checked_copy()
             admitted.validate_payload_metadata(result=summary)
+            if previous is not None and admitted != previous.admitted_outputs:
+                return self._recovery_error()
+            external: markings.CpnBinding = (
+                admitted.external_output_binding.to_binding()
+            )
         except TypeError, ValueError:
+            # The write may have succeeded. A damaged response cannot prove
+            # refusal or justify advancing or settling the pending request.
             return self._recovery_error()
-        external: markings.CpnBinding = (
-            admitted.external_output_binding.to_binding()
-        )
         if (
             external.transition_name
             != self.decision.selected_binding.transition_name
@@ -374,8 +377,8 @@ class PreparedTask:
             ),
         )
 
-    def _recovery_error(self) -> observations.WorkflowDurablePureError:
+    def _recovery_error(self) -> observations.ErrorObservation:
         """Leave the original request pending without new workflow evidence."""
-        return observations.WorkflowDurablePureError(
+        return observations.ErrorObservation(
             run_id=self.view.run_id, reason=observations.RunErrorReason.RECOVERY
         )

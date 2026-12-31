@@ -100,10 +100,10 @@ class TestSQLiteAtomicRevisionStore:
             is store.RevisionCommitStatus.COMMITTED
         )
         with contextlib.closing(
-            sqlite3.connect(database=populated_store.database_path)
+            thing=sqlite3.connect(database=populated_store.database_path)
         ) as connection:
             connection.execute("PRAGMA foreign_keys = OFF")
-            cursor = connection.execute(
+            cursor: sqlite3.Cursor = connection.execute(
                 "DELETE FROM revisions WHERE stream_identity = 'stream:b'"
             )
             assert cursor.rowcount == 1

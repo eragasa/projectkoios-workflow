@@ -6,6 +6,7 @@ import dataclasses
 from typing import TYPE_CHECKING
 
 import pytest
+from projectkoios.petrinet.cpn import markings
 from projectkoios.workflow.execution.pure import records, scheduler
 
 if TYPE_CHECKING:
@@ -39,14 +40,20 @@ class TestSequentialCpnScheduler:
             scheduler entry points must return the identical evidence.
         """
         closure, root = pure_execution_fixture.compile()
-        plan = pure_execution_fixture.admitted_plan(closure=closure)
-        marking = pure_execution_fixture.marking(
+        plan: records.WorkflowPurePlan = pure_execution_fixture.admitted_plan(
+            closure=closure
+        )
+        marking: markings.CpnMarking = pure_execution_fixture.marking(
             plan=root, token_place_suffix=None
         )
         if incomplete:
             marking = dataclasses.replace(marking, places=())
-        policy = scheduler.SequentialCpnScheduler()
-        decision = policy.decide_for_marking(plan=plan, marking=marking)
+        policy: scheduler.SequentialCpnScheduler = (
+            scheduler.SequentialCpnScheduler()
+        )
+        decision: records.WorkflowPureSchedulingDecision = (
+            policy.decide_for_marking(plan=plan, marking=marking)
+        )
         if incomplete:
             assert type(decision) is records.WorkflowPureSchedulingFailed
             assert decision.code.startswith("enablement:")
@@ -55,10 +62,12 @@ class TestSequentialCpnScheduler:
         else:
             assert type(decision) is records.WorkflowPureSettledDecision
             assert decision.enablement_result.is_success
-        inline = records.WorkflowPureExecutionState(
-            marking=marking,
-            marking_revision=0,
-            task_steps=(),
-            next_task_step_ordinal=0,
+        inline: records.WorkflowPureExecutionState = (
+            records.WorkflowPureExecutionState(
+                marking=marking,
+                marking_revision=0,
+                task_steps=(),
+                next_task_step_ordinal=0,
+            )
         )
         assert policy.execute(plan=plan, state=inline) == decision

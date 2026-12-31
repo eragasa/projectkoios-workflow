@@ -39,7 +39,10 @@ class RunJournal:
     __slots__ = ("_plan", "_prefix", "_repository", "_run_id")
 
     def __init__(
-        self, *, snapshot: replay.RunSnapshot, plan: records.WorkflowPurePlan
+        self,
+        *,
+        snapshot: replay.RunHistorySnapshot,
+        plan: records.WorkflowPurePlan,
     ) -> None:
         """Keep the verified prefix local to this call.
 
@@ -90,14 +93,14 @@ class RunJournal:
             )
         except TypeError, ValueError:
             # The checked repository rejects malformed/substituted receipts.
-            return observations.WorkflowDurablePureError(
+            return observations.ErrorObservation(
                 run_id=self._run_id, reason=observations.RunErrorReason.STORAGE
             )
         if receipt.outcome is repository.AppendOutcome.APPENDED:
             self._prefix.append(proposal)
             return None
         if receipt.outcome is repository.AppendOutcome.ERROR:
-            return observations.WorkflowDurablePureError(
+            return observations.ErrorObservation(
                 run_id=self._run_id, reason=observations.RunErrorReason.STORAGE
             )
         return self._readback(proposal=proposal, outcome=receipt.outcome)
@@ -131,7 +134,7 @@ class RunJournal:
         )
         if stop is not None:
             return stop
-        return observations.WorkflowDurablePureSettled(
+        return observations.SettledObservation(
             start=self._prefix[0], head=self.head, state=view
         )
 
@@ -200,19 +203,17 @@ class RunJournal:
             Actual head only on proven retention. Missing confirmed history or
             a contradicted idempotency receipt is corruption, not contention.
         """
-        corrupt: observations.WorkflowDurablePureError = (
-            observations.WorkflowDurablePureError(
-                run_id=self._run_id, reason=observations.RunErrorReason.CORRUPT
-            )
+        corrupt: observations.ErrorObservation = observations.ErrorObservation(
+            run_id=self._run_id, reason=observations.RunErrorReason.CORRUPT
         )
-        conflict: observations.WorkflowDurablePureConflict = (
-            observations.WorkflowDurablePureConflict(run_id=self._run_id)
+        conflict: observations.ConflictObservation = (
+            observations.ConflictObservation(run_id=self._run_id)
         )
-        uncertain: observations.WorkflowDurablePureIndeterminate = (
-            observations.WorkflowDurablePureIndeterminate(run_id=self._run_id)
+        uncertain: observations.IndeterminateObservation = (
+            observations.IndeterminateObservation(run_id=self._run_id)
         )
         try:
-            snapshot: replay.RunSnapshot = replay.RunSnapshot(
+            snapshot: replay.RunHistorySnapshot = replay.RunHistorySnapshot(
                 repository=self._repository, run_id=self._run_id
             )
         except TypeError, ValueError:
@@ -241,8 +242,8 @@ class RunJournal:
         if not isinstance(
             observed,
             (
-                observations.WorkflowDurablePureInProgress,
-                observations.WorkflowDurablePureSettled,
+                observations.InProgressObservation,
+                observations.SettledObservation,
             ),
         ):
             return observed

@@ -183,7 +183,7 @@ class SQLiteAtomicRevisionStore:
             phase = "observe"
             connection.execute("BEGIN")
             if request.selector is RevisionSelector.LATEST:
-                revision_identity = self._head_revision_id(
+                revision_identity: str | None = self._head_revision_id(
                     connection=connection, stream=request.stream_identity
                 )
                 if revision_identity is None:
@@ -272,7 +272,7 @@ class SQLiteAtomicRevisionStore:
             connection.execute("BEGIN IMMEDIATE")
             transaction_open = True
             # Neither an old receipt nor a new append may mask a broken head.
-            observed_head = self._head_revision_id(
+            observed_head: str | None = self._head_revision_id(
                 connection=connection, stream=commit.candidate.stream_identity
             )
             replay = connection.execute(
@@ -404,7 +404,7 @@ class SQLiteAtomicRevisionStore:
             The retained stream's head is missing, malformed, dangling or
             already has a successor in that stream.
         """
-        head = connection.execute(
+        head: tuple[object, object] | None = connection.execute(
             "SELECT h.revision_identity, r.revision_identity FROM heads AS h "
             "LEFT JOIN revisions AS r ON r.stream_identity = h.stream_identity "
             "AND r.revision_identity = h.revision_identity "
@@ -412,7 +412,7 @@ class SQLiteAtomicRevisionStore:
             (stream,),
         ).fetchone()
         if head is None:
-            retained = connection.execute(
+            retained: tuple[int] | None = connection.execute(
                 "SELECT 1 FROM revisions WHERE stream_identity = ? LIMIT 1",
                 (stream,),
             ).fetchone()
@@ -425,7 +425,7 @@ class SQLiteAtomicRevisionStore:
         if target is None:
             raise _StoreFault("dangling_head")
         # A rewound pointer can satisfy the foreign key but expose old work.
-        successor = connection.execute(
+        successor: tuple[int] | None = connection.execute(
             "SELECT 1 FROM revisions WHERE stream_identity = ? "
             "AND predecessor_revision_identity = ? LIMIT 1",
             (stream, revision_id),

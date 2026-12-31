@@ -10,7 +10,7 @@ from projectkoios.workflow.execution.pure.durable import _field_reader
 __all__ = ()
 
 
-class RecordHasher:
+class DurableRecordHasher:
     """Hash a purpose label and the canonical typed fields together."""
 
     __slots__ = ()
@@ -38,4 +38,4 @@ class RecordHasher:
                 "state": fields,
             }
         )
-        return hashlib.sha256(wire).hexdigest()
+        return hashlib.sha256(data=wire).hexdigest()

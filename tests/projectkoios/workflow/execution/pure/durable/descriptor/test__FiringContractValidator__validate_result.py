@@ -10,14 +10,20 @@ import dataclasses
 from typing import TYPE_CHECKING
 
 import pytest
-from projectkoios.workflow.execution.pure.durable import descriptor, firing
+from projectkoios.workflow.execution.pure.durable import (
+    descriptor,
+    events,
+    firing,
+)
 from projectkoios.workflow.sdk import firing as sdk
+from projectkoios.workflow.sdk import payloads
 
 if TYPE_CHECKING:
+    from tests.projectkoios.workflow.execution.pure import _support
     from tests.projectkoios.workflow.execution.pure.durable import conftest
 
 
-class TestFiringDescriptorValidator:
+class TestFiringContractValidator:
     """Check evidence order independently of SDK result commitments."""
 
     @pytest.mark.parametrize(
@@ -44,19 +50,21 @@ class TestFiringDescriptorValidator:
             roles. A success may omit the middle role. Each changed SDK result
             carries a fresh digest including its substituted fields.
         """
-        fixture = replay_examples.fixture
-        start = replay_examples.start()
-        request = start.request().head.payload
+        fixture: _support.PureExecutionFixture = replay_examples.fixture
+        start: conftest.ReplayExample = replay_examples.start()
+        request: events.EventPayload = start.request().head.payload
         assert type(request) is firing.TaskRequested
-        original = start.plan.execution_plan.task_implementation_bindings[
-            0
-        ].firer_descriptor
-        output = fixture.output_payload()
+        original: sdk.WorkflowFirerDescriptor = (
+            start.plan.execution_plan.task_implementation_bindings[
+                0
+            ].firer_descriptor
+        )
+        output: payloads.WorkflowInlinePayload = fixture.output_payload()
         first, middle, last = (
             dataclasses.replace(output, role=role)
             for role in ("first", "middle", "last")
         )
-        selected = dataclasses.replace(
+        selected: sdk.WorkflowFirerDescriptor = dataclasses.replace(
             original,
             output_contracts=(fixture.output_contract(output=output),),
             evidence_contracts=tuple(
@@ -71,8 +79,10 @@ class TestFiringDescriptorValidator:
                 maximum_total_bytes=8,
             ),
         )
-        check = descriptor.FiringDescriptorValidator(descriptor=selected)
-        response = sdk.WorkflowFiringSucceeded(
+        check: descriptor.FiringContractValidator = (
+            descriptor.FiringContractValidator(descriptor=selected)
+        )
+        response: sdk.WorkflowFiringSucceeded = sdk.WorkflowFiringSucceeded(
             request_identity=request.request_digest,
             occurrence_identity=request.context.occurrence_identity,
             attempt_identity=request.context.attempt_identity,
@@ -97,6 +107,8 @@ class TestFiringDescriptorValidator:
                     request.request_digest, value="f" * 64
                 ),
             )
-        altered = firing.FiringResultSummary.from_result(result=response)
+        altered: firing.FiringResultSummary = (
+            firing.FiringResultSummary.from_result(result=response)
+        )
         with pytest.raises(expected_exception=ValueError, match="role|request"):
             check.validate_result(request=request, result=altered)

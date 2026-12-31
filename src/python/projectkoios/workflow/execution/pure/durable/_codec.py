@@ -22,7 +22,9 @@ _MAX_ENTRIES: int = 65_536
 _MAX_STRUCTURAL_UNITS: int = 1_048_576
 # Consume an escape and its next byte together, including escaped backslashes.
 # Delimiters inside a JSON string never contribute to the container budget.
-_DELIMITERS: re.Pattern[bytes] = re.compile(rb'\\.|["{}\[\],]', flags=re.DOTALL)
+_DELIMITERS: re.Pattern[bytes] = re.compile(
+    pattern=rb'\\.|["{}\[\],]', flags=re.DOTALL
+)
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
@@ -50,6 +52,31 @@ class RunEventCodec:
             raise TypeError("maximum_event_bytes must be a built-in integer")
         if not 1 <= self.maximum_event_bytes <= _MAX_EVENT_BYTES:
             raise ValueError("event capacity must be between 1 byte and 64 MiB")
+
+    def checked_copy(self, *, event: events.RunEvent) -> events.RunEvent:
+        """Detach a proposal or receipt and verify its nested commitments.
+
+        Parameters
+        ----------
+        event
+            A typed event crossing the repository boundary.
+
+        Returns
+        -------
+        RunEvent
+            Reconstructed event with no mutable ties to the adapter.
+
+        Raises
+        ------
+        TypeError, ValueError
+            The event is unsupported or reconstruction changes its content.
+        """
+        if type(event) is not events.RunEvent:
+            raise TypeError("expected an exact RunEvent")
+        rebuilt: events.RunEvent = self._read_event(wire=event.to_json())
+        if rebuilt != event:
+            raise ValueError("rebuilt event differs from supplied event")
+        return rebuilt
 
     def encode(self, *, event: events.RunEvent) -> bytes:
         """Return canonical event bytes that can be admitted by this codec.
@@ -171,7 +198,7 @@ class RunEventCodec:
         units: int = 0
         quoted: bool = False
         match: re.Match[bytes]
-        for match in _DELIMITERS.finditer(wire):
+        for match in _DELIMITERS.finditer(string=wire):
             token: bytes = match.group()
             if token == b'"':
                 quoted = not quoted

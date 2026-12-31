@@ -17,6 +17,7 @@ from projectkoios.workflow.compilation import (
 )
 from projectkoios.workflow.execution.pure import records
 from projectkoios.workflow.execution.pure.durable import (
+    digests,
     events,
     executor,
     firing,
@@ -44,6 +45,66 @@ if TYPE_CHECKING:
 class TestRunExecutor:
     """Only the current pending request can reach lookup and reinvocation."""
 
+    @pytest.mark.parametrize(
+        argnames="damage",
+        argvalues=[
+            pytest.param("missing", id="missing-events-slot"),
+            pytest.param("empty", id="empty-loaded-history"),
+            pytest.param("link", id="rehashed-broken-interior-link"),
+            pytest.param("digest", id="stale-head-digest"),
+        ],
+    )
+    def test__resume__damaged_load__stops_before_deployment(
+        self,
+        *,
+        execution_cases: conftest.ExecutionCases,
+        damage: str,
+    ) -> None:
+        """Do not run a Task after a damaged repository response.
+
+        Parameters
+        ----------
+        execution_cases, damage
+            Two legal routes precede the first Task. Change the returned
+            record after construction, not the retained history. A semantic
+            refiring alone cannot detect every broken structural link.
+        """
+        history: examples.ReplayExample = (
+            execution_cases.histories.start(routing=True, copies=2)
+            .route()
+            .route()
+        )
+        case: conftest.ExecutionCase = execution_cases.create(example=history)
+        case.store.prefix = history.prefix
+        reply: repository.RunLoadResult = repository.RunLoadResult(
+            outcome=repository.LoadOutcome.LOADED, events=history.prefix
+        )
+        if damage == "missing":
+            object.__delattr__(reply, "events")
+        elif damage == "empty":
+            object.__setattr__(reply, "events", ())
+        elif damage == "link":
+            first: events.RunEvent = dataclasses.replace(
+                history.prefix[1],
+                predecessor_event_digest=digests.EventDigest(value="f" * 64),
+            )
+            object.__setattr__(
+                reply, "events", (history.prefix[0], first, history.head)
+            )
+        else:
+            head: events.RunEvent = dataclasses.replace(history.head)
+            object.__setattr__(
+                head, "digest", digests.EventDigest(value="f" * 64)
+            )
+            object.__setattr__(reply, "events", (*history.prefix[:2], head))
+        case.store.reads = [reply]
+        assert case.resume() == observations.ErrorObservation(
+            run_id=history.head.run_id,
+            reason=observations.RunErrorReason.CORRUPT,
+        )
+        assert case.store.trace == ["load"]
+        assert not case.store.proposals and case.store.prefix == history.prefix
+
     def test__resume__unsupported_sdk__blocks_live_work_only(
         self,
         *,
@@ -60,7 +121,7 @@ class TestRunExecutor:
         case: conftest.ExecutionCase = unsupported_sdk
         pending: examples.ReplayExample = case.example.request()
         case.store.prefix = pending.prefix
-        assert case.resume() == observations.WorkflowDurablePureError(
+        assert case.resume() == observations.ErrorObservation(
             run_id=pending.head.run_id,
             reason=observations.RunErrorReason.DEPLOYMENT,
         )
@@ -88,7 +149,7 @@ class TestRunExecutor:
         case: conftest.ExecutionCase = incomplete_deployment
         pending: examples.ReplayExample = case.example.route().request()
         case.store.prefix = pending.prefix
-        assert case.resume() == observations.WorkflowDurablePureError(
+        assert case.resume() == observations.ErrorObservation(
             run_id=pending.head.run_id,
             reason=observations.RunErrorReason.DEPLOYMENT,
         )
@@ -125,7 +186,7 @@ class TestRunExecutor:
             assert type(request) is firing.TaskRequested
             assert type(commit) is events.TaskCommitted
             case.adapter.lookup = runtime.AdmissionLookup(
-                outcome=runtime.AdmissionOutcome.FOUND,
+                outcome=runtime.AdmissionLookupOutcome.FOUND,
                 receipt=runtime.AdmissionReceipt(
                     run_id=pending.head.run_id,
                     request=request,
@@ -134,7 +195,7 @@ class TestRunExecutor:
                 ),
             )
         result: observations.RunObservation = case.resume()
-        assert type(result) is observations.WorkflowDurablePureError
+        assert type(result) is observations.ErrorObservation
         assert result.reason is observations.RunErrorReason.DEPLOYMENT
         assert case.store.prefix == pending.prefix and not case.store.proposals
         assert case.store.trace[-2:] == ["lookup", "dispatch-descriptor"]
@@ -333,7 +394,7 @@ class TestRunExecutor:
         )
         case: conftest.ExecutionCase = execution_cases.create(example=invalid)
         case.store.prefix = invalid.prefix
-        assert case.resume() == observations.WorkflowDurablePureError(
+        assert case.resume() == observations.ErrorObservation(
             run_id=invalid.head.run_id,
             reason=observations.RunErrorReason.CORRUPT,
         )
@@ -358,7 +419,7 @@ class TestRunExecutor:
         case: conftest.ExecutionCase = execution_cases.create(example=routed)
         case.store.prefix = routed.prefix
         result: observations.RunObservation = case.resume()
-        assert type(result) is observations.WorkflowDurablePureSettled
+        assert type(result) is observations.SettledObservation
         assert (
             result.settlement.result_kind
             is records.WorkflowPureResultKind.STEP_LIMIT_REACHED
@@ -404,7 +465,7 @@ class TestRunExecutor:
             case.adapter.inputs = (
                 execution_cases.histories.fixture.output_payload(),
             )
-        assert case.resume() == observations.WorkflowDurablePureError(
+        assert case.resume() == observations.ErrorObservation(
             run_id=pending.head.run_id,
             reason=observations.RunErrorReason.RECOVERY,
         )
@@ -508,7 +569,7 @@ class TestRunExecutor:
         )
         case.adapter.inputs = (original,)
         case.adapter.lookup = runtime.AdmissionLookup(
-            outcome=runtime.AdmissionOutcome.ABSENT
+            outcome=runtime.AdmissionLookupOutcome.ABSENT
         )
         case.store.stop_at = 2
         case.store.outcome = repository.AppendOutcome.INDETERMINATE
@@ -525,7 +586,7 @@ class TestRunExecutor:
             initial_marking=initial,
             maximum_transition_count=2,
         )
-        assert type(unresolved) is observations.WorkflowDurablePureIndeterminate
+        assert type(unresolved) is observations.IndeterminateObservation
         pending: events.RunEvent = case.store.proposals[-1]
         assert type(pending.payload) is firing.TaskRequested
         case.store.prefix = tuple(case.store.proposals)
@@ -538,14 +599,14 @@ class TestRunExecutor:
             ),
         )
         case.store.trace.clear()
-        assert case.resume() == observations.WorkflowDurablePureError(
+        assert case.resume() == observations.ErrorObservation(
             run_id=pending.run_id, reason=observations.RunErrorReason.RECOVERY
         )
         assert case.store.trace == ["load", "deployment", "inputs"]
         assert case.store.prefix[-1] == pending
         case.adapter.inputs = (original,)
         result: observations.RunObservation = case.resume()
-        assert type(result) is observations.WorkflowDurablePureSettled
+        assert type(result) is observations.SettledObservation
         assert (
             result.settlement.result_kind
             is records.WorkflowPureResultKind.COMPLETED

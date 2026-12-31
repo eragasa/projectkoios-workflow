@@ -9,6 +9,7 @@ import dataclasses
 from typing import TYPE_CHECKING
 
 import pytest
+from projectkoios.petrinet.cpn import markings
 from projectkoios.workflow.execution.pure.durable import (
     digests,
     events,
@@ -52,7 +53,7 @@ class TestRunState:
             Deliberately malformed public argument and required rejection.
         """
         _, plan = pure_execution_fixture.compile()
-        marking = pure_execution_fixture.marking(
+        marking: markings.CpnMarking = pure_execution_fixture.marking(
             plan=plan, token_place_suffix=None
         )
         with pytest.raises(expected_exception=error, match="revision"):
@@ -93,13 +94,13 @@ class TestRunState:
             digest at revision three leaves a route for later verification.
         """
         request, commit = task_pair
-        first = state.CommittedTaskStep(
+        first: state.CommittedTaskStep = state.CommittedTaskStep(
             request_event=request, commit_event=commit
         )
         assert type(request.payload) is firing.TaskRequested
         assert type(commit.payload) is events.TaskCommitted
         # Rebuild SDK commitments so both pairs pass their own local checks.
-        context = dataclasses.replace(
+        context: sdk.WorkflowOccurrenceContext = dataclasses.replace(
             request.payload.context,
             predecessor_revision=revision,
             occurrence_identity=sdk_ids.WorkflowOccurrenceIdentity(
@@ -109,13 +110,13 @@ class TestRunState:
                 value="next-first"
             ),
         )
-        call = sdk.WorkflowFiringRequest(
+        call: sdk.WorkflowFiringRequest = sdk.WorkflowFiringRequest(
             context=context,
             binding_identity=request.payload.binding_digest,
             firer_identity=request.payload.firer_id,
             inputs=(),
         )
-        response = sdk.WorkflowFiringSucceeded(
+        response: sdk.WorkflowFiringSucceeded = sdk.WorkflowFiringSucceeded(
             request_identity=call.identity,
             occurrence_identity=context.occurrence_identity,
             attempt_identity=context.attempt_identity,
@@ -123,7 +124,7 @@ class TestRunState:
             outputs=(),
             evidence=(),
         )
-        pending = dataclasses.replace(
+        pending: events.RunEvent = dataclasses.replace(
             request,
             event_ordinal=revision + 2,
             marking_revision=revision,
@@ -137,7 +138,7 @@ class TestRunState:
                 request=call,
             ),
         )
-        retained = dataclasses.replace(
+        retained: events.RunEvent = dataclasses.replace(
             commit,
             event_ordinal=revision + 3,
             marking_revision=revision + 1,
@@ -151,15 +152,15 @@ class TestRunState:
                 ),
             ),
         )
-        second = state.CommittedTaskStep(
+        second: state.CommittedTaskStep = state.CommittedTaskStep(
             request_event=pending, commit_event=retained
         )
         _, plan = pure_execution_fixture.compile()
-        marking = pure_execution_fixture.marking(
+        marking: markings.CpnMarking = pure_execution_fixture.marking(
             plan=plan, token_place_suffix=None, identifier="end"
         )
         if revision == 3 and not direct:
-            view = state.RunState(
+            view: state.RunState = state.RunState(
                 run_id=request.run_id,
                 marking=marking,
                 marking_revision=4,
@@ -192,20 +193,22 @@ class TestRunState:
             oracle; only the independently fixed identifier is tested here.
         """
         request, commit = task_pair
-        step = state.CommittedTaskStep(
+        step: state.CommittedTaskStep = state.CommittedTaskStep(
             request_event=request, commit_event=commit
         )
         _, plan = pure_execution_fixture.compile()
-        marking = pure_execution_fixture.marking(
+        marking: markings.CpnMarking = pure_execution_fixture.marking(
             plan=plan, token_place_suffix=None, identifier="end"
         )
-        view = state.RunState(
+        view: state.RunState = state.RunState(
             run_id=request.run_id,
             marking=marking,
             marking_revision=2,
             task_steps=(step,),
         )
-        assert tuple(field.name for field in dataclasses.fields(view)) == (
+        assert tuple(
+            field.name for field in dataclasses.fields(class_or_instance=view)
+        ) == (
             "run_id",
             "marking",
             "marking_revision",
@@ -214,10 +217,10 @@ class TestRunState:
         assert view.next_task_step_ordinal == 1
         assert view.task_steps[0].request_event.digest == request.digest
         assert view.task_steps[0].commit_event.digest == commit.digest
-        later = pure_execution_fixture.marking(
+        later: markings.CpnMarking = pure_execution_fixture.marking(
             plan=plan, token_place_suffix=None, identifier="routed"
         )
-        routed = dataclasses.replace(
+        routed: state.RunState = dataclasses.replace(
             view, marking=later, marking_revision=100_000
         )
         assert routed.next_task_step_ordinal == 1

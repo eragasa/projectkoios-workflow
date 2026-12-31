@@ -26,6 +26,63 @@ class TestRunExecutor:
     """A readback always ends the call, even at the exact pending head."""
 
     @pytest.mark.parametrize(
+        argnames="damage",
+        argvalues=[
+            pytest.param("null", id="appended-with-null-event"),
+            pytest.param("missing", id="appended-with-missing-event"),
+            pytest.param("string", id="non-nominal-outcome"),
+            pytest.param("echo", id="rehashed-link-on-echoed-proposal"),
+            pytest.param("copy", id="copied-after-rehashing-echoed-link"),
+            pytest.param("missing-digest", id="deleted-digest-on-echo"),
+        ],
+    )
+    def test__start__damaged_request_acknowledgement__never_invokes(
+        self,
+        *,
+        execution_cases: conftest.ExecutionCases,
+        damage: str,
+    ) -> None:
+        """Require evidence of the fresh request before allowing any owner call.
+
+        Parameters
+        ----------
+        execution_cases, damage
+            Retain only admission. Damage an otherwise exact receipt after
+            construction, independently of the repository's checked template.
+        """
+        case: conftest.ExecutionCase = execution_cases.create()
+        pending: examples.ReplayExample = case.example.request()
+        reply: repository.RunAppendResult = repository.RunAppendResult(
+            outcome=repository.AppendOutcome.APPENDED, event=pending.head
+        )
+        if damage == "null":
+            object.__setattr__(reply, "event", None)
+        elif damage == "missing":
+            object.__delattr__(reply, "event")
+        elif damage == "string":
+            object.__setattr__(reply, "outcome", "appended")
+        else:
+            case.store.damage_echo = damage
+        case.store.stop_at = 1
+        if case.store.damage_echo is None:
+            case.store.damaged_reply = reply
+        assert case.start() == observations.ErrorObservation(
+            run_id=pending.head.run_id,
+            reason=observations.RunErrorReason.STORAGE,
+        )
+        assert case.store.prefix == case.example.prefix
+        assert tuple(case.store.proposals) == pending.prefix
+        assert case.store.trace == [
+            "load",
+            "deployment",
+            "deployment",
+            "run_started",
+            "inputs",
+            "task_requested",
+        ]
+        assert not case.adapter.owner.requests and not case.adapter.receipts
+
+    @pytest.mark.parametrize(
         argnames="position",
         argvalues=[
             pytest.param(0, id="start"),
@@ -95,7 +152,7 @@ class TestRunExecutor:
         assert "lookup" not in case.store.trace
         if outcome is repository.AppendOutcome.ERROR:
             assert case.store.trace.count("load") == 1
-            assert result == observations.WorkflowDurablePureError(
+            assert result == observations.ErrorObservation(
                 run_id=start.head.run_id,
                 reason=observations.RunErrorReason.STORAGE,
             )
@@ -103,7 +160,7 @@ class TestRunExecutor:
             assert case.store.trace.count("load") == 2
             assert case.store.trace[-1] == "load"
             if outcome is repository.AppendOutcome.CONFLICT:
-                assert type(result) is observations.WorkflowDurablePureConflict
+                assert type(result) is observations.ConflictObservation
             else:
                 assert (
                     result == dataclasses.replace(end, prefix=prefix).observe()
@@ -284,16 +341,16 @@ class TestRunExecutor:
             "load",
         ]
         if expected == "settled":
-            assert type(result) is observations.WorkflowDurablePureSettled
+            assert type(result) is observations.SettledObservation
             assert result.head == loaded.events[-1]
             assert result.state.marking_revision == 2
             assert result.state.next_task_step_ordinal == 1
         elif expected == "indeterminate":
-            assert type(result) is observations.WorkflowDurablePureIndeterminate
+            assert type(result) is observations.IndeterminateObservation
         elif expected == "conflict":
-            assert type(result) is observations.WorkflowDurablePureConflict
+            assert type(result) is observations.ConflictObservation
         else:
-            assert type(result) is observations.WorkflowDurablePureError
+            assert type(result) is observations.ErrorObservation
             assert result.reason.value == expected
 
     @pytest.mark.parametrize(
@@ -334,18 +391,15 @@ class TestRunExecutor:
         assert case.store.trace.count("invoke") == 1
         assert "lookup" not in case.store.trace
         if outcome is repository.AppendOutcome.ERROR:
-            assert type(result) is observations.WorkflowDurablePureError
+            assert type(result) is observations.ErrorObservation
             assert result.reason is observations.RunErrorReason.STORAGE
             assert case.store.trace.count("load") == 1
         else:
             assert case.store.trace.count("load") == 2
             if outcome is repository.AppendOutcome.CONFLICT:
-                assert type(result) is observations.WorkflowDurablePureConflict
+                assert type(result) is observations.ConflictObservation
             else:
-                assert (
-                    type(result)
-                    is observations.WorkflowDurablePureIndeterminate
-                )
+                assert type(result) is observations.IndeterminateObservation
 
     @pytest.mark.parametrize(
         argnames=("outcome", "changed", "expected"),
@@ -422,7 +476,7 @@ class TestRunExecutor:
             "load",
         ]
         if expected == "corrupt":
-            assert type(result) is observations.WorkflowDurablePureError
+            assert type(result) is observations.ErrorObservation
             assert result.reason is observations.RunErrorReason.CORRUPT
         else:
             assert result.outcome == expected

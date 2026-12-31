@@ -15,7 +15,7 @@ class TestRunReplay:
         self,
     ) -> None:
         """A mock reporting the ABC as its class bypasses isinstance alone."""
-        adapter = mock.Mock(spec_set=repository.RunRepository)
+        adapter: mock.Mock = mock.Mock(spec_set=repository.RunRepository)
         assert isinstance(adapter, repository.RunRepository)
         with pytest.raises(expected_exception=TypeError, match="RunRepository"):
             replay.RunReplay(repository=adapter)

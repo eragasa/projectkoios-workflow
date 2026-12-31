@@ -1,4 +1,4 @@
-"""Verify RecordHasher preimages as software, not execution or science.
+"""Verify DurableRecordHasher preimages as software, not execution or science.
 
 The examples bind synthetic typed state, not a complete run or event schema.
 """
@@ -11,7 +11,7 @@ import pytest
 from projectkoios.workflow.execution.pure.durable import _hashing
 
 
-class TestRecordHasher:
+class TestDurableRecordHasher:
     """Check callers' purpose and state against literal canonical preimages."""
 
     @pytest.mark.parametrize(
@@ -45,7 +45,7 @@ class TestRecordHasher:
             + wire_value
             + b',\n    "prior": null\n  }\n}\n'
         )
-        actual: str = _hashing.RecordHasher().compute_digest(
+        actual: str = _hashing.DurableRecordHasher().compute_digest(
             domain=domain, fields={"prior": None, "ordinal": ordinal}
         )
-        assert actual == hashlib.sha256(preimage).hexdigest()
+        assert actual == hashlib.sha256(data=preimage).hexdigest()

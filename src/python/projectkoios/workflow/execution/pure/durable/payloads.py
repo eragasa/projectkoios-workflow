@@ -76,7 +76,7 @@ class PayloadMetadata(records.BaseTypedRecord):
             is not identities.WorkflowPayloadRepresentationIdentity
         ):
             raise TypeError("representation_id must be exact")
-        firing_metadata.validate_payload_metadata(
+        firing_metadata.FiringMetadataValidator().validate_payload_metadata(
             role=self.role,
             media_type=self.media_type,
             byte_length=self.byte_length,

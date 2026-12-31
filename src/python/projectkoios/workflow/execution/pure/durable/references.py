@@ -76,6 +76,29 @@ class AdmittedTaskOutputs(records.BaseTypedRecord):
                 raise ValueError("reference count or duplicate identity")
         self.external_output_binding.to_binding()
 
+    def checked_copy(self) -> AdmittedTaskOutputs:
+        """Rebuild a returned projection, including references and assignments.
+
+        Returns
+        -------
+        AdmittedTaskOutputs
+            Detached projection suitable for result and receipt comparisons.
+
+        Raises
+        ------
+        ValueError
+            A field is missing or the reconstructed projection differs.
+        """
+        try:
+            checked: AdmittedTaskOutputs = AdmittedTaskOutputs.from_json(
+                wire=self.to_json()
+            )
+            if checked != self:
+                raise ValueError("projection changed during reconstruction")
+            return checked
+        except Exception as error:
+            raise ValueError("invalid output admission evidence") from error
+
     def validate_payload_metadata(
         self, *, result: firing.FiringResultSummary
     ) -> None:

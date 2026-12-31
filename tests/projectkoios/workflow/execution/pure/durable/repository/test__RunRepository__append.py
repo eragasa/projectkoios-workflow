@@ -70,7 +70,66 @@ class TestRunRepository:
         )
         assert result.event == event
         assert result.outcome is outcome
+        assert result is not probe.append_result
+        assert result.event is not probe.append_result.event
         assert probe.proposals == [(event, expected)]
+
+    def test__append__unencodable_proposal__stops_before_storage(
+        self,
+        *,
+        probe: conftest.RepositoryProbe,
+        run_prefix: tuple[events.RunEvent, ...],
+    ) -> None:
+        """Do not delegate an event whose commitment cannot be reconstructed.
+
+        Parameters
+        ----------
+        probe, run_prefix
+            Record storage calls after corrupting only the proposal digest,
+            not its expected predecessor.
+        """
+        event: events.RunEvent = dataclasses.replace(run_prefix[1])
+        object.__setattr__(event, "digest", digests.EventDigest(value="f" * 64))
+        result: repository.RunAppendResult = probe.append(
+            event=event, expected_predecessor_digest=run_prefix[0].digest
+        )
+        assert result.outcome is repository.AppendOutcome.ERROR
+        assert result.event is None and probe.proposals == []
+
+    def test__append__late_adapter_mutation__preserves_caller_and_receipt(
+        self,
+        *,
+        probe: conftest.RepositoryProbe,
+        run_prefix: tuple[events.RunEvent, ...],
+    ) -> None:
+        """Keep the journal's event and previous head out of adapter custody.
+
+        Parameters
+        ----------
+        probe, run_prefix
+            Retain the adapter arguments after a valid acknowledgement,
+            then damage both the binding and the compare coordinate.
+        """
+        event: events.RunEvent = run_prefix[1]
+        predecessor: digests.EventDigest = run_prefix[0].digest
+        submitted: bytes = event.to_json()
+        previous: str = predecessor.value
+        probe.append_result = repository.RunAppendResult(
+            outcome=repository.AppendOutcome.APPENDED,
+            event=events.RunEvent.from_json(wire=submitted),
+        )
+        result: repository.RunAppendResult = probe.append(
+            event=event, expected_predecessor_digest=predecessor
+        )
+        retained: events.RunEvent = probe.proposals[0][0]
+        coordinate: digests.EventDigest | None = probe.proposals[0][1]
+        assert coordinate is not None
+        assert type(retained.payload) is events.RoutingCommitted
+        object.__setattr__(coordinate, "value", "f" * 64)
+        object.__delattr__(retained.payload.selected_binding, "variables")
+        assert predecessor.value == previous
+        assert event.to_json() == submitted
+        assert result.event is not None and result.event.to_json() == submitted
 
     @pytest.mark.parametrize(
         argnames=("position", "transition"),

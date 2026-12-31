@@ -39,7 +39,8 @@ class CommittedTaskStep:
         TypeError, ValueError
             Incorrect events, adjacency, run, position or SDK correlation.
         """
-        request, commit = self.request_event, self.commit_event
+        request: events.RunEvent = self.request_event
+        commit: events.RunEvent = self.commit_event
         if (
             type(request) is not events.RunEvent
             or type(commit) is not events.RunEvent
@@ -112,7 +113,8 @@ class RunState:
         for ordinal, step in enumerate(self.task_steps):
             if type(step) is not CommittedTaskStep:
                 raise TypeError("task_steps must contain only committed Tasks")
-            request, commit = step.request_event, step.commit_event
+            request: events.RunEvent = step.request_event
+            commit: events.RunEvent = step.commit_event
             if (
                 request.run_id != self.run_id
                 or request.committed_task_count != ordinal

@@ -8,12 +8,8 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
-from projectkoios.workflow.sdk import (
-    WORKFLOW_SDK_VERSION,
-    _validation,
-    firing,
-    identities,
-)
+from projectkoios.workflow import sdk
+from projectkoios.workflow.sdk import _validation, firing, identities
 
 __all__ = [
     "FiringMetadataHasher",
@@ -21,8 +17,7 @@ __all__ = [
     "MAX_PAYLOAD_COUNT",
     "MAX_REASON_COUNT",
     "MAX_TOTAL_PAYLOAD_BYTES",
-    "validate_payload_metadata",
-    "validate_result_codes",
+    "FiringMetadataValidator",
 ]
 
 MAX_PAYLOAD_COUNT: int = _validation.MAX_PAYLOAD_COUNT
@@ -48,59 +43,63 @@ class PayloadDigestFields(NamedTuple):
     payload_sha256: str
 
 
-def validate_payload_metadata(
-    *, role: str, media_type: str, byte_length: int, payload_sha256: str
-) -> None:
-    """Check the SDK fields that can be validated without a payload body.
+class FiringMetadataValidator:
+    """Check SDK metadata independently of payload storage and deployment."""
 
-    Parameters
-    ----------
-    role, media_type
-        Role token and canonical media type without parameters.
-    byte_length, payload_sha256
-        Declared inline byte count and lowercase SHA-256 spelling.
+    __slots__ = ()
 
-    Raises
-    ------
-    TypeError, ValueError
-        The field types, grammar or byte bound do not match the SDK profile.
-    """
-    _validation.validate_token(value=role, label="role")
-    _validation.validate_media_type(value=media_type)
-    _validation.validate_positive_int(
-        value=byte_length,
-        label="byte_length",
-        maximum=_validation.MAX_INLINE_PAYLOAD_BYTES,
-    )
-    _validation.validate_sha256(value=payload_sha256, label="payload_sha256")
+    def validate_payload_metadata(
+        self, *, role: str, media_type: str, byte_length: int, payload_sha256: str
+    ) -> None:
+        """Check the SDK fields that can be validated without a payload body.
 
+        Parameters
+        ----------
+        role, media_type
+            Role token and canonical media type without parameters.
+        byte_length, payload_sha256
+            Declared inline byte count and lowercase SHA-256 spelling.
 
-def validate_result_codes(*, codes: tuple[str, ...], label: str) -> None:
-    """Require the canonical nonempty reason or failure sequence.
-
-    Parameters
-    ----------
-    codes
-        Ordered SDK tokens for a failed or rejected firing.
-    label
-        Field name used in validation errors.
-
-    Raises
-    ------
-    TypeError, ValueError
-        Codes are malformed, duplicated, unordered or outside the count bound.
-    """
-    if type(codes) is not tuple:
-        raise TypeError(f"{label} must be a tuple")
-    if not codes or len(codes) > _validation.MAX_REASON_COUNT:
-        raise ValueError(
-            f"{label} must contain 1..{_validation.MAX_REASON_COUNT} values"
+        Raises
+        ------
+        TypeError, ValueError
+            Field types, grammar or byte bound violate the SDK profile.
+        """
+        _validation.validate_token(value=role, label="role")
+        _validation.validate_media_type(value=media_type)
+        _validation.validate_positive_int(
+            value=byte_length,
+            label="byte_length",
+            maximum=_validation.MAX_INLINE_PAYLOAD_BYTES,
         )
-    code: str
-    for code in codes:
-        _validation.validate_token(value=code, label=label)
-    if codes != tuple(sorted(set(codes))):
-        raise ValueError(f"{label} must be unique and canonically sorted")
+        _validation.validate_sha256(value=payload_sha256, label="payload_sha256")
+
+    def validate_result_codes(self, *, codes: tuple[str, ...], label: str) -> None:
+        """Require the canonical nonempty reason or failure sequence.
+
+        Parameters
+        ----------
+        codes
+            Ordered SDK tokens for a failed or rejected firing.
+        label
+            Field name used in validation errors.
+
+        Raises
+        ------
+        TypeError, ValueError
+            Codes are malformed, duplicated, unordered or outside the bound.
+        """
+        if type(codes) is not tuple:
+            raise TypeError(f"{label} must be a tuple")
+        if not codes or len(codes) > _validation.MAX_REASON_COUNT:
+            raise ValueError(
+                f"{label} must contain 1..{_validation.MAX_REASON_COUNT} values"
+            )
+        code: str
+        for code in codes:
+            _validation.validate_token(value=code, label=label)
+        if codes != tuple(sorted(set(codes))):
+            raise ValueError(f"{label} must be unique and canonically sorted")
 
 
 class FiringMetadataHasher:
@@ -152,7 +151,7 @@ class FiringMetadataHasher:
                 binding.value,
                 firer.value,
                 inputs,
-                WORKFLOW_SDK_VERSION,
+                sdk.WORKFLOW_SDK_VERSION,
             ],
         )
 
@@ -209,6 +208,6 @@ class FiringMetadataHasher:
                 firer.value,
                 outputs if outcome == "succeeded" else codes,
                 evidence,
-                WORKFLOW_SDK_VERSION,
+                sdk.WORKFLOW_SDK_VERSION,
             ],
         )

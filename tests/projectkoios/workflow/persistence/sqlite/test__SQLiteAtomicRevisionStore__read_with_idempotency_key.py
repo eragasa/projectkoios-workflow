@@ -84,9 +84,9 @@ class TestSQLiteAtomicRevisionStore:
             Isolated database whose second key is changed outside the store.
         """
         with contextlib.closing(
-            sqlite3.connect(database=populated_store.database_path)
+            thing=sqlite3.connect(database=populated_store.database_path)
         ) as connection:
-            cursor = connection.execute(
+            cursor: sqlite3.Cursor = connection.execute(
                 "UPDATE revisions SET idempotency_identity = 'receipt:other' "
                 "WHERE revision_identity = 'rev:second'"
             )

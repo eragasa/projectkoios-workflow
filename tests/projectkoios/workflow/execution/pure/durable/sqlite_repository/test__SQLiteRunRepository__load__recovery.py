@@ -85,9 +85,11 @@ class TestSQLiteRunRepository:
         )
         with monkeypatch.context() as patch:
             patch.setattr(
-                sqlite3,
-                "connect",
-                functools.partial(sqlite3.connect, factory=InterruptedRead),
+                target=sqlite3,
+                name="connect",
+                value=functools.partial(
+                    sqlite3.connect, factory=InterruptedRead
+                ),
             )
             result: repository.RunLoadResult = adapter.load(run_id=run_id)
         assert observations == [1, 2]
@@ -142,7 +144,7 @@ class TestSQLiteRunRepository:
             candidate=dataclasses.replace(
                 first.candidate,
                 payload=wire,
-                content_identity=hashlib.sha256(wire).hexdigest(),
+                content_identity=hashlib.sha256(data=wire).hexdigest(),
             ),
         )
         assert (
@@ -233,7 +235,7 @@ class TestSQLiteRunRepository:
                 revision_identity=digest,
                 predecessor_revision_identity=parent,
                 payload=wire,
-                content_identity=hashlib.sha256(wire).hexdigest(),
+                content_identity=hashlib.sha256(data=wire).hexdigest(),
             ),
             idempotency_identity="projectkoios.workflow.durable-pure.append:1:"
             + digest,
@@ -291,7 +293,7 @@ class TestSQLiteRunRepository:
                     revision_identity=current.digest.value,
                     predecessor_revision_identity=previous.digest.value,
                     payload=wire,
-                    content_identity=hashlib.sha256(wire).hexdigest(),
+                    content_identity=hashlib.sha256(data=wire).hexdigest(),
                 ),
                 idempotency_identity="projectkoios.workflow.durable-pure.append:1:"
                 + current.digest.value,

@@ -332,7 +332,7 @@ class ExperimentalWorkflowPureActionInvocationService:
             )
         owner_request = _round_trip_request(request)
         try:
-            result = _round_trip_result(
+            result: sdk.WorkflowFiringResult = _round_trip_result(
                 sdk.Firer.fire(
                     self=firer,
                     request=owner_request,

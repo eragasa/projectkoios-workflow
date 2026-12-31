@@ -74,7 +74,7 @@ class SQLiteRunRepository(repository.RunRepository):
         str
             Versioned, purpose-specific key for compare-and-append and load.
         """
-        digest: str = _hashing.RecordHasher().compute_digest(
+        digest: str = _hashing.DurableRecordHasher().compute_digest(
             domain="run-stream:1", fields={"run_identity": run_id.value}
         )
         return f"projectkoios.workflow.durable-pure.run:1:{digest}"
@@ -115,7 +115,7 @@ class SQLiteRunRepository(repository.RunRepository):
             revision_identity=event.digest.value,
             predecessor_revision_identity=predecessor,
             schema_identity=_SCHEMA,
-            content_identity=hashlib.sha256(wire).hexdigest(),
+            content_identity=hashlib.sha256(data=wire).hexdigest(),
             payload=wire,
         )
         proposal: revisions.RevisionCommit = revisions.RevisionCommit(
@@ -140,7 +140,9 @@ class SQLiteRunRepository(repository.RunRepository):
             return failure
         match result.status:
             case revisions.RevisionCommitStatus.COMMITTED:
-                outcome = repository.AppendOutcome.APPENDED
+                outcome: repository.AppendOutcome = (
+                    repository.AppendOutcome.APPENDED
+                )
             case revisions.RevisionCommitStatus.IDEMPOTENT:
                 outcome = repository.AppendOutcome.IDEMPOTENT
             case revisions.RevisionCommitStatus.CONFLICT:
@@ -188,6 +190,8 @@ class SQLiteRunRepository(repository.RunRepository):
                 )
             )
             try:
+                result: revisions.RevisionReadResult
+                key: str | None
                 result, key = self._store.read_with_idempotency_key(
                     request=request
                 )
@@ -284,7 +288,7 @@ class SQLiteRunRepository(repository.RunRepository):
         if revision.schema_identity != _SCHEMA:
             raise errors.IncompatibleProfile("unsupported run event schema")
         if (
-            hashlib.sha256(revision.payload).hexdigest()
+            hashlib.sha256(data=revision.payload).hexdigest()
             != revision.content_identity
         ):
             raise ValueError("revision content digest mismatch")

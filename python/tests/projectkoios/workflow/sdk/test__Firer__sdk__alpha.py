@@ -252,7 +252,7 @@ def test_firer_validates_and_returns_one_correlated_success() -> None:
     binding = _binding(descriptor)
     request = _request(descriptor, binding)
 
-    result = _SuccessfulFirer(descriptor).fire(
+    result: firing_module.WorkflowFiringResult = _SuccessfulFirer(descriptor).fire(
         request=request, expected_descriptor=descriptor
     )
 
@@ -389,7 +389,7 @@ def test_all_canonical_codecs_round_trip() -> None:
     descriptor = _descriptor()
     binding = _binding(descriptor)
     request = _request(descriptor, binding)
-    success = _SuccessfulFirer(descriptor).fire(
+    success: firing_module.WorkflowFiringResult = _SuccessfulFirer(descriptor).fire(
         request=request, expected_descriptor=descriptor
     )
     rejected = WorkflowFiringRejected(

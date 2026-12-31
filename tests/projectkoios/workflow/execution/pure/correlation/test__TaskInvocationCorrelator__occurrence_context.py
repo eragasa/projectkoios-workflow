@@ -6,7 +6,9 @@ import dataclasses
 from typing import TYPE_CHECKING
 
 import pytest
+from projectkoios.petrinet.cpn import markings
 from projectkoios.workflow.execution.pure import correlation, records, scheduler
+from projectkoios.workflow.sdk import firing as sdk
 from projectkoios.workflow.sdk.workflow import identities
 
 if TYPE_CHECKING:
@@ -44,12 +46,16 @@ class TestTaskInvocationCorrelator:
             Invalid predecessor coordinates and expected exception category.
         """
         closure, root = pure_execution_fixture.compile()
-        plan = pure_execution_fixture.admitted_plan(closure=closure)
-        marking = pure_execution_fixture.marking(
+        plan: records.WorkflowPurePlan = pure_execution_fixture.admitted_plan(
+            closure=closure
+        )
+        marking: markings.CpnMarking = pure_execution_fixture.marking(
             plan=root, token_place_suffix="/request"
         )
-        task = scheduler.SequentialCpnScheduler().decide_for_marking(
-            plan=plan, marking=marking
+        task: records.WorkflowPureSchedulingDecision = (
+            scheduler.SequentialCpnScheduler().decide_for_marking(
+                plan=plan, marking=marking
+            )
         )
         assert type(task) is records.WorkflowPureTaskDecision
         with pytest.raises(expected_exception=error, match="integers|position"):
@@ -88,11 +94,13 @@ class TestTaskInvocationCorrelator:
             Reject both before constructing an SDK request, without firing.
         """
         closure, root = pure_execution_fixture.compile()
-        plan = pure_execution_fixture.admitted_plan(closure=closure)
-        original = pure_execution_fixture.marking(
+        plan: records.WorkflowPurePlan = pure_execution_fixture.admitted_plan(
+            closure=closure
+        )
+        original: markings.CpnMarking = pure_execution_fixture.marking(
             plan=root, token_place_suffix="/request"
         )
-        changed = dataclasses.replace(
+        changed: markings.CpnMarking = dataclasses.replace(
             original,
             places=tuple(
                 dataclasses.replace(place, tokens=place.tokens * copies)
@@ -101,10 +109,16 @@ class TestTaskInvocationCorrelator:
         )
         assert changed.identifier == original.identifier
         assert changed != original
-        policy = scheduler.SequentialCpnScheduler()
-        task = policy.decide_for_marking(plan=plan, marking=original)
+        policy: scheduler.SequentialCpnScheduler = (
+            scheduler.SequentialCpnScheduler()
+        )
+        task: records.WorkflowPureSchedulingDecision = (
+            policy.decide_for_marking(plan=plan, marking=original)
+        )
         assert type(task) is records.WorkflowPureTaskDecision
-        current = policy.decide_for_marking(plan=plan, marking=changed)
+        current: records.WorkflowPureSchedulingDecision = (
+            policy.decide_for_marking(plan=plan, marking=changed)
+        )
         if copies == 0:
             assert type(current) is records.WorkflowPureSettledDecision
         else:
@@ -112,9 +126,13 @@ class TestTaskInvocationCorrelator:
             assert current.selected_binding == task.selected_binding
             assert current.implementation_binding == task.implementation_binding
             assert current.enablement_result != task.enablement_result
-        correlator = correlation.TaskInvocationCorrelator()
-        run_id = identities.WorkflowRunIdentity(value="demo")
-        context = correlator.occurrence_context(
+        correlator: correlation.TaskInvocationCorrelator = (
+            correlation.TaskInvocationCorrelator()
+        )
+        run_id: identities.WorkflowRunIdentity = identities.WorkflowRunIdentity(
+            value="demo"
+        )
+        context: sdk.WorkflowOccurrenceContext = correlator.occurrence_context(
             plan=plan,
             run_id=run_id,
             marking=original,
@@ -157,15 +175,19 @@ class TestTaskInvocationCorrelator:
             occurrence must not silently move to the other marking.
         """
         closure, root = pure_execution_fixture.compile()
-        plan = pure_execution_fixture.admitted_plan(closure=closure)
-        original = pure_execution_fixture.marking(
+        plan: records.WorkflowPurePlan = pure_execution_fixture.admitted_plan(
+            closure=closure
+        )
+        original: markings.CpnMarking = pure_execution_fixture.marking(
             plan=root, token_place_suffix="/request"
         )
-        other = pure_execution_fixture.marking(
+        other: markings.CpnMarking = pure_execution_fixture.marking(
             plan=root, token_place_suffix="/request", identifier="other"
         )
-        task = scheduler.SequentialCpnScheduler().decide_for_marking(
-            plan=plan, marking=original
+        task: records.WorkflowPureSchedulingDecision = (
+            scheduler.SequentialCpnScheduler().decide_for_marking(
+                plan=plan, marking=original
+            )
         )
         assert type(task) is records.WorkflowPureTaskDecision
         with pytest.raises(

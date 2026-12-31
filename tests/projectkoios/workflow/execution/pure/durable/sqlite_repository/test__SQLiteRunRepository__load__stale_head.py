@@ -49,10 +49,10 @@ class TestSQLiteRunRepository:
         )
         request: store.Revision = golden_commits[2].candidate
         with contextlib.closing(
-            sqlite3.connect(database=database.database_path)
+            thing=sqlite3.connect(database=database.database_path)
         ) as connection:
             connection.execute("PRAGMA foreign_keys = ON")
-            changed = connection.execute(
+            changed: sqlite3.Cursor = connection.execute(
                 "UPDATE heads SET revision_identity = ? "
                 "WHERE stream_identity = ?",
                 (request.revision_identity, request.stream_identity),
@@ -93,6 +93,6 @@ class TestSQLiteRunRepository:
         assert historical.revision == golden_commits[-1].candidate
         assert key == golden_commits[-1].idempotency_identity
         with contextlib.closing(
-            sqlite3.connect(database=database.database_path)
+            thing=sqlite3.connect(database=database.database_path)
         ) as connection:
             assert tuple(connection.iterdump()) == before

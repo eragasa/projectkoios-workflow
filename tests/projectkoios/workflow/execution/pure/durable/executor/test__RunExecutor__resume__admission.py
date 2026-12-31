@@ -74,7 +74,7 @@ class TestRunExecutor:
             )
         prior: runtime.AdmissionReceipt | None = case.adapter.receipts.get(key)
         case.adapter.owner.response = "missing-result-digest"
-        assert case.resume() == observations.WorkflowDurablePureError(
+        assert case.resume() == observations.ErrorObservation(
             run_id=pending.head.run_id,
             reason=observations.RunErrorReason.RECOVERY,
         )
@@ -89,6 +89,76 @@ class TestRunExecutor:
         assert not case.store.proposals and case.store.prefix == pending.prefix
         assert len(case.adapter.receipts) == int(found)
         assert case.adapter.receipts.get(key) is prior
+
+    @pytest.mark.parametrize(
+        argnames="found",
+        argvalues=[
+            pytest.param(False, id="definitive-absence"),
+            pytest.param(True, id="retained-admission"),
+        ],
+    )
+    @pytest.mark.parametrize(
+        argnames="field",
+        argvalues=[
+            pytest.param("output_references", id="missing-references"),
+            pytest.param("external_output_binding", id="missing-binding"),
+            pytest.param("variables", id="missing-assignments"),
+        ],
+    )
+    def test__resume__damaged_admission_response__never_commits(
+        self,
+        *,
+        execution_cases: conftest.ExecutionCases,
+        field: str,
+        found: bool,
+    ) -> None:
+        """Preserve a pending request and the intact original admission.
+
+        Parameters
+        ----------
+        execution_cases, field, found
+            The lookup is valid. Damage the returned projection only after
+            the runtime has inserted or compared the exact first success.
+        """
+        pending: examples.ReplayExample = (
+            execution_cases.histories.start().request()
+        )
+        case: conftest.ExecutionCase = execution_cases.create(example=pending)
+        case.store.prefix = pending.prefix
+        request: events.EventPayload = pending.head.payload
+        commit: events.EventPayload = pending.commit().head.payload
+        assert type(request) is firing.TaskRequested
+        assert type(commit) is events.TaskCommitted
+        key: tuple[str, str] = (
+            pending.head.run_id.value,
+            request.context.occurrence_identity.value,
+        )
+        prior: runtime.AdmissionReceipt = runtime.AdmissionReceipt(
+            run_id=pending.head.run_id,
+            request=request,
+            result=commit.firing_result,
+            admitted_outputs=commit.admitted_outputs,
+        )
+        if found:
+            case.adapter.receipts[key] = prior
+        case.adapter.missing_output_field = field
+        assert case.resume() == observations.ErrorObservation(
+            run_id=pending.head.run_id,
+            reason=observations.RunErrorReason.RECOVERY,
+        )
+        assert case.store.trace == [
+            "load",
+            "deployment",
+            "deployment",
+            "inputs",
+            "lookup",
+            "invoke",
+            "admit",
+        ]
+        assert case.store.prefix == pending.prefix and not case.store.proposals
+        assert case.adapter.receipts == {key: prior}
+        if found:
+            assert case.adapter.receipts[key] is prior
 
     @pytest.mark.parametrize(
         argnames="damage",
@@ -121,15 +191,15 @@ class TestRunExecutor:
         first: conftest.ExecutionCase = execution_cases.create()
         first.store.stop_at = 2
         pending: examples.ReplayExample = first.example.request()
-        assert first.start() == observations.WorkflowDurablePureError(
+        assert first.start() == observations.ErrorObservation(
             run_id=pending.head.run_id,
             reason=observations.RunErrorReason.STORAGE,
         )
         assert first.store.prefix == pending.prefix
         ((key, prior),) = first.adapter.receipts.items()
-        receipt: runtime.AdmissionReceipt = copy.deepcopy(prior)
+        receipt: runtime.AdmissionReceipt = copy.deepcopy(x=prior)
         lookup: runtime.AdmissionLookup = runtime.AdmissionLookup(
-            outcome=runtime.AdmissionOutcome.FOUND,
+            outcome=runtime.AdmissionLookupOutcome.FOUND,
             receipt=receipt,
         )
         if damage == "null":
@@ -138,11 +208,11 @@ class TestRunExecutor:
             object.__delattr__(lookup, "receipt")
         elif damage == "absent":
             object.__setattr__(
-                lookup, "outcome", runtime.AdmissionOutcome.ABSENT
+                lookup, "outcome", runtime.AdmissionLookupOutcome.ABSENT
             )
         elif damage == "uncertain":
             object.__setattr__(
-                lookup, "outcome", runtime.AdmissionOutcome.INDETERMINATE
+                lookup, "outcome", runtime.AdmissionLookupOutcome.INDETERMINATE
             )
         elif damage == "string":
             object.__setattr__(lookup, "outcome", "indeterminate")
@@ -166,7 +236,7 @@ class TestRunExecutor:
         case.adapter.receipts = first.adapter.receipts
         case.adapter.lookup = lookup
         case.adapter.owner.response = "raise"
-        assert case.resume() == observations.WorkflowDurablePureError(
+        assert case.resume() == observations.ErrorObservation(
             run_id=pending.head.run_id,
             reason=observations.RunErrorReason.RECOVERY,
         )
@@ -197,20 +267,16 @@ class TestRunExecutor:
         """
         case: conftest.ExecutionCase = execution_cases.create()
         case.adapter.refusal = runtime.AdmissionUnconfirmed()
-        assert (
-            type(case.start()) is observations.WorkflowDurablePureIndeterminate
-        )
+        assert type(case.start()) is observations.IndeterminateObservation
         pending: examples.ReplayExample = case.example.request()
         assert case.store.prefix == pending.prefix
         assert not case.adapter.receipts
         case.adapter.owner.response = "raise"
         case.adapter.lookup = runtime.AdmissionLookup(
-            outcome=runtime.AdmissionOutcome.INDETERMINATE
+            outcome=runtime.AdmissionLookupOutcome.INDETERMINATE
         )
         case.store.trace.clear()
-        assert (
-            type(case.resume()) is observations.WorkflowDurablePureIndeterminate
-        )
+        assert type(case.resume()) is observations.IndeterminateObservation
         assert case.store.trace == [
             "load",
             "deployment",
@@ -220,10 +286,10 @@ class TestRunExecutor:
         ]
         assert case.store.prefix == pending.prefix
         case.adapter.lookup = runtime.AdmissionLookup(
-            outcome=runtime.AdmissionOutcome.ABSENT
+            outcome=runtime.AdmissionLookupOutcome.ABSENT
         )
         result: observations.RunObservation = case.resume()
-        assert type(result) is observations.WorkflowDurablePureSettled
+        assert type(result) is observations.SettledObservation
         assert result.settlement.failure_code == "owner_invocation_error"
         original, repeated = case.adapter.owner.requests
         assert original == repeated
@@ -261,13 +327,13 @@ class TestRunExecutor:
         case.store.prefix = pending.prefix
         if problem == "unknown":
             case.adapter.lookup = runtime.AdmissionLookup(
-                outcome=runtime.AdmissionOutcome.INDETERMINATE
+                outcome=runtime.AdmissionLookupOutcome.INDETERMINATE
             )
         elif problem == "exception":
             case.adapter.lookup = TimeoutError()
         elif problem == "error":
             case.adapter.lookup = runtime.AdmissionLookup(
-                outcome=runtime.AdmissionOutcome.ERROR
+                outcome=runtime.AdmissionLookupOutcome.ERROR
             )
         else:
             other: examples.ReplayExample = (
@@ -283,7 +349,7 @@ class TestRunExecutor:
             assert type(committed) is events.TaskCommitted
             assert type(alternative) is events.TaskCommitted
             case.adapter.lookup = runtime.AdmissionLookup(
-                outcome=runtime.AdmissionOutcome.FOUND,
+                outcome=runtime.AdmissionLookupOutcome.FOUND,
                 receipt=runtime.AdmissionReceipt(
                     run_id=identities.WorkflowRunIdentity(value="other")
                     if problem == "other-run"
@@ -297,9 +363,9 @@ class TestRunExecutor:
             )
         result: observations.RunObservation = case.resume()
         if problem in ("unknown", "exception"):
-            assert type(result) is observations.WorkflowDurablePureIndeterminate
+            assert type(result) is observations.IndeterminateObservation
         else:
-            assert result == observations.WorkflowDurablePureError(
+            assert result == observations.ErrorObservation(
                 run_id=pending.head.run_id,
                 reason=observations.RunErrorReason.RECOVERY,
             )
@@ -374,14 +440,14 @@ class TestRunExecutor:
         assert case.store.trace[3:6] == ["inputs", "lookup", "invoke"]
         assert case.store.trace.count("admit") == int(response == "refuse")
         if found:
-            assert result == observations.WorkflowDurablePureError(
+            assert result == observations.ErrorObservation(
                 run_id=pending.head.run_id,
                 reason=observations.RunErrorReason.RECOVERY,
             )
             assert case.store.prefix == pending.prefix
             assert not case.store.proposals
         else:
-            assert type(result) is observations.WorkflowDurablePureSettled
+            assert type(result) is observations.SettledObservation
             assert (
                 result.settlement.result_kind
                 is records.WorkflowPureResultKind.FAILED
@@ -506,7 +572,7 @@ class TestRunExecutor:
         assert case.store.trace[3:6] == ["inputs", "lookup", "invoke"]
         assert case.store.trace.count("admit") == int(change != "result")
         if change == "none":
-            assert type(result) is observations.WorkflowDurablePureSettled
+            assert type(result) is observations.SettledObservation
             assert (
                 case.store.prefix
                 == expected.settle(
@@ -517,12 +583,9 @@ class TestRunExecutor:
             assert case.store.prefix == pending.prefix
             assert not case.store.proposals
             if change in ("uncertain", "unexpected"):
-                assert (
-                    type(result)
-                    is observations.WorkflowDurablePureIndeterminate
-                )
+                assert type(result) is observations.IndeterminateObservation
             else:
-                assert result == observations.WorkflowDurablePureError(
+                assert result == observations.ErrorObservation(
                     run_id=pending.head.run_id,
                     reason=observations.RunErrorReason.RECOVERY,
                 )

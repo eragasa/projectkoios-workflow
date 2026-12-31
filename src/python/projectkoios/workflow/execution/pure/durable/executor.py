@@ -43,7 +43,8 @@ from projectkoios.workflow.sdk.workflow import identities
 __all__ = ("RunExecutor",)
 
 type _Deployments = dict[
-    identities.WorkflowTaskImplementationBindingIdentity, _task.TaskDeployment
+    identities.WorkflowTaskImplementationBindingIdentity,
+    _task.ValidatedTaskDeployment,
 ]
 
 
@@ -125,10 +126,10 @@ class RunExecutor:
             raise TypeError(
                 "expected a CPN marking and integer transition limit"
             )
-        read: replay.RunSnapshot | observations.WorkflowDurablePureError = (
+        read: replay.RunHistorySnapshot | observations.ErrorObservation = (
             self._read(plan=plan, run_id=run_id)
         )
-        if isinstance(read, observations.WorkflowDurablePureError):
+        if isinstance(read, observations.ErrorObservation):
             return read
         if read.result.outcome is not storage.LoadOutcome.ABSENT:
             if read.result.outcome is storage.LoadOutcome.LOADED:
@@ -139,9 +140,7 @@ class RunExecutor:
                     or maximum_transition_count
                     != retained.maximum_transition_count
                 ):
-                    return observations.WorkflowDurablePureConflict(
-                        run_id=run_id
-                    )
+                    return observations.ConflictObservation(run_id=run_id)
             return replay.RunReplay(repository=self._repository).replay(
                 plan=plan, run_id=run_id, snapshot=read
             )
@@ -153,16 +152,16 @@ class RunExecutor:
                 maximum_transition_count=maximum_transition_count,
             )
         except errors.IncompatibleProfile:
-            return observations.WorkflowDurablePureError(
+            return observations.ErrorObservation(
                 run_id=run_id, reason=observations.RunErrorReason.INCOMPATIBLE
             )
         except TypeError, ValueError:
-            return observations.WorkflowDurablePureError(
+            return observations.ErrorObservation(
                 run_id=run_id, reason=observations.RunErrorReason.ADMISSION
             )
         deployments: _Deployments | None = self._deployments(plan=plan)
         if deployments is None:
-            return observations.WorkflowDurablePureError(
+            return observations.ErrorObservation(
                 run_id=run_id, reason=observations.RunErrorReason.DEPLOYMENT
             )
         journal: _journal.RunJournal = _journal.RunJournal(
@@ -218,19 +217,19 @@ class RunExecutor:
         TypeError
             The plan or run identifier has the wrong nominal type.
         """
-        read: replay.RunSnapshot | observations.WorkflowDurablePureError = (
+        read: replay.RunHistorySnapshot | observations.ErrorObservation = (
             self._read(plan=plan, run_id=run_id)
         )
-        if isinstance(read, observations.WorkflowDurablePureError):
+        if isinstance(read, observations.ErrorObservation):
             return read
         observed: observations.RunObservation = replay.RunReplay(
             repository=self._repository
         ).replay(plan=plan, run_id=run_id, snapshot=read)
-        if not isinstance(observed, observations.WorkflowDurablePureInProgress):
+        if not isinstance(observed, observations.InProgressObservation):
             return observed
         deployments: _Deployments | None = self._deployments(plan=plan)
         if deployments is None:
-            return observations.WorkflowDurablePureError(
+            return observations.ErrorObservation(
                 run_id=run_id, reason=observations.RunErrorReason.DEPLOYMENT
             )
         journal: _journal.RunJournal = _journal.RunJournal(
@@ -246,24 +245,24 @@ class RunExecutor:
                 )
             )
             if type(decision) is not records.WorkflowPureTaskDecision:
-                return observations.WorkflowDurablePureError(
+                return observations.ErrorObservation(
                     run_id=run_id, reason=observations.RunErrorReason.CORRUPT
                 )
-            prepared: _task.PreparedTask | observations.RunObservation = (
-                self._prepare_task(
-                    plan=plan,
-                    decision=decision,
-                    deployment=deployments[
-                        decision.implementation_binding.identity
-                    ],
-                    view=view,
-                    journal=journal,
-                )
+            prepared: (
+                _task.PreparedTaskInvocation | observations.RunObservation
+            ) = self._prepare_task(
+                plan=plan,
+                decision=decision,
+                deployment=deployments[
+                    decision.implementation_binding.identity
+                ],
+                view=view,
+                journal=journal,
             )
-            if not isinstance(prepared, _task.PreparedTask):
+            if not isinstance(prepared, _task.PreparedTaskInvocation):
                 return prepared
             if prepared.compact != observed.pending_request.payload:
-                return observations.WorkflowDurablePureError(
+                return observations.ErrorObservation(
                     run_id=run_id, reason=observations.RunErrorReason.RECOVERY
                 )
             try:
@@ -274,31 +273,27 @@ class RunExecutor:
                 )
             except Exception:
                 # No response cannot establish that an earlier write is absent.
-                return observations.WorkflowDurablePureIndeterminate(
-                    run_id=run_id
-                )
+                return observations.IndeterminateObservation(run_id=run_id)
             try:
                 checked: runtime.AdmissionLookup = (
                     runtime.AdmissionLookup.checked_copy(self=lookup)
                 )
             except Exception:
                 # A malformed response is not an uncertain transport outcome.
-                return observations.WorkflowDurablePureError(
+                return observations.ErrorObservation(
                     run_id=run_id, reason=observations.RunErrorReason.RECOVERY
                 )
-            if checked.outcome is runtime.AdmissionOutcome.INDETERMINATE:
-                return observations.WorkflowDurablePureIndeterminate(
-                    run_id=run_id
-                )
+            if checked.outcome is runtime.AdmissionLookupOutcome.INDETERMINATE:
+                return observations.IndeterminateObservation(run_id=run_id)
             if (
-                checked.outcome is not runtime.AdmissionOutcome.ABSENT
-                and checked.outcome is not runtime.AdmissionOutcome.FOUND
+                checked.outcome is not runtime.AdmissionLookupOutcome.ABSENT
+                and checked.outcome is not runtime.AdmissionLookupOutcome.FOUND
             ):
-                return observations.WorkflowDurablePureError(
+                return observations.ErrorObservation(
                     run_id=run_id, reason=observations.RunErrorReason.RECOVERY
                 )
             recovered: state.RunState | observations.RunObservation = (
-                prepared.invoke(
+                prepared.execute_and_commit(
                     plan=plan, journal=journal, previous=checked.receipt
                 )
             )
@@ -324,7 +319,7 @@ class RunExecutor:
         *,
         plan: records.WorkflowPurePlan,
         run_id: identities.WorkflowRunIdentity,
-    ) -> replay.RunSnapshot | observations.WorkflowDurablePureError:
+    ) -> replay.RunHistorySnapshot | observations.ErrorObservation:
         """Check caller types before the first repository operation.
 
         Parameters
@@ -334,7 +329,7 @@ class RunExecutor:
 
         Returns
         -------
-        RunSnapshot or WorkflowDurablePureError
+        RunHistorySnapshot or ErrorObservation
             Single checked read or a rejected adapter response.
         """
         if (
@@ -343,11 +338,11 @@ class RunExecutor:
         ):
             raise TypeError("expected an exact pure plan and run identifier")
         try:
-            return replay.RunSnapshot(
+            return replay.RunHistorySnapshot(
                 repository=self._repository, run_id=run_id
             )
         except TypeError, ValueError:
-            return observations.WorkflowDurablePureError(
+            return observations.ErrorObservation(
                 run_id=run_id, reason=observations.RunErrorReason.CORRUPT
             )
 
@@ -405,7 +400,7 @@ class RunExecutor:
                     or declared != binding.firer_descriptor
                 ):
                     return None
-                selected[binding.identity] = _task.TaskDeployment(
+                selected[binding.identity] = _task.ValidatedTaskDeployment(
                     adapter=adapter,
                     firer=owner,
                     materialize_inputs_replay_safely=adapter.materialize_inputs_replay_safely,
@@ -534,7 +529,7 @@ class RunExecutor:
             )
         if type(decision) is not records.WorkflowPureTaskDecision:
             raise RuntimeError("unsupported pure decision")
-        prepared: _task.PreparedTask | observations.RunObservation = (
+        prepared: _task.PreparedTaskInvocation | observations.RunObservation = (
             self._prepare_task(
                 plan=plan,
                 decision=decision,
@@ -545,14 +540,16 @@ class RunExecutor:
                 journal=journal,
             )
         )
-        if not isinstance(prepared, _task.PreparedTask):
+        if not isinstance(prepared, _task.PreparedTaskInvocation):
             return prepared
         stop: observations.RunObservation | None = journal.propose(
             payload=prepared.compact
         )
         if stop is not None:
             return stop
-        return prepared.invoke(plan=plan, journal=journal, previous=None)
+        return prepared.execute_and_commit(
+            plan=plan, journal=journal, previous=None
+        )
 
     def _route(
         self,
@@ -614,10 +611,10 @@ class RunExecutor:
         *,
         plan: records.WorkflowPurePlan,
         decision: records.WorkflowPureTaskDecision,
-        deployment: _task.TaskDeployment,
+        deployment: _task.ValidatedTaskDeployment,
         view: state.RunState,
         journal: _journal.RunJournal,
-    ) -> _task.PreparedTask | observations.RunObservation:
+    ) -> _task.PreparedTaskInvocation | observations.RunObservation:
         """Materialize against the committed predecessor, never a request step.
 
         Parameters
@@ -627,7 +624,7 @@ class RunExecutor:
 
         Returns
         -------
-        PreparedTask or RunObservation
+        PreparedTaskInvocation or RunObservation
             Verified SDK request and compact projection, or a stop result.
             Only a failure before the first request can settle as INPUT.
         """
@@ -662,12 +659,12 @@ class RunExecutor:
                 implementation_binding_id=decision.implementation_binding.identity,
                 request=request,
             )
-            descriptor.FiringDescriptorValidator(
+            descriptor.FiringContractValidator(
                 descriptor=decision.implementation_binding.firer_descriptor
             ).validate_request(request=compact)
         except Exception:
             if journal.head.kind is events.EventKind.TASK_REQUESTED:
-                return observations.WorkflowDurablePureError(
+                return observations.ErrorObservation(
                     run_id=view.run_id,
                     reason=observations.RunErrorReason.RECOVERY,
                 )
@@ -682,7 +679,7 @@ class RunExecutor:
                     attempt_id=context.attempt_identity,
                 ),
             )
-        return _task.PreparedTask(
+        return _task.PreparedTaskInvocation(
             view=view,
             decision=decision,
             deployment=deployment,

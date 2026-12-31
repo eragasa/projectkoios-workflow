@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from tests.projectkoios.workflow.execution.pure.durable import conftest
 
 
-class TestWorkflowDurablePureInProgress:
+class TestInProgressObservation:
     """Rebuild compact progress from exact envelopes, never inline Tasks."""
 
     @pytest.mark.parametrize(
@@ -42,7 +42,9 @@ class TestWorkflowDurablePureInProgress:
             A committed and a pending Task. Alter exactly one field in an
             otherwise complete mapping; no route separates the two requests.
         """
-        example = replay_examples.start(copies=2).request().commit().request()
+        example: conftest.ReplayExample = (
+            replay_examples.start(copies=2).request().commit().request()
+        )
         admission, request, commit, head = example.prefix
         values: dict[str, typed_values.SerializableValue] = {
             "outcome": "in_progress",
@@ -51,8 +53,12 @@ class TestWorkflowDurablePureInProgress:
             "marking": state.CpnMarkingState(marking=example.marking),
             "task_events": (request, commit),
         }
-        owner = observations.WorkflowDurablePureInProgress
-        valid = owner.from_mapping(values=values)
+        owner: type[observations.InProgressObservation] = (
+            observations.InProgressObservation
+        )
+        valid: observations.InProgressObservation = owner.from_mapping(
+            values=values
+        )
         assert valid.to_dict() == values
         assert valid.pending_request == head
         assert valid.state.next_task_step_ordinal == 1

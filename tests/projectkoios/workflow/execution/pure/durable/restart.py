@@ -168,7 +168,7 @@ class ReceiptLedger:
                 if error.sqlite_errorcode != sqlite3.SQLITE_BUSY:
                     raise
                 return runtime.AdmissionLookup(
-                    outcome=runtime.AdmissionOutcome.INDETERMINATE
+                    outcome=runtime.AdmissionLookupOutcome.INDETERMINATE
                 )
             row: ReceiptRow | None = self._find(
                 connection=connection,
@@ -178,10 +178,10 @@ class ReceiptLedger:
             connection.execute("ROLLBACK")
         if row is None:
             return runtime.AdmissionLookup(
-                outcome=runtime.AdmissionOutcome.ABSENT
+                outcome=runtime.AdmissionLookupOutcome.ABSENT
             )
         return runtime.AdmissionLookup(
-            outcome=runtime.AdmissionOutcome.FOUND,
+            outcome=runtime.AdmissionLookupOutcome.FOUND,
             receipt=runtime.AdmissionReceipt(
                 run_id=identities.WorkflowRunIdentity(value=row.run_id),
                 request=firing.TaskRequested.from_json(wire=row.request),

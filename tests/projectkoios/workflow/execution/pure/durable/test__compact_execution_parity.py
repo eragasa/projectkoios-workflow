@@ -124,7 +124,7 @@ class TestCompactExecutionParity:
         from the unchanged in-memory executor at b20e994 before extraction.
         They guard against the two paths agreeing on a new digest by mistake.
         """
-        fixture = pure_execution_fixture
+        fixture: _support.PureExecutionFixture = pure_execution_fixture
         closure, root = fixture.compile(workflow=fixture.routing_workflow())
         plan: records.WorkflowPurePlan = fixture.admitted_plan(closure=closure)
         run_id: identities.WorkflowRunIdentity = identities.WorkflowRunIdentity(
@@ -146,7 +146,9 @@ class TestCompactExecutionParity:
             initial_marking=initial,
             maximum_transition_count=4,
         )
-        runtimes = fixture.runtimes(plan=root)
+        runtimes: tuple[_support.PureExecutionFixtureRuntime, ...] = (
+            fixture.runtimes(plan=root)
+        )
         inline: records.WorkflowPureExecutionResult = (
             executor.WorkflowPureExecutor(
                 task_runtimes=runtimes, maximum_transition_count=4
@@ -189,9 +191,11 @@ class TestCompactExecutionParity:
             ),
             start=1,
         ):
-            route = policy.decide_for_marking(plan=plan, marking=marking)
+            route: records.WorkflowPureSchedulingDecision = (
+                policy.decide_for_marking(plan=plan, marking=marking)
+            )
             assert type(route) is records.WorkflowPureRoutingDecision
-            routed = firer.fire_selected(
+            routed: record.CpnFiringResult = firer.fire_selected(
                 plan=plan, marking=marking, decision=route
             )
             assert routed.successor_marking is not None
@@ -215,15 +219,19 @@ class TestCompactExecutionParity:
         assert (
             marking == first.cpn_firing_result.firing_input.predecessor_marking
         )
-        compact = self._compact_step(
+        compact: state.CommittedTaskStep = self._compact_step(
             admission=admission, predecessor=prior.digest, step=first
         )
-        first_commit = compact.commit_event.payload
+        first_commit: events.EventPayload = compact.commit_event.payload
         assert type(first_commit) is events.TaskCommitted
-        first_binding = first_commit.admitted_outputs.external_output_binding
-        selected = policy.decide_for_marking(plan=plan, marking=marking)
+        first_binding: bindings.BindingState = (
+            first_commit.admitted_outputs.external_output_binding
+        )
+        selected: records.WorkflowPureSchedulingDecision = (
+            policy.decide_for_marking(plan=plan, marking=marking)
+        )
         assert type(selected) is records.WorkflowPureTaskDecision
-        fired = firer.fire_selected(
+        fired: record.CpnFiringResult = firer.fire_selected(
             plan=plan,
             marking=marking,
             decision=selected,
@@ -231,7 +239,7 @@ class TestCompactExecutionParity:
         )
         assert fired == first.cpn_firing_result
         assert fired.successor_marking is not None
-        predecessor = state.RunState(
+        predecessor: state.RunState = state.RunState(
             run_id=run_id,
             marking=fired.successor_marking,
             marking_revision=3,
@@ -241,11 +249,17 @@ class TestCompactExecutionParity:
         assert predecessor.marking.identifier.value == (
             "476c68c62e70e241aabf65cba0b1d948a7b8ceb8b5e7aa87440d53b897dc378d"
         )
-        task = policy.decide_for_marking(plan=plan, marking=predecessor.marking)
+        task: records.WorkflowPureSchedulingDecision = (
+            policy.decide_for_marking(plan=plan, marking=predecessor.marking)
+        )
         assert type(task) is records.WorkflowPureTaskDecision
-        correlator = correlation.TaskInvocationCorrelator()
-        binding = correlator.transition_binding(plan=plan, decision=task)
-        context = correlator.occurrence_context(
+        correlator: correlation.TaskInvocationCorrelator = (
+            correlation.TaskInvocationCorrelator()
+        )
+        binding: sdk.WorkflowTransitionFirerBinding = (
+            correlator.transition_binding(plan=plan, decision=task)
+        )
+        context: sdk.WorkflowOccurrenceContext = correlator.occurrence_context(
             plan=plan,
             run_id=predecessor.run_id,
             marking=predecessor.marking,
@@ -253,7 +267,7 @@ class TestCompactExecutionParity:
             next_task_step_ordinal=predecessor.next_task_step_ordinal,
             decision=task,
         )
-        request = sdk.WorkflowFiringRequest(
+        request: sdk.WorkflowFiringRequest = sdk.WorkflowFiringRequest(
             context=context,
             binding_identity=binding.identity,
             firer_identity=binding.firer_identity,
@@ -266,18 +280,20 @@ class TestCompactExecutionParity:
             != first.request.context.occurrence_identity
         )
         assert request == second.request
-        assert hashlib.sha256(request.to_json()).hexdigest() == (
+        assert hashlib.sha256(data=request.to_json()).hexdigest() == (
             "ca2a38076d89f9c5b30a013434c5393777aeed2a434e72f80623edc5dc66e826"
         )
-        last = self._compact_step(
+        last: state.CommittedTaskStep = self._compact_step(
             admission=admission,
             predecessor=compact.commit_event.digest,
             step=second,
         )
-        last_commit = last.commit_event.payload
+        last_commit: events.EventPayload = last.commit_event.payload
         assert type(last_commit) is events.TaskCommitted
-        last_binding = last_commit.admitted_outputs.external_output_binding
-        final = firer.fire_selected(
+        last_binding: bindings.BindingState = (
+            last_commit.admitted_outputs.external_output_binding
+        )
+        final: record.CpnFiringResult = firer.fire_selected(
             plan=plan,
             marking=predecessor.marking,
             decision=task,
@@ -288,7 +304,7 @@ class TestCompactExecutionParity:
         )
         assert final == second.cpn_firing_result
         assert final.successor_marking is not None
-        completed = state.RunState(
+        completed: state.RunState = state.RunState(
             run_id=run_id,
             marking=final.successor_marking,
             marking_revision=4,

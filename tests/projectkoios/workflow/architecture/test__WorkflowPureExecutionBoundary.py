@@ -284,7 +284,7 @@ class TestWorkflowPureExecutionBoundary:
             "DurableTaskRuntime",
             "RunExecutor",
             "RunJournal",
-            "PreparedTask",
+            "PreparedTaskInvocation",
             "_journal",
             "_task",
             "runtime",

@@ -182,7 +182,7 @@ class TestSQLiteRunRepository:
                 row = dataclasses.replace(
                     row,
                     payload=wire,
-                    content_identity=hashlib.sha256(wire).hexdigest(),
+                    content_identity=hashlib.sha256(data=wire).hexdigest(),
                 )
         altered: store.RevisionCommit = dataclasses.replace(
             first, candidate=row, idempotency_identity=key
@@ -225,7 +225,7 @@ class TestSQLiteRunRepository:
         )
         stream: str = (
             "projectkoios.workflow.durable-pure.run:1:"
-            + hashlib.sha256(preimage).hexdigest()
+            + hashlib.sha256(data=preimage).hexdigest()
         )
         first: store.RevisionCommit = golden_commits[0]
         misplaced: store.RevisionCommit = dataclasses.replace(
@@ -312,10 +312,10 @@ class TestSQLiteRunRepository:
                 is store.RevisionCommitStatus.COMMITTED
             )
         with contextlib.closing(
-            sqlite3.connect(database=database.database_path)
+            thing=sqlite3.connect(database=database.database_path)
         ) as connection:
             connection.execute("PRAGMA foreign_keys = OFF")
-            cursor = connection.execute(
+            cursor: sqlite3.Cursor = connection.execute(
                 "DELETE FROM revisions WHERE revision_identity = ?",
                 (golden_commits[1].candidate.revision_identity,),
             )
@@ -362,7 +362,7 @@ class TestSQLiteRunRepository:
         row: store.Revision = dataclasses.replace(
             second.candidate,
             revision_identity=foreign.digest.value,
-            content_identity=hashlib.sha256(wire).hexdigest(),
+            content_identity=hashlib.sha256(data=wire).hexdigest(),
             payload=wire,
         )
         changed: store.RevisionCommit = dataclasses.replace(

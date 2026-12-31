@@ -22,7 +22,6 @@ from ._validation import (
     MAX_INLINE_PAYLOAD_BYTES,
     validate_media_type,
     validate_positive_int,
-    validate_sha256,
     validate_token,
 )
 from .identities import (
@@ -134,21 +133,18 @@ class WorkflowInlinePayload(BaseTypedRecord):
 
     def __post_init__(self) -> None:
         super().__post_init__()
-        validate_token(self.role, "role")
+        firing_metadata.FiringMetadataValidator().validate_payload_metadata(
+            role=self.role,
+            media_type=self.media_type,
+            byte_length=self.byte_length,
+            payload_sha256=self.payload_sha256,
+        )
         _require_payload_identity_types(self)
-        validate_media_type(self.media_type)
         if type(self.payload) is not bytes:
             raise TypeError("payload must be built-in bytes")
-        if not self.payload or len(self.payload) > MAX_INLINE_PAYLOAD_BYTES:
-            raise ValueError(
-                f"payload must contain 1..{MAX_INLINE_PAYLOAD_BYTES} bytes"
-            )
-        if type(self.byte_length) is not int:
-            raise TypeError("byte_length must be a built-in int")
         if self.byte_length != len(self.payload):
             raise ValueError("byte_length differs from payload")
-        validate_sha256(self.payload_sha256, "payload_sha256")
-        if self.payload_sha256 != hashlib.sha256(self.payload).hexdigest():
+        if self.payload_sha256 != hashlib.sha256(data=self.payload).hexdigest():
             raise ValueError("payload_sha256 differs from payload")
 
     def to_sdk_digest_fields(self) -> firing_metadata.PayloadDigestFields:

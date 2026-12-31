@@ -6,6 +6,7 @@ cannot establish the guarantees of a real authority across process restart.
 
 from __future__ import annotations
 
+import copy
 import dataclasses
 import functools
 from collections.abc import Iterator
@@ -51,6 +52,8 @@ class ScriptedRuns(repository.RunRepository):
         self.proposals: list[events.RunEvent] = []
         self.reads: list[repository.RunLoadResult] = []
         self.stop_at: int | None = None
+        self.damaged_reply: repository.RunAppendResult | None = None
+        self.damage_echo: str | None = None
         self.outcome: repository.AppendOutcome = repository.AppendOutcome.ERROR
 
     def _load(
@@ -98,13 +101,41 @@ class ScriptedRuns(repository.RunRepository):
         RunAppendResult
             Fresh success except at an explicitly scripted ordinal.
         """
+        if self.damage_echo is not None and event.event_ordinal > len(
+            self.prefix
+        ):
+            # Record attempted progress past an unconfirmed request, rather
+            # than letting an adapter assertion hide the live call trace.
+            self.trace.append(event.kind.value)
+            return repository.RunAppendResult(
+                outcome=repository.AppendOutcome.ERROR, event=None
+            )
         assert event.event_ordinal == len(self.prefix)
         assert expected_predecessor_digest == (
             self.prefix[-1].digest if self.prefix else None
         )
-        self.proposals.append(event)
         self.trace.append(event.kind.value)
+        if self.damage_echo is not None and event.event_ordinal == self.stop_at:
+            # Preserve the actual submission before touching the echo. No
+            # request is stored, even if the new event is internally valid.
+            self.proposals.append(copy.deepcopy(x=event))
+            echo: repository.RunAppendResult = repository.RunAppendResult(
+                outcome=repository.AppendOutcome.APPENDED, event=event
+            )
+            if self.damage_echo == "missing-digest":
+                object.__delattr__(event, "digest")
+            else:
+                wrong: digests.EventDigest = digests.EventDigest(value="a" * 64)
+                changed: events.RunEvent = dataclasses.replace(
+                    event, predecessor_event_digest=wrong
+                )
+                object.__setattr__(event, "predecessor_event_digest", wrong)
+                object.__setattr__(event, "digest", changed.digest)
+            return copy.deepcopy(x=echo) if self.damage_echo == "copy" else echo
+        self.proposals.append(event)
         if self.stop_at == event.event_ordinal:
+            if self.damaged_reply is not None:
+                return self.damaged_reply
             return repository.RunAppendResult(
                 outcome=self.outcome,
                 event=event
@@ -266,6 +297,7 @@ class SyntheticRuntime(runtime.DurableTaskRuntime):
         self.receipts: dict[tuple[str, str], runtime.AdmissionReceipt] = {}
         self.refusal: Exception | None = None
         self.projection: references.AdmittedTaskOutputs | None = None
+        self.missing_output_field: str | None = None
         self.outputs: tuple[
             task_payloads.WorkflowDomainPayloadReference, ...
         ] = ()
@@ -383,10 +415,12 @@ class SyntheticRuntime(runtime.DurableTaskRuntime):
         )
         if key in self.receipts:
             return runtime.AdmissionLookup(
-                outcome=runtime.AdmissionOutcome.FOUND,
+                outcome=runtime.AdmissionLookupOutcome.FOUND,
                 receipt=self.receipts[key],
             )
-        return runtime.AdmissionLookup(outcome=runtime.AdmissionOutcome.ABSENT)
+        return runtime.AdmissionLookup(
+            outcome=runtime.AdmissionLookupOutcome.ABSENT
+        )
 
     def admit_success_idempotently(
         self,
@@ -440,6 +474,18 @@ class SyntheticRuntime(runtime.DurableTaskRuntime):
         )
         if receipt != original:
             raise runtime.AdmissionConflict()
+        if self.missing_output_field is not None:
+            # Damage only the response, never the retained first admission.
+            reply: references.AdmittedTaskOutputs = copy.deepcopy(
+                x=original.admitted_outputs
+            )
+            object.__delattr__(
+                reply.external_output_binding
+                if self.missing_output_field == "variables"
+                else reply,
+                self.missing_output_field,
+            )
+            return reply
         return original.admitted_outputs
 
 
@@ -489,7 +535,7 @@ class IncompatibleOperations(SyntheticRuntime):
         """
         self.trace.append("invalid-admission")
 
-    @functools.wraps(SyntheticRuntime.lookup_admission)
+    @functools.wraps(wrapped=SyntheticRuntime.lookup_admission)
     def misleading(self, *, wrong: str) -> None:
         """Advertise the correct lookup signature without accepting it.
 
@@ -812,6 +858,8 @@ def unsupported_sdk(
         Fully configured adapter; no deployment failure other than the SDK.
     """
     case: ExecutionCase = execution_cases.create()
+    name: str
+    replacement: object
     name, replacement = request.param
     # Keep this support module importable for real request-only SDK checks.
     if name == "InvocationError":

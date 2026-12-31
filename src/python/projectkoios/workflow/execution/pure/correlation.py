@@ -129,8 +129,10 @@ class TaskInvocationCorrelator:
         # A marking identifier can be reused even when token counts change.
         # Verify all selection evidence, not just the chosen binding. This
         # observes the predecessor without firing or advancing either counter.
-        current = scheduler.SequentialCpnScheduler().decide_for_marking(
-            plan=plan, marking=marking
+        current: records.WorkflowPureSchedulingDecision = (
+            scheduler.SequentialCpnScheduler().decide_for_marking(
+                plan=plan, marking=marking
+            )
         )
         if current != decision:
             raise ValueError("Task selection belongs to another marking")

@@ -222,7 +222,8 @@ owner-controlled artifact boundary and are represented by exact
 
 The SDK module `firing_metadata` owns the firing digest domains, field order,
 validation of body-free metadata and limits. Both inline SDK records and
-`TaskRequested` / `FiringResultSummary` use `FiringMetadataHasher`. The service
+`TaskRequested` / `FiringResultSummary` use `FiringMetadataHasher` for digests
+and `FiringMetadataValidator` for payload metadata and result codes. The service
 neither imports SDK-private validation helpers nor rebuilds SDK JSON. The
 existing SDK root, firing and payload export inventories are unchanged.
 
@@ -255,7 +256,7 @@ methods, missing keywords, positional-only substitutes, additional required
 arguments and any binding that cannot be verified. This checks the call shape,
 not the behavior or return value of the method.
 
-Retain those checked bound methods in the action's `TaskDeployment` and use
+Retain those checked bound methods in the action's `ValidatedTaskDeployment` and use
 them without resolving replacements on the adapter. In particular, preflight
 does not perform a lookup; only `RunExecutor.resume()` may call the captured
 lookup after matching the pending request. Capture each nominal SDK `Firer`
@@ -295,7 +296,7 @@ replace it on disagreement.
 owner call might fail instead of returning success. In that case,
 `DurableTaskRuntime.admit_success_idempotently()` would never run and could
 not detect an earlier admission. The read-only lookup returns an
-`AdmissionLookup` with these closed outcomes:
+`AdmissionLookup` with one of these `AdmissionLookupOutcome` values:
 
 | Outcome | Evidence and permitted action |
 | --- | --- |
@@ -332,6 +333,12 @@ artifact locators, and the exact external CPN binding. The method
 media type, byte count and digest only. It cannot distinguish two locations
 for identical bytes. The authority must return the
 original admission on an exact repeat, not allocate fresh references.
+
+On both fresh and repeated success, reconstruct the exact `AdmittedTaskOutputs`
+response and compare it with the original before using its references or
+binding. Missing fields, failed reconstruction or contradictory evidence
+return `RECOVERY` without changing the pending prefix. This differs from
+losing the response, which leaves admission indeterminate.
 
 Use distinct nominal failure signals for a definite refusal, a conflicting
 receipt and an unconfirmed admission. A refusal permits an `OUTPUT` /
@@ -379,7 +386,7 @@ runtime lookup to supply its expectation. A dispatch-time deployment fault is
 a configuration error in memory and a worker rejection for the experimental
 service, never a raised owner exception.
 
-**Durable call site.** `PreparedTask.invoke()` is the only durable caller. It
+**Durable call site.** `PreparedTaskInvocation.execute_and_commit()` is the only durable caller. It
 must take `selected` from `decision.implementation_binding.firer_descriptor`
 and require its exact `WorkflowFirerDescriptor` type before the call. Never
 pass `None`, a runtime-derived expectation or just a firer ID. Call
@@ -424,7 +431,7 @@ stage, never by the inner exception's type. Use the base `Firer`'s error
 classes, not attributes of the adapter or subclass. Keep messages bounded and
 constant. Do not catch process-control `BaseException`s as workflow failures.
 
-| Source | SDK signal | `PreparedTask.invoke()` decision |
+| Source | SDK signal | `PreparedTaskInvocation.execute_and_commit()` decision |
 | --- | --- | --- |
 | Descriptor read, comparison, request check or hook preparation fails | `Firer.DeploymentError` | `DEPLOYMENT`; zero owner calls. |
 | Checked owner hook raises | `Firer.InvocationError` | Fresh request or definitive `ABSENT`: propose linked `INVOCATION` / `owner_invocation_error`. After `FOUND`: `RECOVERY`, never replace the prior success. |
@@ -432,7 +439,7 @@ constant. Do not catch process-control `BaseException`s as workflow failures.
 | Validated response cannot be compacted or contradicts the plan or prior receipt | No SDK error; durable validation fails | `RECOVERY`; do not admit or settle. |
 | Unexpected, unclassified call exception | No recognized SDK signal | Nonsettling `RECOVERY`; never infer an owner exception. |
 
-`DEPLOYMENT` and `RECOVERY` here are `WorkflowDurablePureError` reasons. They
+`DEPLOYMENT` and `RECOVERY` here are `ErrorObservation` reasons. They
 leave the request pending, with no subsequent append, admission write, CPN
 firing or advance. No exception object, text or traceback enters an observation
 or event. A checked nominal rejection or failure is a **return**, not an
@@ -527,9 +534,17 @@ predecessor `EventDigest` (`None` only for admission). A proposal inconsistent
 with its own predecessor is invalid before storage. For a new proposal, a
 different stored head is a conflict; an exact historical retry is distinct.
 Adapters implement the protected `_load` and `_append` hooks, not the checked
-entry points. Neither operation retries or performs implicit
-readback. Load results check structural links, counters, pending-request
-correlation, transition limits and settlement position. Scheduler failures
+entry points. Hand them a detached run identifier or a reconstructed proposal
+and its predecessor. Keep the journal's original proposal out of the hook so
+that changing an echoed event cannot also change the comparison target.
+If the proposal cannot be reconstructed, return `ERROR` before storage.
+Recheck the returned partition and reconstruct each retained event with
+the bounded event codec, comparing the detached event to the
+original. A malformed load cannot establish a replay prefix (`CORRUPT`);
+a malformed acknowledgement cannot authorize live work (`STORAGE`). Neither
+operation retries or performs implicit readback. Load results check structural
+links, counters, pending-request correlation, transition limits and
+settlement position. Scheduler failures
 can still occur at exhaustion. The executor's `unsupported_scheduling_decision`
 fallback requires remaining budget even though it uses selection evidence.
 Only later replay can establish that scheduling and CPN firing were correct.
@@ -544,7 +559,7 @@ Larger capacities are rejected before opening the database.
 The version-one SQLite coordinates are:
 
 - Stream: `projectkoios.workflow.durable-pure.run:1:` followed by the
-  `RecordHasher` digest for domain suffix `run-stream:1` and the sole state
+  `DurableRecordHasher` digest for domain suffix `run-stream:1` and the sole state
   field `run_identity` containing the caller's run identifier. A changed
   admission therefore targets the same stream.
 - Revision and predecessor: the bare event and predecessor digests, with
@@ -603,7 +618,7 @@ Python names distinguish caller identifiers (`run_id`), versioned content
 identifiers (`compiled_plan_id`) and bare digests (`request_digest`). These
 names do not change version 1 keys such as `run_identity`, `plan_identity`,
 `request_identity`, `failure_witness` or `identity`. The package-private
-`RecordHasher` hashes each record's `_digest_fields()` under its existing
+`DurableRecordHasher` hashes each record's `_digest_fields()` under its existing
 purpose label. `_mapping()` remains the Mothership serialization hook.
 
 The package-private `durable._codec.RunEventCodec` transports one event, not
@@ -640,8 +655,11 @@ not upgraded silently.
 
 ## Fold and replay invariants
 
-`LOADED` proves a structural prefix, not a valid execution. `RunReplay` owns
-one forward fold used by replay, resume and acknowledgement readback. Check
+`LOADED` proves a structural prefix, not a valid execution. `RunHistorySnapshot`
+binds one checked load to its repository and run ID. It is not a lease.
+`RunReplay` owns one forward fold used by replay, resume and acknowledgement
+readback. `FiringContractValidator` checks compact requests and results against
+the selected descriptor without loading a Task implementation. Check
 all events before exposing progress or accessing a live runtime. A semantic
 contradiction is a corrupt-history action error, never a newly appended
 workflow failure. Do not return a verified leading fragment on a later error.
@@ -720,11 +738,11 @@ what an operation can establish about the run:
 
 | Variant | Meaning |
 | --- | --- |
-| `WorkflowDurablePureSettled` | verified head, revisions, compact steps and exact retained result kind/failure code |
-| `WorkflowDurablePureInProgress` | verified prefix without a settlement, including its head, counters and optional pending request |
-| `WorkflowDurablePureConflict` | changed admission, competing proposal or stale expected head |
-| `WorkflowDurablePureIndeterminate` | unresolved read, append or external admission; no workflow-state claim |
-| `WorkflowDurablePureError` | bounded reason for absence, incompatibility, corruption, storage/codec, deployment or recovery error; no workflow-failure claim |
+| `SettledObservation` | verified head, revisions, compact steps and exact retained result kind/failure code |
+| `InProgressObservation` | verified prefix without a settlement, including its head, counters and optional pending request |
+| `ConflictObservation` | changed admission, competing proposal or stale expected head |
+| `IndeterminateObservation` | unresolved read, append or external admission; no workflow-state claim |
+| `ErrorObservation` | bounded reason for absence, incompatibility, corruption, storage/codec, deployment or recovery error; no workflow-failure claim |
 
 Only the first two carry verified progress. A terminal marking without
 `RUN_SETTLED` is still in progress. Only a confirmed settlement may report a

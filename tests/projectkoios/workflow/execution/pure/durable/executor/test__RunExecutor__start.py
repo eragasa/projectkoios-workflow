@@ -44,7 +44,7 @@ class TestRunExecutor:
             Legacy or partial template paired with an otherwise valid runtime.
         """
         case: conftest.ExecutionCase = unsupported_sdk
-        assert case.start() == observations.WorkflowDurablePureError(
+        assert case.start() == observations.ErrorObservation(
             run_id=case.example.head.run_id,
             reason=observations.RunErrorReason.DEPLOYMENT,
         )
@@ -65,7 +65,7 @@ class TestRunExecutor:
             workflow event or runtime work is permitted on configuration error.
         """
         case: conftest.ExecutionCase = incomplete_deployment
-        assert case.start() == observations.WorkflowDurablePureError(
+        assert case.start() == observations.ErrorObservation(
             run_id=case.example.head.run_id,
             reason=observations.RunErrorReason.DEPLOYMENT,
         )
@@ -86,7 +86,7 @@ class TestRunExecutor:
             Drift starts after materialization. The fresh request stays pending.
         """
         case: conftest.ExecutionCase = drifting_deployment
-        assert case.start() == observations.WorkflowDurablePureError(
+        assert case.start() == observations.ErrorObservation(
             run_id=case.example.head.run_id,
             reason=observations.RunErrorReason.DEPLOYMENT,
         )
@@ -128,12 +128,47 @@ class TestRunExecutor:
         """
         case: conftest.ExecutionCase = execution_cases.create()
         case.adapter.owner.response = "reject"
-        assert case.start() == observations.WorkflowDurablePureError(
+        assert case.start() == observations.ErrorObservation(
             run_id=case.example.head.run_id,
             reason=observations.RunErrorReason.RECOVERY,
         )
         assert case.store.prefix == case.example.request().prefix
         assert case.store.trace[-1] == "invoke" and not case.adapter.receipts
+
+    @pytest.mark.parametrize(
+        argnames="field",
+        argvalues=[
+            pytest.param("output_references", id="missing-references"),
+            pytest.param("external_output_binding", id="missing-binding"),
+            pytest.param("variables", id="missing-assignments"),
+        ],
+    )
+    def test__start__damaged_admission_response__keeps_pending_request(
+        self,
+        *,
+        execution_cases: conftest.ExecutionCases,
+        field: str,
+    ) -> None:
+        """Do not turn incomplete output evidence into a Task settlement.
+
+        Parameters
+        ----------
+        execution_cases, field
+            Remove a field from the adapter response after admission. Only
+            the request and separate authority receipt should survive.
+        """
+        case: conftest.ExecutionCase = execution_cases.create()
+        case.adapter.missing_output_field = field
+        pending: examples.ReplayExample = case.example.request()
+        assert case.start() == observations.ErrorObservation(
+            run_id=pending.head.run_id,
+            reason=observations.RunErrorReason.RECOVERY,
+        )
+        assert (
+            case.store.prefix == tuple(case.store.proposals) == pending.prefix
+        )
+        assert case.store.trace[-2:] == ["invoke", "admit"]
+        assert len(case.adapter.receipts) == 1
 
     def test__start__missing_result_digest__leaves_request_pending(
         self,
@@ -151,7 +186,7 @@ class TestRunExecutor:
         case: conftest.ExecutionCase = execution_cases.create()
         case.adapter.owner.response = "missing-result-digest"
         pending: examples.ReplayExample = case.example.request()
-        assert case.start() == observations.WorkflowDurablePureError(
+        assert case.start() == observations.ErrorObservation(
             run_id=pending.head.run_id,
             reason=observations.RunErrorReason.RECOVERY,
         )
@@ -197,7 +232,7 @@ class TestRunExecutor:
             side_effect=fault("invalid projection"),
         ):
             result: observations.RunObservation = case.start()
-        assert result == observations.WorkflowDurablePureError(
+        assert result == observations.ErrorObservation(
             run_id=case.example.head.run_id,
             reason=observations.RunErrorReason.RECOVERY,
         )
@@ -232,7 +267,7 @@ class TestRunExecutor:
         )
         case: conftest.ExecutionCase = execution_cases.create(example=start)
         result: observations.RunObservation = case.start()
-        assert type(result) is observations.WorkflowDurablePureSettled
+        assert type(result) is observations.SettledObservation
         assert (
             result.settlement.result_kind
             is records.WorkflowPureResultKind.COMPLETED
@@ -313,10 +348,10 @@ class TestRunExecutor:
         case.store.prefix = original.prefix
         result: observations.RunObservation = case.start()
         if change == "same":
-            assert type(result) is observations.WorkflowDurablePureInProgress
+            assert type(result) is observations.InProgressObservation
             assert result.pending_request == original.head
         else:
-            assert type(result) is observations.WorkflowDurablePureConflict
+            assert type(result) is observations.ConflictObservation
         assert case.store.prefix == original.prefix
         assert case.store.trace == ["load"]
         assert case.adapter.captures == 0
@@ -362,7 +397,7 @@ class TestRunExecutor:
                     case.adapter.owner.selected.bounds, maximum_reason_count=1
                 ),
             )
-        assert case.start() == observations.WorkflowDurablePureError(
+        assert case.start() == observations.ErrorObservation(
             run_id=case.example.head.run_id,
             reason=observations.RunErrorReason.DEPLOYMENT,
         )
@@ -475,7 +510,7 @@ class TestRunExecutor:
         else:
             case.adapter.owner.response = mode
         result: observations.RunObservation = case.start()
-        assert type(result) is observations.WorkflowDurablePureSettled
+        assert type(result) is observations.SettledObservation
         assert (
             result.settlement.result_kind
             is records.WorkflowPureResultKind.FAILED
@@ -540,7 +575,7 @@ class TestRunExecutor:
         ) as shadow:
             result: observations.RunObservation = case.start()
             shadow.assert_not_called()
-        assert type(result) is observations.WorkflowDurablePureSettled
+        assert type(result) is observations.SettledObservation
         assert (
             result.settlement.result_kind
             is records.WorkflowPureResultKind.COMPLETED
@@ -574,7 +609,7 @@ class TestRunExecutor:
             ),
             maximum_transition_count=1,
         )
-        assert result == observations.WorkflowDurablePureError(
+        assert result == observations.ErrorObservation(
             run_id=admission.run_id,
             reason=observations.RunErrorReason.ADMISSION,
         )

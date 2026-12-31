@@ -13,6 +13,7 @@ import pytest
 from projectkoios.petrinet.cpn import markings, values
 from projectkoios.petrinet.cpn.binding import state as bindings
 from projectkoios.petrinet.cpn.binding.variable import name
+from projectkoios.petrinet.cpn.firing.result import record as firing_result
 from projectkoios.workflow.execution.pure import firing as transitions
 from projectkoios.workflow.execution.pure import records, scheduler
 from projectkoios.workflow.execution.pure.durable import (
@@ -80,9 +81,9 @@ class TestRunReplay:
             Compiler descriptor allows one code. Only input failure lacks a
             request event. Only nominal responses carry result evidence.
         """
-        start = replay_examples.start(codes=True)
-        pending = start.request()
-        request = pending.head.payload
+        start: conftest.ReplayExample = replay_examples.start(codes=True)
+        pending: conftest.ReplayExample = start.request()
+        request: events.EventPayload = pending.head.payload
         assert type(request) is firing.TaskRequested
         nominal: firing.FiringResultSummary | None = None
         if phase is failures.FailurePhase.OWNER:
@@ -107,28 +108,30 @@ class TestRunReplay:
                 )
             nominal = firing.FiringResultSummary.from_result(result=response)
         elif phase is failures.FailurePhase.OUTPUT:
-            success = pending.commit().head.payload
+            success: events.EventPayload = pending.commit().head.payload
             assert type(success) is events.TaskCommitted
             nominal = success.firing_result
-        before = phase is failures.FailurePhase.INPUT
-        details = failures.ExecutionFailureDetails(
-            phase=phase,
-            code=code,
-            implementation_binding_id=request.implementation_binding_id,
-            request_event_digest=None if before else pending.head.digest,
-            occurrence_id=request.context.occurrence_identity,
-            attempt_id=request.context.attempt_identity,
-            firing_result=nominal,
+        before: bool = phase is failures.FailurePhase.INPUT
+        details: failures.ExecutionFailureDetails = (
+            failures.ExecutionFailureDetails(
+                phase=phase,
+                code=code,
+                implementation_binding_id=request.implementation_binding_id,
+                request_event_digest=None if before else pending.head.digest,
+                occurrence_id=request.context.occurrence_identity,
+                attempt_id=request.context.attempt_identity,
+                firing_result=nominal,
+            )
         )
-        example = (start if before else pending).settle(
+        example: conftest.ReplayExample = (start if before else pending).settle(
             kind=records.WorkflowPureResultKind.FAILED, details=details
         )
         with mock.patch.object(
             target=transitions.PureTransitionFirer, attribute="fire_selected"
         ) as refire:
-            result = example.observe()
+            result: observations.RunObservation = example.observe()
             refire.assert_not_called()
-        assert type(result) is observations.WorkflowDurablePureSettled
+        assert type(result) is observations.SettledObservation
         assert (
             result.settlement.result_kind
             is records.WorkflowPureResultKind.FAILED
@@ -166,36 +169,38 @@ class TestRunReplay:
             Change pre-request evidence, nominal failure or nominal success
             while retaining structurally valid failure records and links.
         """
-        start = replay_examples.start(
+        start: conftest.ReplayExample = replay_examples.start(
             codes=True, payload_result=substitution == "output"
         )
-        pending = start.request()
-        request = pending.head.payload
+        pending: conftest.ReplayExample = start.request()
+        request: events.EventPayload = pending.head.payload
         assert type(request) is firing.TaskRequested
-        context = request.context
+        context: sdk.WorkflowOccurrenceContext = request.context
         if substitution in ("attempt", "runtime"):
-            details = failures.ExecutionFailureDetails(
-                phase=failures.FailurePhase.INPUT,
-                code="task_runtime_missing"
-                if substitution == "runtime"
-                else "input_materialization_error",
-                implementation_binding_id=request.implementation_binding_id,
-                occurrence_id=context.occurrence_identity,
-                attempt_id=context.attempt_identity
-                if substitution == "runtime"
-                else dataclasses.replace(
-                    context.attempt_identity, value="different"
-                ),
+            details: failures.ExecutionFailureDetails = (
+                failures.ExecutionFailureDetails(
+                    phase=failures.FailurePhase.INPUT,
+                    code="task_runtime_missing"
+                    if substitution == "runtime"
+                    else "input_materialization_error",
+                    implementation_binding_id=request.implementation_binding_id,
+                    occurrence_id=context.occurrence_identity,
+                    attempt_id=context.attempt_identity
+                    if substitution == "runtime"
+                    else dataclasses.replace(
+                        context.attempt_identity, value="different"
+                    ),
+                )
             )
-            predecessor = start
+            predecessor: conftest.ReplayExample = start
         else:
             predecessor = pending
             if substitution == "output":
-                success = pending.commit().head.payload
+                success: events.EventPayload = pending.commit().head.payload
                 assert type(success) is events.TaskCommitted
-                summary = success.firing_result
-                phase = failures.FailurePhase.OUTPUT
-                code = "output_admission_error"
+                summary: firing.FiringResultSummary = success.firing_result
+                phase: failures.FailurePhase = failures.FailurePhase.OUTPUT
+                code: str = "output_admission_error"
             else:
                 summary = firing.FiringResultSummary.from_result(
                     result=sdk.WorkflowFiringFailed(
@@ -222,10 +227,10 @@ class TestRunReplay:
                 attempt_id=context.attempt_identity,
                 firing_result=summary,
             )
-        result = predecessor.settle(
+        result: observations.RunObservation = predecessor.settle(
             kind=records.WorkflowPureResultKind.FAILED, details=details
         ).observe()
-        assert result == observations.WorkflowDurablePureError(
+        assert result == observations.ErrorObservation(
             run_id=start.head.run_id, reason=observations.RunErrorReason.CORRUPT
         )
 
@@ -242,16 +247,18 @@ class TestRunReplay:
             Retain the actual failed firing and, as negative controls, change
             the digest, code or binding into one that would have succeeded.
         """
-        pending = replay_examples.start().request()
-        request = pending.head.payload
+        pending: conftest.ReplayExample = replay_examples.start().request()
+        request: events.EventPayload = pending.head.payload
         assert type(request) is firing.TaskRequested
-        commit = pending.commit().head.payload
+        commit: events.EventPayload = pending.commit().head.payload
         assert type(commit) is events.TaskCommitted
-        task = scheduler.SequentialCpnScheduler().decide_for_marking(
-            plan=pending.plan, marking=pending.marking
+        task: records.WorkflowPureSchedulingDecision = (
+            scheduler.SequentialCpnScheduler().decide_for_marking(
+                plan=pending.plan, marking=pending.marking
+            )
         )
         assert type(task) is records.WorkflowPureTaskDecision
-        external = markings.CpnBinding(
+        external: markings.CpnBinding = markings.CpnBinding(
             transition_name=task.selected_binding.transition_name,
             variables=(
                 markings.CpnBindingVariable(
@@ -262,34 +269,38 @@ class TestRunReplay:
                 ),
             ),
         )
-        failed = transitions.PureTransitionFirer().fire_selected(
-            plan=pending.plan,
-            marking=pending.marking,
-            decision=task,
-            external_output_binding=external,
+        failed: firing_result.CpnFiringResult = (
+            transitions.PureTransitionFirer().fire_selected(
+                plan=pending.plan,
+                marking=pending.marking,
+                decision=task,
+                external_output_binding=external,
+            )
         )
         assert failed.failure is not None
         assert failed.failure.code.value == "external_output_binding_mismatch"
-        details = failures.ExecutionFailureDetails(
-            phase=failures.FailurePhase.TASK_FIRING,
-            code="task_firing:external_output_binding_mismatch",
-            request_event_digest=pending.head.digest,
-            implementation_binding_id=request.implementation_binding_id,
-            occurrence_id=request.context.occurrence_identity,
-            attempt_id=request.context.attempt_identity,
-            firing_result=commit.firing_result,
-            firing_digest=failed.identity,
-            admitted_outputs=dataclasses.replace(
-                commit.admitted_outputs,
-                external_output_binding=bindings.BindingState.from_binding(
-                    binding=external
+        details: failures.ExecutionFailureDetails = (
+            failures.ExecutionFailureDetails(
+                phase=failures.FailurePhase.TASK_FIRING,
+                code="task_firing:external_output_binding_mismatch",
+                request_event_digest=pending.head.digest,
+                implementation_binding_id=request.implementation_binding_id,
+                occurrence_id=request.context.occurrence_identity,
+                attempt_id=request.context.attempt_identity,
+                firing_result=commit.firing_result,
+                firing_digest=failed.identity,
+                admitted_outputs=dataclasses.replace(
+                    commit.admitted_outputs,
+                    external_output_binding=bindings.BindingState.from_binding(
+                        binding=external
+                    ),
                 ),
-            ),
+            )
         )
-        result = pending.settle(
+        result: observations.RunObservation = pending.settle(
             kind=records.WorkflowPureResultKind.FAILED, details=details
         ).observe()
-        assert type(result) is observations.WorkflowDurablePureSettled
+        assert type(result) is observations.SettledObservation
         assert result.settlement.failure_details == details
         assert result.state.marking == pending.marking
         assert result.state.next_task_step_ordinal == 0
@@ -304,7 +315,7 @@ class TestRunReplay:
         ):
             assert pending.settle(
                 kind=records.WorkflowPureResultKind.FAILED, details=wrong
-            ).observe() == observations.WorkflowDurablePureError(
+            ).observe() == observations.ErrorObservation(
                 run_id=pending.head.run_id,
                 reason=observations.RunErrorReason.CORRUPT,
             )

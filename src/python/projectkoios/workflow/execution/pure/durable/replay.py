@@ -8,11 +8,15 @@ External failures are correlated assertions, not independently reproduced.
 from __future__ import annotations
 
 import dataclasses
+from collections.abc import Iterator
 from typing import final
 
 from projectkoios.petrinet.cpn import markings
 from projectkoios.petrinet.cpn.binding import state as bindings
 from projectkoios.petrinet.cpn.firing.result import record
+from projectkoios.workflow.compilation import (
+    execution_plan_bindings as plan_bindings,
+)
 from projectkoios.workflow.execution.pure import correlation, records, scheduler
 from projectkoios.workflow.execution.pure import firing as transitions
 from projectkoios.workflow.execution.pure.durable import (
@@ -27,14 +31,15 @@ from projectkoios.workflow.execution.pure.durable import (
     state,
 )
 from projectkoios.workflow.execution.pure.durable import repository as storage
+from projectkoios.workflow.sdk import firing as sdk
 from projectkoios.workflow.sdk.workflow import identities
 
-__all__ = ("RunReplay", "RunSnapshot")
+__all__ = ("RunReplay", "RunHistorySnapshot")
 
 
 @final
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
-class RunSnapshot:
+class RunHistorySnapshot:
     """Capture one checked read for replay and exact prefix comparison.
 
     Parameters
@@ -90,7 +95,7 @@ class RunReplay:
         *,
         plan: records.WorkflowPurePlan,
         run_id: identities.WorkflowRunIdentity,
-        snapshot: RunSnapshot | None = None,
+        snapshot: RunHistorySnapshot | None = None,
     ) -> observations.RunObservation:
         """Verify from admission through the observed head, without retry.
 
@@ -122,8 +127,15 @@ class RunReplay:
         if type(run_id) is not identities.WorkflowRunIdentity:
             raise TypeError("expected an exact run identifier")
         if snapshot is None:
-            snapshot = RunSnapshot(repository=self._repository, run_id=run_id)
-        elif type(snapshot) is not RunSnapshot:
+            try:
+                snapshot = RunHistorySnapshot(
+                    repository=self._repository, run_id=run_id
+                )
+            except TypeError, ValueError:
+                return observations.ErrorObservation(
+                    run_id=run_id, reason=observations.RunErrorReason.CORRUPT
+                )
+        elif type(snapshot) is not RunHistorySnapshot:
             raise TypeError("expected an exact run snapshot")
         elif (
             snapshot.repository is not self._repository
@@ -132,9 +144,9 @@ class RunReplay:
             raise ValueError("snapshot belongs to another repository or run")
         loaded: storage.RunLoadResult = snapshot.result
         if loaded.outcome is storage.LoadOutcome.INDETERMINATE:
-            return observations.WorkflowDurablePureIndeterminate(run_id=run_id)
+            return observations.IndeterminateObservation(run_id=run_id)
         if loaded.outcome is not storage.LoadOutcome.LOADED:
-            reason = {
+            reason: observations.RunErrorReason = {
                 storage.LoadOutcome.ABSENT: observations.RunErrorReason.ABSENT,
                 storage.LoadOutcome.INCOMPATIBLE: (
                     observations.RunErrorReason.INCOMPATIBLE
@@ -144,26 +156,26 @@ class RunReplay:
                 ),
                 storage.LoadOutcome.ERROR: observations.RunErrorReason.STORAGE,
             }[loaded.outcome]
-            return observations.WorkflowDurablePureError(
-                run_id=run_id, reason=reason
-            )
+            return observations.ErrorObservation(run_id=run_id, reason=reason)
 
-        remaining = iter(loaded.events)
-        start = next(remaining)
-        admission = start.payload
+        remaining: Iterator[events.RunEvent] = iter(loaded.events)
+        start: events.RunEvent = next(remaining)
+        admission: events.EventPayload = start.payload
         assert type(admission) is header.RunHeader
         if (
             admission.closure_id != plan.execution_plan_closure.identity
             or admission.terminal_place_names != plan.terminal_place_names
         ):
-            return observations.WorkflowDurablePureConflict(run_id=run_id)
-        marking = admission.initial_marking
-        limit = admission.maximum_transition_count
-        revision = 0
+            return observations.ConflictObservation(run_id=run_id)
+        marking: markings.CpnMarking = admission.initial_marking
+        limit: int = admission.maximum_transition_count
+        revision: int = 0
         steps: list[state.CommittedTaskStep] = []
-        policy = scheduler.SequentialCpnScheduler()
+        policy: scheduler.SequentialCpnScheduler = (
+            scheduler.SequentialCpnScheduler()
+        )
         try:
-            expected = header.RunHeader.from_plan(
+            expected: header.RunHeader = header.RunHeader.from_plan(
                 plan=plan,
                 run_id=run_id,
                 initial_marking=marking,
@@ -175,8 +187,10 @@ class RunReplay:
             ):
                 raise ValueError("inconsistent compiler admission")
             for event in remaining:
-                decision = policy.decide_for_marking(plan=plan, marking=marking)
-                payload = event.payload
+                decision: records.WorkflowPureSchedulingDecision = (
+                    policy.decide_for_marking(plan=plan, marking=marking)
+                )
+                payload: events.EventPayload = event.payload
                 if type(decision) is records.WorkflowPureSchedulingFailed:
                     self._verify_scheduler_failure(
                         payload=payload, decision=decision
@@ -196,7 +210,7 @@ class RunReplay:
                     ):
                         raise ValueError("expected transition limit settlement")
                 elif type(decision) is records.WorkflowPureRoutingDecision:
-                    successor = self._verify_route(
+                    successor: markings.CpnMarking | None = self._verify_route(
                         plan=plan,
                         marking=marking,
                         decision=decision,
@@ -217,7 +231,7 @@ class RunReplay:
                     if type(payload) is firing.TaskRequested:
                         # Consume the answer under this decision. The request
                         # neither advances the marking nor spends budget.
-                        answer = next(remaining, None)
+                        answer: events.RunEvent | None = next(remaining, None)
                         if answer is None:
                             break
                         successor = self._verify_task_answer(
@@ -240,28 +254,28 @@ class RunReplay:
                     raise ValueError("unsupported scheduling decision")
             # Freeze the ordered pairs once, not after every transition. The
             # repository guarantees that a settlement can only be the head.
-            head = loaded.events[-1]
-            view = state.RunState(
+            head: events.RunEvent = loaded.events[-1]
+            view: state.RunState = state.RunState(
                 run_id=run_id,
                 marking=marking,
                 marking_revision=revision,
                 task_steps=tuple(steps),
             )
             if type(head.payload) is events.RunSettled:
-                return observations.WorkflowDurablePureSettled(
+                return observations.SettledObservation(
                     start=start, head=head, state=view
                 )
-            return observations.WorkflowDurablePureInProgress(
+            return observations.InProgressObservation(
                 start=start, head=head, state=view
             )
         except errors.IncompatibleProfile:
-            return observations.WorkflowDurablePureError(
+            return observations.ErrorObservation(
                 run_id=run_id,
                 reason=observations.RunErrorReason.INCOMPATIBLE,
             )
         except TypeError, ValueError:
             # A contradictory suffix invalidates the entire observation.
-            return observations.WorkflowDurablePureError(
+            return observations.ErrorObservation(
                 run_id=run_id,
                 reason=observations.RunErrorReason.CORRUPT,
             )
@@ -281,10 +295,12 @@ class RunReplay:
             failures have a selection result.
         """
         if decision.selection_result is None:
-            expected = failures.ExecutionFailureDetails(
-                phase=failures.FailurePhase.ENABLEMENT,
-                code=decision.code,
-                enablement_digest=decision.enablement_result.identity,
+            expected: failures.ExecutionFailureDetails = (
+                failures.ExecutionFailureDetails(
+                    phase=failures.FailurePhase.ENABLEMENT,
+                    code=decision.code,
+                    enablement_digest=decision.enablement_result.identity,
+                )
             )
         else:
             expected = failures.ExecutionFailureDetails(
@@ -332,10 +348,12 @@ class RunReplay:
                 raise ValueError("route differs from selection")
         elif type(payload) is not events.RunSettled:
             raise ValueError("expected route evidence")
-        result = transitions.PureTransitionFirer().fire_selected(
-            plan=plan,
-            marking=marking,
-            decision=decision,
+        result: record.CpnFiringResult = (
+            transitions.PureTransitionFirer().fire_selected(
+                plan=plan,
+                marking=marking,
+                decision=decision,
+            )
         )
         return self._verify_firing(
             payload=payload, result=result, phase=failures.FailurePhase.ROUTING
@@ -360,8 +378,10 @@ class RunReplay:
         decision, event
             Selected Task and its request or pre-request input failure.
         """
-        correlator = correlation.TaskInvocationCorrelator()
-        context = correlator.occurrence_context(
+        correlator: correlation.TaskInvocationCorrelator = (
+            correlation.TaskInvocationCorrelator()
+        )
+        context: sdk.WorkflowOccurrenceContext = correlator.occurrence_context(
             plan=plan,
             run_id=event.run_id,
             marking=marking,
@@ -369,8 +389,10 @@ class RunReplay:
             next_task_step_ordinal=ordinal,
             decision=decision,
         )
-        implementation = decision.implementation_binding
-        payload = event.payload
+        implementation: plan_bindings.WorkflowTaskImplementationBinding = (
+            decision.implementation_binding
+        )
+        payload: events.EventPayload = event.payload
         if type(payload) is events.RunSettled:
             if payload.failure_details != failures.ExecutionFailureDetails(
                 phase=failures.FailurePhase.INPUT,
@@ -383,9 +405,11 @@ class RunReplay:
             return
         if type(payload) is not firing.TaskRequested:
             raise ValueError("expected a Task request")
-        binding = correlator.transition_binding(plan=plan, decision=decision)
+        binding: sdk.WorkflowTransitionFirerBinding = (
+            correlator.transition_binding(plan=plan, decision=decision)
+        )
         # TaskRequested recomputes the SDK commitment from compact metadata.
-        expected = firing.TaskRequested(
+        expected: firing.TaskRequested = firing.TaskRequested(
             task_step_ordinal=ordinal,
             implementation_binding_id=implementation.identity,
             context=context,
@@ -396,7 +420,7 @@ class RunReplay:
         )
         if payload != expected:
             raise ValueError("request differs from compiler selection")
-        descriptor.FiringDescriptorValidator(
+        descriptor.FiringContractValidator(
             descriptor=implementation.firer_descriptor,
         ).validate_request(request=payload)
 
@@ -425,15 +449,19 @@ class RunReplay:
         CpnMarking or None
             Only a successful refiring can advance the Task ordinal.
         """
-        check = descriptor.FiringDescriptorValidator(
-            descriptor=decision.implementation_binding.firer_descriptor,
+        check: descriptor.FiringContractValidator = (
+            descriptor.FiringContractValidator(
+                descriptor=decision.implementation_binding.firer_descriptor,
+            )
         )
         admitted: references.AdmittedTaskOutputs
         if type(payload) is events.TaskCommitted:
             check.validate_result(request=request, result=payload.firing_result)
             admitted = payload.admitted_outputs
         elif type(payload) is events.RunSettled:
-            details = payload.failure_details
+            details: failures.ExecutionFailureDetails | None = (
+                payload.failure_details
+            )
             if details is None or details.request_event_digest is None:
                 raise ValueError("expected a linked failure")
             if details.phase is failures.FailurePhase.INVOCATION:
@@ -460,17 +488,21 @@ class RunReplay:
             raise ValueError("unexpected Task answer")
         # Both TaskCommitted and TASK_FIRING already check ordered references
         # against the correlated success before admitting the binding.
-        external = admitted.external_output_binding.to_binding()
+        external: markings.CpnBinding = (
+            admitted.external_output_binding.to_binding()
+        )
         if (
             external.transition_name
             != decision.selected_binding.transition_name
         ):
             raise ValueError("admission belongs to another transition")
-        result = transitions.PureTransitionFirer().fire_selected(
-            plan=plan,
-            marking=marking,
-            decision=decision,
-            external_output_binding=external,
+        result: record.CpnFiringResult = (
+            transitions.PureTransitionFirer().fire_selected(
+                plan=plan,
+                marking=marking,
+                decision=decision,
+                external_output_binding=external,
+            )
         )
         return self._verify_firing(
             payload=payload,
@@ -500,8 +532,10 @@ class RunReplay:
             Reconstructed successor on success; no advancement on failure.
         """
         if isinstance(payload, events.RunSettled):
-            details = payload.failure_details
-            prefix = (
+            details: failures.ExecutionFailureDetails | None = (
+                payload.failure_details
+            )
+            prefix: str = (
                 "routing_firing"
                 if phase is failures.FailurePhase.ROUTING
                 else "task_firing"
@@ -515,7 +549,7 @@ class RunReplay:
             ):
                 raise ValueError("false firing failure")
             return None
-        successor = result.successor_marking
+        successor: markings.CpnMarking | None = result.successor_marking
         if (
             successor is None
             or payload.firing_digest != result.identity

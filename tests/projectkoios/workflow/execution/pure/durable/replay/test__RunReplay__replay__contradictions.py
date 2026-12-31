@@ -6,6 +6,7 @@ import dataclasses
 from typing import TYPE_CHECKING
 
 import pytest
+from projectkoios.petrinet.cpn import markings
 from projectkoios.workflow.execution.pure import records
 from projectkoios.workflow.execution.pure.durable import (
     events,
@@ -14,6 +15,9 @@ from projectkoios.workflow.execution.pure.durable import (
     observations,
 )
 from projectkoios.workflow.sdk import firing as sdk
+from projectkoios.workflow.sdk import identities as sdk_ids
+from projectkoios.workflow.sdk import payloads
+from projectkoios.workflow.sdk.workflow import identities as workflow_ids
 
 if TYPE_CHECKING:
     from tests.projectkoios.workflow.execution.pure.durable import conftest
@@ -30,8 +34,8 @@ class TestRunReplay:
         example
             Re-linked candidate history with one contradiction.
         """
-        result = example.observe()
-        assert type(result) is observations.WorkflowDurablePureError
+        result: observations.RunObservation = example.observe()
+        assert type(result) is observations.ErrorObservation
         assert result.reason is observations.RunErrorReason.CORRUPT
         assert set(result.to_dict()) == {"outcome", "run_identity", "reason"}
 
@@ -56,8 +60,8 @@ class TestRunReplay:
             One unchanged stream, with a caller changing only terminal places
             or supplying a distinct compiled workflow under the same run key.
         """
-        start = replay_examples.start()
-        plan = (
+        start: conftest.ReplayExample = replay_examples.start()
+        plan: records.WorkflowPurePlan = (
             dataclasses.replace(
                 start.plan,
                 terminal_place_names=(start.marking.places[0].place_name,),
@@ -65,8 +69,10 @@ class TestRunReplay:
             if change == "policy"
             else replay_examples.start(routing=True).plan
         )
-        result = dataclasses.replace(start, plan=plan).observe()
-        assert type(result) is observations.WorkflowDurablePureConflict
+        result: observations.RunObservation = dataclasses.replace(
+            start, plan=plan
+        ).observe()
+        assert type(result) is observations.ConflictObservation
         assert result.to_dict() == {
             "outcome": "conflict",
             "run_identity": "compact-parity",
@@ -96,21 +102,25 @@ class TestRunReplay:
             Omit a nonterminal place or substitute another real definition ID
             without changing the admitted root and closure.
         """
-        start = replay_examples.start()
-        admission = start.head.payload
+        start: conftest.ReplayExample = replay_examples.start()
+        admission: events.EventPayload = start.head.payload
         assert type(admission) is header.RunHeader
         if change == "place":
-            partial = dataclasses.replace(
+            partial: markings.CpnMarking = dataclasses.replace(
                 start.marking, places=start.marking.places[1:]
             )
-            altered = dataclasses.replace(admission, initial_marking=partial)
+            altered: header.RunHeader = dataclasses.replace(
+                admission, initial_marking=partial
+            )
         else:
-            other = replay_examples.start(routing=True).head.payload
+            other: events.EventPayload = replay_examples.start(
+                routing=True
+            ).head.payload
             assert type(other) is header.RunHeader
             altered = dataclasses.replace(
                 admission, definition_id=other.definition_id
             )
-        event = dataclasses.replace(
+        event: events.RunEvent = dataclasses.replace(
             start.head, payload=altered, run_header_digest=altered.digest
         )
         self._require_corrupt(
@@ -137,15 +147,15 @@ class TestRunReplay:
         replay_examples, copies
             Neither an empty net nor a live request marks the result place.
         """
-        start = replay_examples.start(copies=copies)
+        start: conftest.ReplayExample = replay_examples.start(copies=copies)
         self._require_corrupt(
             example=start.settle(kind=records.WorkflowPureResultKind.COMPLETED)
         )
         if copies == 0:
-            result = start.settle(
+            result: observations.RunObservation = start.settle(
                 kind=records.WorkflowPureResultKind.QUIESCENT
             ).observe()
-            assert type(result) is observations.WorkflowDurablePureSettled
+            assert type(result) is observations.SettledObservation
             assert (
                 result.settlement.result_kind
                 is records.WorkflowPureResultKind.QUIESCENT
@@ -176,12 +186,15 @@ class TestRunReplay:
             Rebuild SDK and envelope digests after a single substitution. For
             the stale case, attach a real request to an empty same-ID marking.
         """
-        start = replay_examples.start()
-        request = start.request().head.payload
+        start: conftest.ReplayExample = replay_examples.start()
+        request: events.EventPayload = start.request().head.payload
         assert type(request) is firing.TaskRequested
-        context = request.context
-        binding = request.binding_digest
-        firer = request.firer_id
+        context: sdk.WorkflowOccurrenceContext = request.context
+        binding: sdk_ids.WorkflowTransitionBindingIdentity = (
+            request.binding_digest
+        )
+        firer: sdk_ids.WorkflowFirerIdentity = request.firer_id
+        implementation: workflow_ids.WorkflowTaskImplementationBindingIdentity
         implementation = request.implementation_binding_id
         if change == "context":
             context = dataclasses.replace(
@@ -195,7 +208,7 @@ class TestRunReplay:
         elif change == "firer":
             firer = dataclasses.replace(firer, value="other")
         elif change == "implementation":
-            other = (
+            other: events.EventPayload = (
                 replay_examples.start(routing=True)
                 .route()
                 .request()
@@ -205,15 +218,15 @@ class TestRunReplay:
             implementation = other.implementation_binding_id
             assert implementation != request.implementation_binding_id
         elif change == "marking":
-            empty = replay_examples.start(copies=0)
+            empty: conftest.ReplayExample = replay_examples.start(copies=0)
             assert start.marking.identifier == empty.marking.identifier
             start = empty
-        inputs = (
+        inputs: tuple[payloads.WorkflowInlinePayload, ...] = (
             (replay_examples.fixture.output_payload(),)
             if change == "inputs"
             else ()
         )
-        replacement = firing.TaskRequested.from_request(
+        replacement: firing.TaskRequested = firing.TaskRequested.from_request(
             task_step_ordinal=0,
             implementation_binding_id=implementation,
             request=sdk.WorkflowFiringRequest(
@@ -255,10 +268,12 @@ class TestRunReplay:
             Corrupt one field in a route or the subsequent Task commit. A
             verified earlier route alone must not escape as in-progress.
         """
-        routed = replay_examples.start(routing=True).route()
-        route = routed.head.payload
+        routed: conftest.ReplayExample = replay_examples.start(
+            routing=True
+        ).route()
+        route: events.EventPayload = routed.head.payload
         assert type(route) is events.RoutingCommitted
-        example = routed
+        example: conftest.ReplayExample = routed
         changed: events.RoutingCommitted | events.TaskCommitted
         if change == "binding":
             changed = dataclasses.replace(
@@ -290,7 +305,7 @@ class TestRunReplay:
             )
         else:
             example = routed.request().commit()
-            commit = example.head.payload
+            commit: events.EventPayload = example.head.payload
             assert type(commit) is events.TaskCommitted
             if change == "task":
                 changed = dataclasses.replace(
@@ -309,7 +324,9 @@ class TestRunReplay:
                         external_output_binding=route.selected_binding,
                     ),
                 )
-        replacement = dataclasses.replace(example.head, payload=changed)
+        replacement: events.RunEvent = dataclasses.replace(
+            example.head, payload=changed
+        )
         assert replacement.digest != example.head.digest
         self._require_corrupt(
             example=dataclasses.replace(

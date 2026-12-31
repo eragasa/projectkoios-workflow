@@ -232,6 +232,9 @@ class TestRunLoadResult:
             Rebind the first three records to a one-transition header. The
             first route consumes the budget; the pending task cannot start.
         """
+        start: events.RunEvent
+        route: events.RunEvent
+        request: events.RunEvent
         start, route, request, _, _ = run_prefix
         assert type(start.payload) is header.RunHeader
         admission: header.RunHeader = dataclasses.replace(

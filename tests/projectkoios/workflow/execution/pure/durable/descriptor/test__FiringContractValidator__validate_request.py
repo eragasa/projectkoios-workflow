@@ -6,13 +6,20 @@ import dataclasses
 from typing import TYPE_CHECKING
 
 import pytest
-from projectkoios.workflow.execution.pure.durable import descriptor, firing
+from projectkoios.workflow.execution.pure.durable import (
+    descriptor,
+    events,
+    firing,
+)
+from projectkoios.workflow.sdk import firing as sdk
+from projectkoios.workflow.sdk import payloads
 
 if TYPE_CHECKING:
+    from tests.projectkoios.workflow.execution.pure import _support
     from tests.projectkoios.workflow.execution.pure.durable import conftest
 
 
-class TestFiringDescriptorValidator:
+class TestFiringContractValidator:
     """A valid request commitment cannot authorize a different descriptor."""
 
     @pytest.mark.parametrize(
@@ -45,18 +52,30 @@ class TestFiringDescriptorValidator:
             Each input is two bytes and fits its contract exactly. Keep the
             same valid SDK digest while varying the selected constraints.
         """
-        fixture = replay_examples.fixture
-        first = dataclasses.replace(fixture.output_payload(), role="first")
-        second = dataclasses.replace(first, role="second")
-        start = replay_examples.start()
-        request = start.request(inputs=(first, second)).head.payload
+        fixture: _support.PureExecutionFixture = replay_examples.fixture
+        first: payloads.WorkflowInlinePayload = dataclasses.replace(
+            fixture.output_payload(), role="first"
+        )
+        second: payloads.WorkflowInlinePayload = dataclasses.replace(
+            first, role="second"
+        )
+        start: conftest.ReplayExample = replay_examples.start()
+        request: events.EventPayload = start.request(
+            inputs=(first, second)
+        ).head.payload
         assert type(request) is firing.TaskRequested
-        original = start.plan.execution_plan.task_implementation_bindings[
-            0
-        ].firer_descriptor
-        left = fixture.output_contract(output=first)
-        right = fixture.output_contract(output=second)
-        selected = dataclasses.replace(
+        original: sdk.WorkflowFirerDescriptor = (
+            start.plan.execution_plan.task_implementation_bindings[
+                0
+            ].firer_descriptor
+        )
+        left: payloads.WorkflowPayloadContract = fixture.output_contract(
+            output=first
+        )
+        right: payloads.WorkflowPayloadContract = fixture.output_contract(
+            output=second
+        )
+        selected: sdk.WorkflowFirerDescriptor = dataclasses.replace(
             original,
             input_contracts=(left, right),
             bounds=dataclasses.replace(
@@ -66,11 +85,13 @@ class TestFiringDescriptorValidator:
                 maximum_total_bytes=4,
             ),
         )
-        descriptor.FiringDescriptorValidator(
+        descriptor.FiringContractValidator(
             descriptor=selected
         ).validate_request(request=request)
         if change == "missing":
-            altered = start.request(inputs=(first,)).head.payload
+            altered: events.EventPayload = start.request(
+                inputs=(first,)
+            ).head.payload
             assert type(altered) is firing.TaskRequested
             request = altered
         elif change == "order":
@@ -123,6 +144,6 @@ class TestFiringDescriptorValidator:
                 selected, input_contracts=(left, right)
             )
         with pytest.raises(expected_exception=ValueError, match="payload"):
-            descriptor.FiringDescriptorValidator(
+            descriptor.FiringContractValidator(
                 descriptor=selected
             ).validate_request(request=request)

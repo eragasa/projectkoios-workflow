@@ -17,25 +17,30 @@ class TestAdmissionLookup:
     def test__constructor__found__requires_exact_receipt(self) -> None:
         """Do not turn an incomplete positive lookup into absence."""
         with pytest.raises(expected_exception=ValueError, match="FOUND"):
-            runtime.AdmissionLookup(outcome=runtime.AdmissionOutcome.FOUND)
+            runtime.AdmissionLookup(
+                outcome=runtime.AdmissionLookupOutcome.FOUND
+            )
 
     @pytest.mark.parametrize(
         argnames="outcome",
         argvalues=[
             pytest.param(
-                runtime.AdmissionOutcome.ABSENT, id="definitive-absence"
+                runtime.AdmissionLookupOutcome.ABSENT, id="definitive-absence"
             ),
             pytest.param(
-                runtime.AdmissionOutcome.INDETERMINATE, id="uncertain-write"
+                runtime.AdmissionLookupOutcome.INDETERMINATE,
+                id="uncertain-write",
             ),
-            pytest.param(runtime.AdmissionOutcome.ERROR, id="invalid-lookup"),
+            pytest.param(
+                runtime.AdmissionLookupOutcome.ERROR, id="invalid-lookup"
+            ),
         ],
     )
     def test__constructor__nonpositive__prohibits_receipt(
         self,
         *,
         replay_examples: conftest.ReplayExamples,
-        outcome: runtime.AdmissionOutcome,
+        outcome: runtime.AdmissionLookupOutcome,
     ) -> None:
         """Reject even a consistent receipt with a nonpositive outcome.
 

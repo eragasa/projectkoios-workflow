@@ -25,7 +25,7 @@ from projectkoios.workflow.sdk.workflow import identities
 __all__ = (
     "AdmissionConflict",
     "AdmissionLookup",
-    "AdmissionOutcome",
+    "AdmissionLookupOutcome",
     "AdmissionReceipt",
     "AdmissionRefused",
     "AdmissionUnconfirmed",
@@ -45,7 +45,7 @@ class AdmissionUnconfirmed(Exception):
     """An admission may have succeeded or may still commit."""
 
 
-class AdmissionOutcome(enum.StrEnum):
+class AdmissionLookupOutcome(enum.StrEnum):
     """Distinguish definitive absence from insufficient authority evidence."""
 
     ABSENT = "absent"
@@ -99,19 +99,19 @@ class AdmissionLookup:
         Required only for FOUND. No partial success accompanies uncertainty.
     """
 
-    outcome: AdmissionOutcome
+    outcome: AdmissionLookupOutcome
     receipt: AdmissionReceipt | None = None
 
     def __post_init__(self) -> None:
         """Reject foreign outcomes and missing or extraneous receipts."""
-        if type(self.outcome) is not AdmissionOutcome:
+        if type(self.outcome) is not AdmissionLookupOutcome:
             raise TypeError("expected an admission outcome")
         if (
             self.receipt is not None
             and type(self.receipt) is not AdmissionReceipt
         ):
             raise TypeError("expected an exact admission receipt")
-        if (self.outcome is AdmissionOutcome.FOUND) != (
+        if (self.outcome is AdmissionLookupOutcome.FOUND) != (
             self.receipt is not None
         ):
             raise ValueError("only FOUND requires a receipt")
@@ -145,9 +145,7 @@ class AdmissionLookup:
             result=firing.FiringResultSummary.from_json(
                 wire=prior.result.to_json()
             ),
-            admitted_outputs=references.AdmittedTaskOutputs.from_json(
-                wire=prior.admitted_outputs.to_json()
-            ),
+            admitted_outputs=prior.admitted_outputs.checked_copy(),
         )
         if receipt != prior:
             raise ValueError("reconstructed admission differs from lookup")

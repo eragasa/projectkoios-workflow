@@ -55,7 +55,7 @@ class TestSQLiteAtomicRevisionStore:
                 idempotency_identity="receipt:green",
             )
         with contextlib.closing(
-            sqlite3.connect(database=database.database_path)
+            thing=sqlite3.connect(database=database.database_path)
         ) as connection:
             before: tuple[str, ...] = tuple(connection.iterdump())
         result: store.RevisionCommitResult = database.commit(commit=proposal)
@@ -64,7 +64,7 @@ class TestSQLiteAtomicRevisionStore:
         assert result.revision is None
         assert result.observed_revision_identity is None
         with contextlib.closing(
-            sqlite3.connect(database=database.database_path)
+            thing=sqlite3.connect(database=database.database_path)
         ) as connection:
             assert connection.execute(
                 "SELECT revision_identity, idempotency_identity FROM revisions "

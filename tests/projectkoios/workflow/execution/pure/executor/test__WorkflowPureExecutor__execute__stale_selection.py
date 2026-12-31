@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from unittest import mock
 
 import pytest
+from projectkoios.petrinet.cpn import markings
 from projectkoios.workflow.execution.pure import executor, records, scheduler
 from projectkoios.workflow.sdk.workflow import identities
 
@@ -33,27 +34,43 @@ class TestWorkflowPureExecutor:
             scheduler and correlator remain real; neither input authority nor
             the synthetic Firer may be called before the error is reported.
         """
-        fixture = pure_execution_fixture
+        fixture: _support.PureExecutionFixture = pure_execution_fixture
         closure, root = fixture.compile()
-        plan = fixture.admitted_plan(closure=closure)
-        enabled = fixture.marking(plan=root, token_place_suffix="/request")
-        empty = fixture.marking(plan=root, token_place_suffix=None)
+        plan: records.WorkflowPurePlan = fixture.admitted_plan(closure=closure)
+        enabled: markings.CpnMarking = fixture.marking(
+            plan=root, token_place_suffix="/request"
+        )
+        empty: markings.CpnMarking = fixture.marking(
+            plan=root, token_place_suffix=None
+        )
         assert enabled.identifier == empty.identifier
-        policy = scheduler.SequentialCpnScheduler()
-        stale = policy.decide_for_marking(plan=plan, marking=enabled)
+        policy: scheduler.SequentialCpnScheduler = (
+            scheduler.SequentialCpnScheduler()
+        )
+        stale: records.WorkflowPureSchedulingDecision = (
+            policy.decide_for_marking(plan=plan, marking=enabled)
+        )
         assert type(stale) is records.WorkflowPureTaskDecision
         assert (
             type(policy.decide_for_marking(plan=plan, marking=empty))
             is records.WorkflowPureSettledDecision
         )
-        runtimes = fixture.runtimes(plan=root)
-        live = executor.WorkflowPureExecutor(task_runtimes=runtimes)
+        runtimes: tuple[_support.PureExecutionFixtureRuntime, ...] = (
+            fixture.runtimes(plan=root)
+        )
+        live: executor.WorkflowPureExecutor = executor.WorkflowPureExecutor(
+            task_runtimes=runtimes
+        )
         with (
             mock.patch.object(
-                scheduler.SequentialCpnScheduler, "execute", return_value=stale
+                target=scheduler.SequentialCpnScheduler,
+                attribute="execute",
+                return_value=stale,
             ),
             mock.patch.object(
-                type(runtimes[0]), "materialize_inputs", return_value=()
+                target=type(runtimes[0]),
+                attribute="materialize_inputs",
+                return_value=(),
             ) as materialize,
             pytest.raises(
                 expected_exception=ValueError, match="another marking"

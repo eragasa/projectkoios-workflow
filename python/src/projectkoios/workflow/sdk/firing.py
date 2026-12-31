@@ -628,7 +628,7 @@ class WorkflowFiringRejected(WorkflowFiringResult):
     def __post_init__(self) -> None:
         super().__post_init__()
         _validate_result_common(self)
-        firing_metadata.validate_result_codes(
+        firing_metadata.FiringMetadataValidator().validate_result_codes(
             codes=self.reason_codes, label="reason_codes"
         )
         _require_payload_tuple(self.evidence, "evidence")
@@ -692,7 +692,7 @@ class WorkflowFiringFailed(WorkflowFiringResult):
     def __post_init__(self) -> None:
         super().__post_init__()
         _validate_result_common(self)
-        firing_metadata.validate_result_codes(
+        firing_metadata.FiringMetadataValidator().validate_result_codes(
             codes=self.failure_codes, label="failure_codes"
         )
         _require_payload_tuple(self.evidence, "evidence")
@@ -968,15 +968,15 @@ def descriptor_state(value: WorkflowFirerDescriptor) -> list[object]:
         value.identity.value,
         value.implementation_identity.value,
         [
-            payload_records.payload_contract_state(item)
+            payload_records.payload_contract_state(value=item)
             for item in value.input_contracts
         ],
         [
-            payload_records.payload_contract_state(item)
+            payload_records.payload_contract_state(value=item)
             for item in value.output_contracts
         ],
         [
-            payload_records.payload_contract_state(item)
+            payload_records.payload_contract_state(value=item)
             for item in value.evidence_contracts
         ],
         bounds_state(value.bounds),

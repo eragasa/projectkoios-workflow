@@ -6,6 +6,7 @@ import dataclasses
 from typing import TYPE_CHECKING
 
 import pytest
+from projectkoios.petrinet.cpn import markings
 from projectkoios.workflow.execution.pure import records, scheduler
 
 if TYPE_CHECKING:
@@ -51,12 +52,16 @@ class TestWorkflowPurePlan:
             classification after the scheduler confirms an empty selection.
         """
         closure, root = pure_execution_fixture.compile()
-        plan = pure_execution_fixture.admitted_plan(closure=closure)
-        marking = pure_execution_fixture.marking(
+        plan: records.WorkflowPurePlan = pure_execution_fixture.admitted_plan(
+            closure=closure
+        )
+        marking: markings.CpnMarking = pure_execution_fixture.marking(
             plan=root, token_place_suffix=place
         )
-        decision = scheduler.SequentialCpnScheduler().decide_for_marking(
-            plan=plan, marking=marking
+        decision: records.WorkflowPureSchedulingDecision = (
+            scheduler.SequentialCpnScheduler().decide_for_marking(
+                plan=plan, marking=marking
+            )
         )
         assert type(decision) is records.WorkflowPureSettledDecision
         assert plan.classify_settled_marking(marking=marking) is expected
@@ -73,11 +78,13 @@ class TestWorkflowPurePlan:
             invalidates the input even if every other place is empty.
         """
         closure, root = pure_execution_fixture.compile()
-        plan = pure_execution_fixture.admitted_plan(closure=closure)
-        marking = pure_execution_fixture.marking(
+        plan: records.WorkflowPurePlan = pure_execution_fixture.admitted_plan(
+            closure=closure
+        )
+        marking: markings.CpnMarking = pure_execution_fixture.marking(
             plan=root, token_place_suffix=None
         )
-        incomplete = dataclasses.replace(
+        incomplete: markings.CpnMarking = dataclasses.replace(
             marking,
             places=tuple(
                 place

@@ -60,7 +60,7 @@ def golden_commits(
     )
     stream: str = (
         "projectkoios.workflow.durable-pure.run:1:"
-        + hashlib.sha256(preimage).hexdigest()
+        + hashlib.sha256(data=preimage).hexdigest()
     )
     vectors: tuple[tuple[str, str], ...] = (
         (
@@ -96,7 +96,7 @@ def golden_commits(
                     revision_identity=digest,
                     predecessor_revision_identity=predecessor,
                     schema_identity="projectkoios.workflow.durable-pure.event:1",
-                    content_identity=hashlib.sha256(wire).hexdigest(),
+                    content_identity=hashlib.sha256(data=wire).hexdigest(),
                     payload=wire,
                 ),
                 idempotency_identity="projectkoios.workflow.durable-pure.append:1:"

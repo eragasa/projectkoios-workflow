@@ -12,7 +12,7 @@ import itertools
 from typing import ClassVar, Self, final
 
 from projectkoios.petrinet.cpn.marking import state as marking_state
-from projectkoios.serialization import enums, records
+from projectkoios.serialization import enums, records, typed_values
 from projectkoios.workflow.execution.pure.durable import (
     _field_reader,
     events,
@@ -26,11 +26,11 @@ from projectkoios.workflow.sdk.workflow import identities
 __all__ = (
     "RunErrorReason",
     "RunObservation",
-    "WorkflowDurablePureConflict",
-    "WorkflowDurablePureError",
-    "WorkflowDurablePureInProgress",
-    "WorkflowDurablePureIndeterminate",
-    "WorkflowDurablePureSettled",
+    "ConflictObservation",
+    "ErrorObservation",
+    "InProgressObservation",
+    "IndeterminateObservation",
+    "SettledObservation",
 )
 
 
@@ -72,13 +72,15 @@ class _Progress(records.BaseTypedRecord):
             The represented compact history contradicts its observed head.
         """
         super().__post_init__()
-        start, head, view = self.start, self.head, self.state
+        start: events.RunEvent = self.start
+        head: events.RunEvent = self.head
+        view: state.RunState = self.state
         if (
             type(start) is not events.RunEvent
             or type(head) is not events.RunEvent
         ):
             raise TypeError("progress requires exact envelopes")
-        admission = start.payload
+        admission: events.EventPayload = start.payload
         if type(admission) is not header.RunHeader:
             raise ValueError("progress requires a run start")
         if (
@@ -96,9 +98,9 @@ class _Progress(records.BaseTypedRecord):
             )
         ):
             raise ValueError("progress differs from admission or head")
-        previous = start
+        previous: events.RunEvent = start
         if view.task_steps:
-            first = view.task_steps[0].request_event
+            first: events.RunEvent = view.task_steps[0].request_event
             if first.run_header_digest != admission.digest or (
                 first.marking_revision == 0
             ) != (first.predecessor_event_digest == start.digest):
@@ -111,14 +113,18 @@ class _Progress(records.BaseTypedRecord):
             head.predecessor_event_digest == previous.digest
         ):
             raise ValueError("head link disagrees with retained progress")
-        payload = head.payload
-        exhausted = view.marking_revision == admission.maximum_transition_count
-        if (type(self) is WorkflowDurablePureSettled) != (
+        payload: events.EventPayload = head.payload
+        exhausted: bool = (
+            view.marking_revision == admission.maximum_transition_count
+        )
+        if (type(self) is SettledObservation) != (
             type(payload) is events.RunSettled
         ):
             raise ValueError("action outcome differs from head")
         if type(payload) is events.RunSettled:
-            details = payload.failure_details
+            details: failures.ExecutionFailureDetails | None = (
+                payload.failure_details
+            )
             if payload.final_marking_identifier != view.marking.identifier:
                 raise ValueError("settlement changes the marking")
             if details is not None and (
@@ -167,20 +173,24 @@ class _Progress(records.BaseTypedRecord):
         Self
             A locally consistent observation, not a replay certificate.
         """
-        fields = _field_reader.RecordFieldReader(
-            values=values,
-            expected={
-                "outcome",
-                "start",
-                "head",
-                "marking",
-                "task_events",
-            },
+        fields: _field_reader.RecordFieldReader = (
+            _field_reader.RecordFieldReader(
+                values=values,
+                expected={
+                    "outcome",
+                    "start",
+                    "head",
+                    "marking",
+                    "task_events",
+                },
+            )
         )
         if fields.read_string(name="outcome") != cls.outcome:
             raise ValueError("wrong action outcome")
-        head = fields.read_record(value=values["head"], owner=events.RunEvent)
-        items = fields.read_tuple(
+        head: events.RunEvent = fields.read_record(
+            value=values["head"], owner=events.RunEvent
+        )
+        items: tuple[typed_values.SerializableValue, ...] = fields.read_tuple(
             name="task_events", maximum=2 * head.committed_task_count
         )
         if len(items) != 2 * head.committed_task_count:
@@ -214,7 +224,7 @@ class _Progress(records.BaseTypedRecord):
 
 
 @final
-class WorkflowDurablePureInProgress(_Progress):
+class InProgressObservation(_Progress):
     """Observe a prefix with no settlement, even at a terminal marking."""
 
     __slots__ = ()
@@ -231,7 +241,7 @@ class WorkflowDurablePureInProgress(_Progress):
 
 
 @final
-class WorkflowDurablePureSettled(_Progress):
+class SettledObservation(_Progress):
     """Observe only a retained settlement, including a verified failure."""
 
     __slots__ = ()
@@ -281,8 +291,10 @@ class _Unresolved(records.BaseTypedRecord):
         Self
             An observation without progress.
         """
-        fields = _field_reader.RecordFieldReader(
-            values=values, expected={"outcome", "run_identity"}
+        fields: _field_reader.RecordFieldReader = (
+            _field_reader.RecordFieldReader(
+                values=values, expected={"outcome", "run_identity"}
+            )
         )
         if fields.read_string(name="outcome") != cls.outcome:
             raise ValueError("wrong action outcome")
@@ -294,7 +306,7 @@ class _Unresolved(records.BaseTypedRecord):
 
 
 @final
-class WorkflowDurablePureConflict(_Unresolved):
+class ConflictObservation(_Unresolved):
     """The run key was used with a different admission."""
 
     __slots__ = ()
@@ -302,7 +314,7 @@ class WorkflowDurablePureConflict(_Unresolved):
 
 
 @final
-class WorkflowDurablePureIndeterminate(_Unresolved):
+class IndeterminateObservation(_Unresolved):
     """The action could not establish a definite observation."""
 
     __slots__ = ()
@@ -311,7 +323,7 @@ class WorkflowDurablePureIndeterminate(_Unresolved):
 
 @final
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
-class WorkflowDurablePureError(_Unresolved):
+class ErrorObservation(_Unresolved):
     """Report an action error without inventing a failed workflow.
 
     Parameters
@@ -345,8 +357,10 @@ class WorkflowDurablePureError(_Unresolved):
         Self
             The exact error variant.
         """
-        fields = _field_reader.RecordFieldReader(
-            values=values, expected={"outcome", "run_identity", "reason"}
+        fields: _field_reader.RecordFieldReader = (
+            _field_reader.RecordFieldReader(
+                values=values, expected={"outcome", "run_identity", "reason"}
+            )
         )
         if fields.read_string(name="outcome") != cls.outcome:
             raise ValueError("wrong action outcome")
@@ -361,9 +375,9 @@ class WorkflowDurablePureError(_Unresolved):
 
 
 type RunObservation = (
-    WorkflowDurablePureSettled
-    | WorkflowDurablePureInProgress
-    | WorkflowDurablePureConflict
-    | WorkflowDurablePureIndeterminate
-    | WorkflowDurablePureError
+    SettledObservation
+    | InProgressObservation
+    | ConflictObservation
+    | IndeterminateObservation
+    | ErrorObservation
 )

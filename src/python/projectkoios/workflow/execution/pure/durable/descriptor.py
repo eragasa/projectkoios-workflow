@@ -3,18 +3,19 @@
 from __future__ import annotations
 
 import dataclasses
+from collections.abc import Iterator
 from typing import final
 
 from projectkoios.workflow.execution.pure.durable import firing, payloads
 from projectkoios.workflow.sdk import firing as sdk
 from projectkoios.workflow.sdk import payloads as contracts
 
-__all__ = ("FiringDescriptorValidator",)
+__all__ = ("FiringContractValidator",)
 
 
 @final
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
-class FiringDescriptorValidator:
+class FiringContractValidator:
     """Apply one immutable descriptor without resolving any payload bodies.
 
     Parameters
@@ -48,12 +49,12 @@ class FiringDescriptorValidator:
             raise TypeError("expected a compact Task request")
         if request.firer_id != self.descriptor.identity:
             raise ValueError("request names another firer")
-        size = self._validate_payloads(
+        size: int = self._validate_payloads(
             items=request.inputs,
             declared=self.descriptor.input_contracts,
             require_all=True,
         )
-        bounds = self.descriptor.bounds
+        bounds: sdk.WorkflowFiringBounds = self.descriptor.bounds
         if (
             len(request.inputs) > bounds.maximum_input_count
             or size > bounds.maximum_input_bytes
@@ -88,19 +89,19 @@ class FiringDescriptorValidator:
         result.validate_request_correlation(request=request)
         if result.firer_id != self.descriptor.identity:
             raise ValueError("result names another firer")
-        output_bytes = self._validate_payloads(
+        output_bytes: int = self._validate_payloads(
             items=result.outputs,
             declared=self.descriptor.output_contracts
             if result.outcome is firing.FiringOutcome.SUCCEEDED
             else (),
             require_all=True,
         )
-        evidence_bytes = self._validate_payloads(
+        evidence_bytes: int = self._validate_payloads(
             items=result.evidence,
             declared=self.descriptor.evidence_contracts,
             require_all=False,
         )
-        bounds = self.descriptor.bounds
+        bounds: sdk.WorkflowFiringBounds = self.descriptor.bounds
         if (
             len(result.outputs) > bounds.maximum_output_count
             or len(result.evidence) > bounds.maximum_evidence_count
@@ -133,10 +134,12 @@ class FiringDescriptorValidator:
         """
         if require_all and len(items) != len(declared):
             raise ValueError("incomplete or extra payload roles")
-        remaining = iter(declared)
-        total = 0
+        remaining: Iterator[contracts.WorkflowPayloadContract] = iter(declared)
+        total: int = 0
         for item in items:
-            contract = next((c for c in remaining if c.role == item.role), None)
+            contract: contracts.WorkflowPayloadContract | None = next(
+                (c for c in remaining if c.role == item.role), None
+            )
             if contract is None:
                 raise ValueError("unknown or out-of-order payload role")
             if (

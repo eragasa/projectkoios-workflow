@@ -117,13 +117,13 @@ class TestRunReplay:
         assert files.path.read_bytes() == before
         assert files.ledger.path.read_bytes() == authority
         if ordinal == 7:
-            assert type(observed) is observations.WorkflowDurablePureSettled
+            assert type(observed) is observations.SettledObservation
             assert (
                 observed.settlement.result_kind
                 is records.WorkflowPureResultKind.COMPLETED
             )
         else:
-            assert type(observed) is observations.WorkflowDurablePureInProgress
+            assert type(observed) is observations.InProgressObservation
             assert observed.pending_request == (prefix[-1] if pending else None)
         assert observed.head == prefix[-1]
         assert observed.state.marking_revision == revision

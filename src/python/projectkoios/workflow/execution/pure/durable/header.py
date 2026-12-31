@@ -108,13 +108,15 @@ class RunHeader(records.BaseTypedRecord):
             )
         )
         object.__setattr__(
-            self, "initial_marking_sha256", hashlib.sha256(wire).hexdigest()
+            self,
+            "initial_marking_sha256",
+            hashlib.sha256(data=wire).hexdigest(),
         )
         object.__setattr__(
             self,
             "digest",
             digests.RunHeaderDigest(
-                value=_hashing.RecordHasher().compute_digest(
+                value=_hashing.DurableRecordHasher().compute_digest(
                     domain="run-header", fields=self._digest_fields()
                 )
             ),

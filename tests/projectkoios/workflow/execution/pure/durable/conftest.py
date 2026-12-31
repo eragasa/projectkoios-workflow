@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Self
 import pytest
 from projectkoios.petrinet.cpn import markings
 from projectkoios.petrinet.cpn.binding import state as bindings
+from projectkoios.petrinet.cpn.firing.result import record as firing_result
 from projectkoios.workflow.execution.pure import correlation, records, scheduler
 from projectkoios.workflow.execution.pure import firing as transitions
 from projectkoios.workflow.execution.pure.durable import (
@@ -127,7 +128,7 @@ class ReplayExample:
         Self
             Extended example with new predecessor and digest.
         """
-        event = dataclasses.replace(
+        event: events.RunEvent = dataclasses.replace(
             self.head,
             kind=kind,
             payload=payload,
@@ -152,12 +153,16 @@ class ReplayExample:
         Self
             Example with the selected routing transition committed.
         """
-        route = scheduler.SequentialCpnScheduler().decide_for_marking(
-            plan=self.plan, marking=self.marking
+        route: records.WorkflowPureSchedulingDecision = (
+            scheduler.SequentialCpnScheduler().decide_for_marking(
+                plan=self.plan, marking=self.marking
+            )
         )
         assert type(route) is records.WorkflowPureRoutingDecision
-        fired = transitions.PureTransitionFirer().fire_selected(
-            plan=self.plan, marking=self.marking, decision=route
+        fired: firing_result.CpnFiringResult = (
+            transitions.PureTransitionFirer().fire_selected(
+                plan=self.plan, marking=self.marking, decision=route
+            )
         )
         assert fired.successor_marking is not None
         return self.extend(
@@ -188,13 +193,19 @@ class ReplayExample:
         Self
             Example with a pending request.
         """
-        task = scheduler.SequentialCpnScheduler().decide_for_marking(
-            plan=self.plan, marking=self.marking
+        task: records.WorkflowPureSchedulingDecision = (
+            scheduler.SequentialCpnScheduler().decide_for_marking(
+                plan=self.plan, marking=self.marking
+            )
         )
         assert type(task) is records.WorkflowPureTaskDecision
-        correlator = correlation.TaskInvocationCorrelator()
-        binding = correlator.transition_binding(plan=self.plan, decision=task)
-        request = sdk.WorkflowFiringRequest(
+        correlator: correlation.TaskInvocationCorrelator = (
+            correlation.TaskInvocationCorrelator()
+        )
+        binding: sdk.WorkflowTransitionFirerBinding = (
+            correlator.transition_binding(plan=self.plan, decision=task)
+        )
+        request: sdk.WorkflowFiringRequest = sdk.WorkflowFiringRequest(
             context=correlator.occurrence_context(
                 plan=self.plan,
                 run_id=self.head.run_id,
@@ -234,23 +245,27 @@ class ReplayExample:
         Self
             Example with one more successful Task firing.
         """
-        request = self.head.payload
+        request: events.EventPayload = self.head.payload
         assert type(request) is firing.TaskRequested
-        task = scheduler.SequentialCpnScheduler().decide_for_marking(
-            plan=self.plan, marking=self.marking
+        task: records.WorkflowPureSchedulingDecision = (
+            scheduler.SequentialCpnScheduler().decide_for_marking(
+                plan=self.plan, marking=self.marking
+            )
         )
         assert type(task) is records.WorkflowPureTaskDecision
-        external = markings.CpnBinding(
+        external: markings.CpnBinding = markings.CpnBinding(
             transition_name=task.selected_binding.transition_name, variables=()
         )
-        fired = transitions.PureTransitionFirer().fire_selected(
-            plan=self.plan,
-            marking=self.marking,
-            decision=task,
-            external_output_binding=external,
+        fired: firing_result.CpnFiringResult = (
+            transitions.PureTransitionFirer().fire_selected(
+                plan=self.plan,
+                marking=self.marking,
+                decision=task,
+                external_output_binding=external,
+            )
         )
         assert fired.successor_marking is not None
-        result = sdk.WorkflowFiringSucceeded(
+        result: sdk.WorkflowFiringSucceeded = sdk.WorkflowFiringSucceeded(
             request_identity=request.request_digest,
             occurrence_identity=request.context.occurrence_identity,
             attempt_identity=request.context.attempt_identity,
@@ -321,7 +336,7 @@ class ReplayExample:
         RunObservation
             Result of exactly one load and no writes or retries.
         """
-        probe = SingleRead(
+        probe: SingleRead = SingleRead(
             result=repository.RunLoadResult(
                 outcome=outcome,
                 events=self.prefix
@@ -329,9 +344,9 @@ class ReplayExample:
                 else (),
             )
         )
-        result = replay.RunReplay(repository=probe).replay(
-            plan=self.plan, run_id=self.head.run_id
-        )
+        result: observations.RunObservation = replay.RunReplay(
+            repository=probe
+        ).replay(plan=self.plan, run_id=self.head.run_id)
         assert probe.loads == [self.head.run_id]
         assert probe.writes == 0
         return result
@@ -370,9 +385,11 @@ class ReplayExamples:
         ReplayExample
             Admission only, retaining a complete initial marking.
         """
-        fixture = self.fixture
-        output = fixture.output_payload()
-        workflow = fixture.routing_workflow() if routing else source
+        fixture: _support.PureExecutionFixture = self.fixture
+        output: payloads.WorkflowInlinePayload = fixture.output_payload()
+        workflow: task_source.Workflow | None = (
+            fixture.routing_workflow() if routing else source
+        )
         if payload_result:
             workflow = fixture.payload_output_workflow(output=output)
         closure, root = fixture.compile(
@@ -382,24 +399,24 @@ class ReplayExamples:
             if payload_result
             else None,
         )
-        plan = fixture.admitted_plan(closure=closure)
-        initial = fixture.marking(
+        plan: records.WorkflowPurePlan = fixture.admitted_plan(closure=closure)
+        initial: markings.CpnMarking = fixture.marking(
             plan=root, token_place_suffix=token_place, identifier="two-requests"
         )
-        marking = dataclasses.replace(
+        marking: markings.CpnMarking = dataclasses.replace(
             initial,
             places=tuple(
                 dataclasses.replace(place, tokens=place.tokens * copies)
                 for place in initial.places
             ),
         )
-        admission = header.RunHeader.from_plan(
+        admission: header.RunHeader = header.RunHeader.from_plan(
             plan=plan,
             run_id=identities.WorkflowRunIdentity(value="compact-parity"),
             initial_marking=marking,
             maximum_transition_count=limit,
         )
-        start = events.RunEvent(
+        start: events.RunEvent = events.RunEvent(
             run_id=admission.run_id,
             run_header_digest=admission.digest,
             event_ordinal=0,

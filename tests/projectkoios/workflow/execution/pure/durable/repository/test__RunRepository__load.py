@@ -63,8 +63,15 @@ class TestRunRepository:
         )
         result: repository.RunLoadResult = probe.load(run_id=requested)
         assert result.events == run_prefix
+        assert result is not probe.load_result
+        for checked, source in zip(result.events, run_prefix, strict=True):
+            assert checked is not source
+            assert checked.payload is not source.payload
         assert probe.loads == [requested]
         assert probe.proposals == []
+        object.__setattr__(probe.loads[0], "value", "changed-after-load")
+        assert requested.value == "run"
+        assert result.events[0].run_id == requested
 
     def test__load__foreign_prefix__rejects_substitution(
         self,

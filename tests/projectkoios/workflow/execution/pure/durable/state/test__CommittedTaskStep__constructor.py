@@ -42,6 +42,8 @@ class TestCommittedTaskStep:
             One mismatch constructed before the assertion, so a constructor
             failure in a nested record cannot satisfy the expected rejection.
         """
+        request: events.RunEvent
+        commit: events.RunEvent
         request, commit = task_pair
         match change:
             case "kind":
@@ -84,7 +86,7 @@ class TestCommittedTaskStep:
         request, commit = task_pair
         assert type(request.payload) is firing.TaskRequested
         assert type(commit.payload) is events.TaskCommitted
-        other = sdk.WorkflowFiringRequest(
+        other: sdk.WorkflowFiringRequest = sdk.WorkflowFiringRequest(
             context=request.payload.context,
             binding_identity=sdk_ids.WorkflowTransitionBindingIdentity(
                 value="a" * 64
@@ -92,7 +94,7 @@ class TestCommittedTaskStep:
             firer_identity=request.payload.firer_id,
             inputs=(),
         )
-        changed = dataclasses.replace(
+        changed: events.RunEvent = dataclasses.replace(
             request,
             payload=firing.TaskRequested.from_request(
                 task_step_ordinal=0,
@@ -101,7 +103,7 @@ class TestCommittedTaskStep:
             ),
         )
         assert changed.payload != request.payload
-        relinked = dataclasses.replace(
+        relinked: events.RunEvent = dataclasses.replace(
             commit,
             predecessor_event_digest=changed.digest,
             payload=dataclasses.replace(

@@ -91,19 +91,19 @@ class TestRunExecutor:
         assert len(start.active.owner.requests) == int(ordinal >= 2)
         retained: int = ordinal + int(fault == "after")
         if fault == "rollback":
-            assert observed == observations.WorkflowDurablePureError(
+            assert observed == observations.ErrorObservation(
                 run_id=end.head.run_id,
                 reason=observations.RunErrorReason.STORAGE,
             )
         elif fault == "before":
-            assert observed == observations.WorkflowDurablePureIndeterminate(
+            assert observed == observations.IndeterminateObservation(
                 run_id=end.head.run_id
             )
         elif ordinal == 3:
-            assert type(observed) is observations.WorkflowDurablePureSettled
+            assert type(observed) is observations.SettledObservation
             assert observed.head == end.head
         else:
-            assert type(observed) is observations.WorkflowDurablePureInProgress
+            assert type(observed) is observations.InProgressObservation
             assert observed.head == end.prefix[ordinal]
             assert observed.pending_request == (
                 end.prefix[1] if ordinal == 1 else None
@@ -134,7 +134,7 @@ class TestRunExecutor:
                 is repository.LoadOutcome.ABSENT
             )
             result = resumed.start()
-        assert type(result) is observations.WorkflowDurablePureSettled
+        assert type(result) is observations.SettledObservation
         assert (
             result.settlement.result_kind
             is records.WorkflowPureResultKind.COMPLETED
