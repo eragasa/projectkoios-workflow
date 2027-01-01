@@ -11,8 +11,9 @@ release, or deployment acceptance.
 from __future__ import annotations
 
 import ast
-import importlib.util
 import pathlib
+
+from tests.projectkoios.workflow.architecture import source_imports
 
 
 class TestWorkflowPureExecutionBoundary:
@@ -96,7 +97,7 @@ class TestWorkflowPureExecutionBoundary:
                 source=path.read_text(encoding="utf-8"),
                 filename=str(object=path),
             )
-            targets: set[str] = self._import_targets(
+            targets: set[str] = source_imports.SourceImports().targets(
                 tree=tree,
                 owner=".".join(
                     path.parent.relative_to(
@@ -308,7 +309,7 @@ class TestWorkflowPureExecutionBoundary:
                 source=path.read_text(encoding="utf-8"),
                 filename=str(object=path),
             )
-            imports: set[str] = self._import_targets(
+            imports: set[str] = source_imports.SourceImports().targets(
                 tree=tree,
                 owner=".".join(
                     path.parent.relative_to(
@@ -356,7 +357,7 @@ class TestWorkflowPureExecutionBoundary:
                 isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
                 for n in tree.body
             ), path
-            targets: set[str] = self._import_targets(
+            targets: set[str] = source_imports.SourceImports().targets(
                 tree=tree,
                 owner=".".join(
                     path.parent.relative_to(
@@ -436,7 +437,9 @@ class TestWorkflowPureExecutionBoundary:
                 tree: ast.Module = ast.parse(
                     source=source, filename=str(object=path)
                 )
-                targets: set[str] = self._import_targets(tree=tree, owner=owner)
+                targets: set[str] = source_imports.SourceImports().targets(
+                    tree=tree, owner=owner
+                )
                 target: str
                 for target in targets:
                     if not inside and not target.startswith(package + "."):
@@ -499,7 +502,7 @@ class TestWorkflowPureExecutionBoundary:
                 source=path.read_text(encoding="utf-8")
             )
             targets.update(
-                self._import_targets(
+                source_imports.SourceImports().targets(
                     tree=tree,
                     owner=".".join(
                         path.parent.relative_to(
@@ -536,56 +539,6 @@ class TestWorkflowPureExecutionBoundary:
                 if name.startswith(prefix)
             }
             assert used <= exports, (module, sorted(used - exports))
-
-    def _import_targets(self, *, tree: ast.Module, owner: str) -> set[str]:
-        """Resolve direct imports and dotted uses through local import aliases.
-
-        Parameters
-        ----------
-        tree, owner
-            Parsed source and its absolute package name.
-
-        Returns
-        -------
-        set of str
-            Qualified imports and statically spelled attribute paths.
-        """
-        aliases: dict[str, str] = {}
-        targets: set[str] = set()
-        node: ast.AST
-        for node in ast.walk(node=tree):
-            if not isinstance(node, (ast.ImportFrom, ast.Import)):
-                continue
-            prefix: str = ""
-            if isinstance(node, ast.ImportFrom):
-                if node.module == "__future__":
-                    continue
-                prefix = (
-                    importlib.util.resolve_name(
-                        name="." * node.level + (node.module or ""),
-                        package=owner,
-                    )
-                    + "."
-                )
-            name: ast.alias
-            for name in node.names:
-                target: str = prefix + name.name
-                targets.add(target)
-                if name.asname or prefix:
-                    aliases[name.asname or name.name] = target
-                else:
-                    root: str = name.name.split(sep=".")[0]
-                    aliases[root] = root
-        for node in ast.walk(node=tree):
-            if isinstance(node, ast.Attribute):
-                parts: list[str] = []
-                value: ast.expr = node
-                while isinstance(value, ast.Attribute):
-                    parts.append(value.attr)
-                    value = value.value
-                if isinstance(value, ast.Name) and value.id in aliases:
-                    targets.add(".".join((aliases[value.id], *reversed(parts))))
-        return targets
 
     def _pure_root(self, *, repository_root: pathlib.Path) -> pathlib.Path:
         """Return the pure execution package in the active checkout.
