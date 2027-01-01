@@ -52,3 +52,44 @@ atomicity and effect implementation. A host retains execution, storage,
 scheduling, authority, and operational recovery. Passing SDK tests is software
 verification only and does not designate an artifact, authorize an effect, or
 claim owner adoption.
+
+## Service imports of private SDK names (SDK-B2)
+
+New code under `src/python/` must not depend on private SDK modules or
+members. This deprecates the **dependency**, not the validation behavior.
+There is no runtime warning or change to SDK exports. Use the owning SDK
+leaf's supported API. Do not copy a predicate, add a fallback or reach it
+through an incidental import such as `sdk.firing.validate_token`.
+
+Only `projectkoios/workflow/compilation/_execution_plan_validation.py` under
+`src/python/` may retain these three imports:
+
+- `projectkoios.workflow.sdk._validation.validate_token` for the 128-byte
+  compiler and CPN profile version tokens;
+- `projectkoios.workflow.sdk._validation.validate_sha256` for the compiler
+  distribution digest;
+- `projectkoios.workflow.sdk.task._task_contract_validation.validate_candidate_contract_version`
+  for the exact Task/Workflow contract version, not the SDK package version.
+
+`tests/projectkoios/workflow/test__private_sdk_dependencies.py` compares
+exact source-file and target pairs. It checks absolute and relative imports,
+dotted uses through import aliases, underscore-prefixed names at any SDK
+depth, SDK star imports and private names imported directly into another SDK
+module's top-level namespace. This is a static check, not general data-flow
+analysis or permission to use dynamic lookup. It does not promote candidate
+names to public API.
+
+### Removing an exception
+
+The installed CPN profile validates its versions during imports of replay,
+persistence and runtime code. Older SDK builds can lack a new validation API
+even when both distributions report `0.2.0a1`. Moving an import inside the
+validator would still require that API during profile construction.
+
+Before migrating a check, establish how installations obtain the SDK-owned
+replacement across supported revisions. Verify constructor acceptance,
+errors and digests, fresh imports and owner-free replay of retained histories
+with the supported installed service/SDK combinations. Do not narrow
+mixed-revision support without a separate compatibility decision. Remove the
+corresponding exception here and in the test with its last dependency. Once
+all three are gone, retain the guard with no exceptions (SDK-B3).
