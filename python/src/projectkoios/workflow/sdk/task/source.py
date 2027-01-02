@@ -37,8 +37,9 @@ _TYPED_JSON_DESERIALIZER = TypedJsonMappingDeserializer()
 
 @dataclass(frozen=True, slots=True)
 class _PortSemantics:
-    """Resolved semantic and CPN color contract for one fragment port."""
+    """Allowed reference type, payload contract and CPN color of a declared port."""
 
+    reference_type: type[TaskInputReference] | type[TaskExitReference]
     payload_contract: WorkflowTaskPayloadContract | None
     color_name: CpnColorName
     color_definition: CpnColorDefinition
@@ -377,7 +378,7 @@ def _validate_composition(
         assert task_name is not None
         target = _require_semantics(
             semantics=child_semantics[task_name],
-            name=connection.target.port_name,
+            reference=connection.target,
             label="connection target",
         )
         source = connection.source
@@ -386,7 +387,7 @@ def _validate_composition(
                 raise ValueError("input sources must identify the containing Task")
             source_semantics = _require_semantics(
                 semantics=parent_semantics,
-                name=source.port_name,
+                reference=source,
                 label="input source",
             )
             _validate_exact_port_match(source=source_semantics, target=target)
@@ -413,7 +414,7 @@ def _validate_composition(
     for export in exports:
         target = _require_semantics(
             semantics=parent_semantics,
-            name=export.target.port_name,
+            reference=export.target,
             label="export target",
         )
         source_semantics = _exit_semantics(
@@ -463,28 +464,47 @@ def _port_semantics(
         for error in method.errors:
             declare(error.port_name, error.contract.payload_contract)
 
-    ports = {port.name: port for port in fragment.entry_ports + fragment.exit_ports}
-    colors = {color.name: color for color in fragment.definition.colors}
-    return {
-        name: _PortSemantics(
-            payload_contract=contract,
-            color_name=ports[name].color_name,
-            color_definition=colors[ports[name].color_name],
+    # The fragment owns direction. Equal colors and payload contracts alone
+    # cannot distinguish an input from an exit in the same Task.
+    ports: dict[
+        CpnFragmentPortName,
+        tuple[type[TaskInputReference] | type[TaskExitReference], CpnColorName],
+    ] = {
+        port.name: (reference_type, port.color_name)
+        for reference_type, group in (
+            (TaskInputReference, fragment.entry_ports),
+            (TaskExitReference, fragment.exit_ports),
         )
-        for name, contract in contracts.items()
+        for port in group
     }
+    colors: dict[CpnColorName, CpnColorDefinition] = {
+        color.name: color for color in fragment.definition.colors
+    }
+    resolved: dict[CpnFragmentPortName, _PortSemantics] = {}
+    for name, contract in contracts.items():
+        reference_type, color_name = ports[name]
+        resolved[name] = _PortSemantics(
+            reference_type=reference_type,
+            payload_contract=contract,
+            color_name=color_name,
+            color_definition=colors[color_name],
+        )
+    return resolved
 
 
 def _require_semantics(
     *,
     semantics: Mapping[CpnFragmentPortName, _PortSemantics],
-    name: CpnFragmentPortName,
+    reference: TaskInputReference | TaskExitReference,
     label: str,
 ) -> _PortSemantics:
-    """Return one declared port's exact semantics."""
-    result = semantics.get(name)
+    """Resolve a declared port only in the reference's required direction."""
+    result: _PortSemantics | None = semantics.get(reference.port_name)
     if result is None:
         raise ValueError(f"{label} is not declared by a Task boundary")
+    if type(reference) is not result.reference_type:
+        direction: str = "entry" if type(reference) is TaskInputReference else "exit"
+        raise ValueError(f"{label} must reference an {direction} port")
     return result
 
 
@@ -501,7 +521,7 @@ def _exit_semantics(
     if reference.task_name is None:
         return _require_semantics(
             semantics=parent_semantics,
-            name=reference.port_name,
+            reference=reference,
             label="exit reference",
         )
     semantics = child_semantics.get(reference.task_name)
@@ -509,7 +529,7 @@ def _exit_semantics(
         raise ValueError("exit reference identifies an unknown child Task")
     return _require_semantics(
         semantics=semantics,
-        name=reference.port_name,
+        reference=reference,
         label="exit reference",
     )
 
